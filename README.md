@@ -77,7 +77,7 @@ puis ouvrir http://localhost:8000.
 
 ## Données
 
-Le classement en ligne est facultatif et rien ne part tout seul. À la fin d’une partie de Survie, le joueur peut appuyer sur « Publier » : le pseudo saisi, le joueur (enfant ou adulte), le niveau et le score vont alors dans une base Supabase que tout le monde peut lire. Le nom d’une sauvegarde d’Aventure n’est jamais envoyé. Mieux vaut donc un surnom qu’un vrai nom. La clé présente dans `moteur.js` est une clé publique, prévue pour être visible.
+Le classement en ligne est facultatif et rien ne part tout seul. À la fin d’une partie de Survie, le joueur peut appuyer sur « Publier » : le pseudo saisi, le joueur (enfant ou adulte), le niveau, le score et un numéro de partie tiré au hasard vont alors dans une base Supabase que tout le monde peut lire. Ce numéro évite qu’une même partie compte deux fois. Le nom d’une sauvegarde d’Aventure n’est jamais envoyé. Mieux vaut donc un surnom qu’un vrai nom. La clé présente dans `moteur.js` est une clé publique, prévue pour être visible.
 
 Une base Supabase gratuite se met en pause après une semaine presque sans activité. La tâche `.github/workflows/base-en-vie.yml` lit donc le classement quatre fois par jour. Elle n’écrit rien.
 

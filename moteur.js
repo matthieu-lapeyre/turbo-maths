@@ -108,9 +108,12 @@ const SAISON={cle:'s',mode:'survie'},MUL_MAX=5,K_MIN=.08;
 const Monde={
   actif:()=>!!CLASSEMENT.cle,
   propre:t=>String(t||'').replace(/[^\p{L}\p{N} _-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14),
-  async appel(chemin,corps){const r=await fetch(CLASSEMENT.url+'/rest/v1/'+chemin,{method:corps?'POST':'GET',headers:{apikey:CLASSEMENT.cle,'Content-Type':'application/json'},body:corps?JSON.stringify(corps):undefined});if(!r.ok)throw new Error('classement '+r.status);return corps?null:r.json()},
+  async appel(chemin,corps){const r=await fetch(CLASSEMENT.url+'/rest/v1/'+chemin,{method:corps?'POST':'GET',headers:{apikey:CLASSEMENT.cle,'Content-Type':'application/json'},body:corps?JSON.stringify(corps):undefined});if(!r.ok)throw Object.assign(new Error('classement '+r.status),{code:r.status});return corps?null:r.json()},
   // Un score part seulement quand le joueur le publie, à la fin d'une partie de Survie.
-  publie(pseudo,niveau,points){return this.appel('rpc/envoie_score',{p_pseudo:pseudo,p_joueur:JO,p_mode:SAISON.mode,p_niveau:niveau,p_points:points})},
+  // Chaque partie a son numéro au hasard : la renvoyer ne crée pas une deuxième ligne. Une base pas encore à jour répond 404 : on envoie alors sans numéro.
+  async publie(pseudo,niveau,points,partie){const c={p_pseudo:pseudo,p_joueur:JO,p_mode:SAISON.mode,p_niveau:niveau,p_points:points};
+    try{return await this.appel('rpc/envoie_score',{...c,p_partie:partie})}catch(e){if(e.code!==404)throw e;return this.appel('rpc/envoie_score',c)}},
+  numero(){const o=crypto.getRandomValues(new Uint8Array(16));o[6]=o[6]&15|64;o[8]=o[8]&63|128;return[...o].map((x,i)=>([4,6,8,10].includes(i)?'-':'')+x.toString(16).padStart(2,'0')).join('')},
   // Tous les niveaux d'un coup : on sait ainsi où il y a des scores.
   lis(jo=JO){return this.appel(`scores?select=pseudo,points,niveau&joueur=eq.${jo}&mode=eq.${SAISON.mode}&order=points.desc&limit=1000`)},
 };

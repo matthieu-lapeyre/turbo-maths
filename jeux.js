@@ -413,9 +413,10 @@ const JEUX=[
   const mo=G.sp('',200,340,1.05);mo.html(monstre()+gueule(1));
   G.sp(pancarte(540,300),690,260);const l=G.tas(OBJ.biscuit,n,690,260,{pas:82,s:1.05});
   let pret=false;const mange=async()=>{for(let i=0;i<k;i++){const b=l[n-1-i];b.parti=true;b.va({x:200,y:395,s:.4},[380,300,240,180][G.v],'in').then(()=>{b.set({o:0});FX.croc();mo.bond(1.06,120)});const [x,y]=[b.x,b.y];G.sp(`<circle r="30" fill="none" stroke="${INK}" stroke-opacity=".35" stroke-width="4" stroke-dasharray="9 9"/>`,x,y);await G.att([430,330,260,190][G.v])}mo.html(monstre()+`<path d="M-50 40Q0 84 50 40" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/>`);
-    if(!G.facile){G.sp(pancarte(540,300,'#ffb01f')+T('?',0,8,190,'#fff'),690,-300).va({y:260},260,'back')}
+    // Le temps de voir ce qui reste, une fois le dernier biscuit avalé, avant de tout cacher.
+    if(!G.facile){await G.att(850);G.sp(pancarte(540,300,'#ffb01f')+T('?',0,8,190,'#fff'),690,-300).va({y:260},260,'back')}
     pret=true;G.attend=false};
-  G.attend=true;G.att(G.demo?1300:G.facile?900:500).then(mange);
+  G.attend=true;G.att(G.demo?1300:G.facile?900:700).then(mange);
   const op=autour(r,3,{min:0,plus:[k===r?null:k,n]}),its=op.map((v,i)=>({v,sp:G.sp(R(-84,-56,168,112,30,'#fff')+T(v,0,4,78),470+i*215,550)}));
   const c=G.choix(its,r,{r:98,tag:v=>v===k?'partie enlevée':v===n?'tout':'erreur'});
   const com=async()=>{const q=[...Array(r)].map((_,i)=>l[i]);if(!G.facile){const f=G.sp(pancarte(540,300),690,260);q.forEach(b=>b.devant());void f}for(const [i,b] of q.entries()){b.bond(1.2,150);const t=G.sp(TO(i+1,0,0,60),b.x,b.y);G.att(1500).then(()=>t.oter());FX.tic(i);await G.att(190)}await G.att(400)};
@@ -431,7 +432,7 @@ const JEUX=[
   const ch=G.sp(chapeau,700,400,1.35);const q=G.sp(T('?',0,0,130,'#fff'),700,365);
   // Au départ ils sont tous là, puis certains filent ensemble sous le chapeau. Aux rythmes faciles, leur place vide reste dessinée.
   po.forEach(p=>p.set({o:0}));q.set({o:0});ch.devant();q.devant();let pret=false;
-  const cache=async()=>{await G.att([1100,900,600,450][G.v]);ch.va({y:300,r:14},200);await G.att(200);FX.whoosh();part.forEach(p=>{if(G.facile)G.sp(`<circle r="34" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="10 9"/>`,p.x,p.y);p.devant();p.va({x:700,y:425,s:.9},420,'io')});ch.devant();await G.att(430);part.forEach(p=>p.set({o:0}));await ch.va({y:400,r:0},150,'in');FX.frappe();po.forEach(p=>p.set({o:1}));ch.devant();q.devant();q.set({o:1});pret=true;G.attend=false};G.attend=true;G.att(60).then(cache);
+  const cache=async()=>{await G.att([1100,900,850,800][G.v]);ch.va({y:300,r:14},200);await G.att(200);FX.whoosh();part.forEach(p=>{if(G.facile)G.sp(`<circle r="34" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="10 9"/>`,p.x,p.y);p.devant();p.va({x:700,y:425,s:.9},420,'io')});ch.devant();await G.att(430);part.forEach(p=>p.set({o:0}));await ch.va({y:400,r:0},150,'in');FX.frappe();po.forEach(p=>p.set({o:1}));ch.devant();q.devant();q.set({o:1});pret=true;G.attend=false};G.attend=true;G.att(60).then(cache);
   const op=autour(h,3,{min:0,max:10,plus:[v===h?null:v,n]}),its=op.map((x,i)=>({v:x,sp:G.sp(R(-84,-54,168,108,30,'#fff')+T(x,0,4,78),290+i*210,566)}));
   const leve=async()=>{q.va({o:0},100);FX.whoosh();await ch.va({y:130,r:12},300);for(const [i,p] of po.entries()){p.bond(1.2,150);const t=G.sp(TO(i+1,0,0,56),p.x,p.y);void t;FX.tic(i);await G.att(170)}await G.att(300)};
   const c=G.choix(its,h,{r:98,tag:x=>x===v?'partie visible':x===n||x===n+v?'tout':'erreur',gagne:leve});
@@ -443,16 +444,16 @@ const JEUX=[
   const r=a+e-s,b=G.sp(busVide,-500,385),place=[...Array(10)].map((_,i)=>[-258+(i%5)*92,-70+Math.floor(i/5)*68]),L=[];
   // Chaque passager a sa place : l'image montre toujours le nombre exact.
   const assis=k=>{const[x,y]=place[L.length];L.push(Object.assign(G.sp(`<g transform="scale(.7)">${perso(k)}</g>`,x,y,1,0,b.dans),{k}))};for(let i=0;i<a;i++)assis(i);
-  const V=[1.35,1.1,.85,.65][G.v],cache=G.v>=1;let rid=null,pret=false;
+  const V=[1.35,1.1,.9,.8][G.v],cache=G.v>=1;let rid=null,pret=false;
   // À partir du lapin, le rideau se ferme avant que le bus n'arrive à l'arrêt : il faut calculer.
   const ouvre=()=>{rid?.va({o:0},200);rid=null};
   const flot=(t,c)=>{const z=G.sp(TO(t,0,0,96,c),740,190);z.va({y:120,o:0},900*V,'in').then(()=>z.oter())};
-  const joue=async()=>{const eti=G.sp(R(-70,-52,140,104,24,'#fff')+T(a,0,4,80),400,190);eti.set({o:0});await b.va({x:400},700*V);eti.va({o:1},150);for(const q of L)q.bond(1.2,250);await G.att(1300*V);
+  const joue=async()=>{const eti=G.sp(R(-70,-52,140,104,24,'#fff')+T(a,0,4,80),400,190);eti.set({o:0});await b.va({x:400},700*V);eti.va({o:1},150);for(const q of L)q.bond(1.2,250);await G.att(Math.max(1200,1300*V));
     if(cache){rid=G.sp(R(-306,-110,470,140,16,'#e8385a')+[...Array(7)].map((_,i)=>`<path d="M${-262+i*64} -107V27" stroke="#b81f3e" stroke-width="12"/>`).join('')+TO('?',-71,-38,110),0,0,1,0,b.dans);rid.set({o:0});await rid.va({o:1},200)}eti.va({o:0},200);
     for(let i=0;i<e;i++){const p=G.sp(perso(a+i),1080,470,1.15);await p.va({x:640,y:430},430*V,'lin');p.oter();FX.pose(i);assis(a+i);if(rid)rid.devant();flot('+1','#8effa8');b.bond(1.02,100);await G.att(260*V)}
     if(e&&s)await G.att(450*V);
     for(let i=0;i<s;i++){const q=L.pop(),p=G.sp(perso(q.k),640,430,1.15);q.oter();FX.retire();flot('−1','#ffb3b3');await p.va({x:1100,y:480},480*V,'lin');p.oter();await G.att(180*V)}
-    await G.att(200*V);pret=true;G.attend=false;its.forEach((o,i)=>o.sp.va({y:588},220+i*60,'back'))};
+    await G.att(Math.max(400,200*V));pret=true;G.attend=false;its.forEach((o,i)=>o.sp.va({y:588},220+i*60,'back'))};
   const its=autour(r,3,{min:0,plus:[a,s&&!e?s:e]}).map((v,i)=>({v,sp:G.sp(R(-84,-50,168,100,30,'#fff')+T(v,0,4,74),280+i*220,900)}));
   const compte=async()=>{ouvre();for(const[i,q]of L.entries()){q.bond(1.3,150);const t=G.sp(TO(i+1,0,0,54),b.x+q.x,b.y+q.y-10,1,0,G.H);FX.tic(i);G.att(1500).then(()=>t.oter());await G.att(230)}await G.att(900)};
   const c=G.choix(its,r,{r:94,tag:v=>v===a?'départ':'erreur',gagne:async()=>{ouvre();await G.att(700);FX.moteur();b.va({x:1700},600,'in');await G.att(300)}});

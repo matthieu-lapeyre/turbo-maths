@@ -137,7 +137,7 @@ const L=[
 }},
 // Les petits calculs à savoir par cœur : un seul en Aventure et en Survie (l'enchaînement y est réservé aux boss), plusieurs à la suite en Entraînement, sans rien à compter à l'écran. Le but est l'automatisme, pas le calcul sur les doigts.
 // Deux mini-jeux séparés, un pour +, un pour −.
-...['+','−'].map(op=>({id:op==='+'?'eclair':'eclairmoins',n:op==='+'?'Les additions éclair':'Les soustractions éclair',v:'Vite, ça fait combien ?',fam:'calcul',but:op==='+'?'Petites additions à savoir par cœur (6 + 3, 5 + 5)':'Petites soustractions à savoir par cœur (9 − 3, 10 − 5)',plus:true,c:op==='+'?'#ffb01f':'#5fc9f8',m:[0,1,2,3],t:11,f(G){
+...['+','−'].map(op=>({id:op==='+'?'eclair':'eclairmoins',n:op==='+'?'Les additions éclair':'Les soustractions éclair',v:'Ça fait combien ?',fam:'calcul',but:op==='+'?'Petites additions à savoir par cœur (6 + 3, 5 + 5)':'Petites soustractions à savoir par cœur (9 − 3, 10 − 5)',plus:true,c:op==='+'?'#ffb01f':'#5fc9f8',m:[0,1,2,3],t:11,f(G){
   const P=op==='+';G.bg(P?FOND.rayons('#ffb01f','#ffc341',500,240):FOND.rayons('#5fc9f8','#7fd6fb',500,240));const N=G.seul?1:G.demo?2:[4,5,5,6][G.v],L=[];let g=0;
   while(L.length<N&&g++<400){let a,b;
     if(P){

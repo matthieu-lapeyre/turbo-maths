@@ -387,6 +387,8 @@ class Plateau extends Scene{
 
 // Adulte : au départ, on a MARGE fois le temps b qu'il faut à un adulte à l'aise. La Survie le réduit, jusqu'à tempsMini(d) × b.
 const MARGE=2,MARGE_BOSS=1.6;
+// Survie adulte : pas de saut au boss, chaque mini-jeu réussi enlève 2 % du temps (environ 13 % par niveau de sept jeux).
+const PENTE=.98;
 // Après le quatrième boss, la Survie adulte serre encore, doucement, puis s'arrête à 0,75 × b : très rapide, mais faisable. Aucun jeu ne descend sous 2,2 s, le temps de lire et de toucher. d : boss déjà battus.
 const tempsMini=d=>Math.max(.75,.9-.03*Math.max(0,d-4));
 // Plus loin encore, une erreur permise de moins après 6 boss, puis une autre après 9, sans jamais descendre sous un essai.
@@ -488,9 +490,10 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf}){
     if(boss&&av){if(r.ok){battu=true;break}pl.titre('Le boss revient !','#fff');await pl.att(1300);if(!vivant(t))return}
     if(inf&&boss&&r.ok&&vies<COEURS_MAX){vies++;pl.coeurs(vies);Coin.montre(vies,pointsJeu);pl.titre('Un cœur de plus !','#ff9ec4');FX.cloche();await pl.att(900);if(!vivant(t))return}
     const vite=mode==='partie'?v>0&&(n===4||n===7):false;
-    // Survie : un boss tous les six jeux, et chaque boss battu fait monter d'un niveau, plus rapide (davantage aux vitesses calmes, où il y a de la marge).
-    const monte=inf&&boss&&r.ok;if(monte)niv++;
-    if(vite&&!boss||monte){k=Math.max(monte?K_MIN:.7,k*(monte?(v<=1?.72:.8):.86));pl.vis('vite');pl.titre(monte?'Niveau '+niv+' : plus vite !':'Plus vite !');FX.vite();dire('vite');Musique.lance(99,RYTHMES[v].bpm/Math.max(.25,k)**.6,'calme');await pl.att(1500);if(!vivant(t))return}
+    // Survie : un boss tous les six jeux, et chaque boss battu fait monter d'un niveau. Enfant : le niveau est plus rapide (davantage aux vitesses calmes, où il y a de la marge).
+    // Adulte : l'accélération est continue, un peu à chaque mini-jeu réussi.
+    const monte=inf&&boss&&r.ok,doux=inf&&JO==='adulte';if(monte)niv++;if(doux&&r.ok)k=Math.max(K_MIN,k*PENTE);
+    if(vite&&!boss||monte){if(!doux)k=Math.max(monte?K_MIN:.7,k*(monte?(v<=1?.72:.8):.86));pl.vis('vite');pl.titre(monte?'Niveau '+niv+(doux?' !':' : plus vite !'):'Plus vite !');FX.vite();if(!doux)dire('vite');Musique.lance(99,RYTHMES[v].bpm/Math.max(.25,k)**.6,'calme');await pl.att(doux?1000:1500);if(!vivant(t))return}
   }
   Musique.arrete();
   const fini=mode==='solo'?score>=4:av?battu:mode==='partie'&&!fin;let et=0,mieux=false,avant=0,record=false;

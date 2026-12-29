@@ -135,10 +135,10 @@ const L=[
   const mo=async()=>{if(s>20){await G.panneau(s,500,400);return}const l=[G.sp(pancarte(860,270),500,420)],P2=i=>[500+(i%10-4.5)*74,370+Math.floor(i/10)*78];for(let i=0;i<s;i++){const q=G.sp(i<a?bille(30):C(0,0,30,'#fff',INK,4),...P2(i));l.push(q);FX.tic(i);await G.att(i<a?70:20)}await G.att(400);for(let i=a;i<s;i++){l.push(G.sp(T(i-a+1,0,2,36),...P2(i)));FX.tic(i);await G.att(220)}l.push(G.sp(T(`${a} et ${x} font ${s}`,0,0,44),500,522));await G.att(1500);vide(l)};
   return{...c,dire:['trou'],aide:mo,montre:async()=>{await mo();await c.montre()}};
 }},
-// Les petits calculs à savoir par cœur : plusieurs à la suite, sans rien à compter à l'écran. Le but est l'automatisme, pas le calcul sur les doigts.
+// Les petits calculs à savoir par cœur : un seul en Aventure et en Survie (l'enchaînement y est réservé aux boss), plusieurs à la suite en Entraînement, sans rien à compter à l'écran. Le but est l'automatisme, pas le calcul sur les doigts.
 // Deux mini-jeux séparés, un pour +, un pour −.
 ...['+','−'].map(op=>({id:op==='+'?'eclair':'eclairmoins',n:op==='+'?'Les additions éclair':'Les soustractions éclair',v:'Vite, ça fait combien ?',fam:'calcul',but:op==='+'?'Petites additions à savoir par cœur (6 + 3, 5 + 5)':'Petites soustractions à savoir par cœur (9 − 3, 10 − 5)',plus:true,c:op==='+'?'#ffb01f':'#5fc9f8',m:[0,1,2,3],t:11,f(G){
-  const P=op==='+';G.bg(P?FOND.rayons('#ffb01f','#ffc341',500,240):FOND.rayons('#5fc9f8','#7fd6fb',500,240));const N=G.demo?2:[4,5,5,6][G.v],L=[];let g=0;
+  const P=op==='+';G.bg(P?FOND.rayons('#ffb01f','#ffc341',500,240):FOND.rayons('#5fc9f8','#7fd6fb',500,240));const N=G.seul?1:G.demo?2:[4,5,5,6][G.v],L=[];let g=0;
   while(L.length<N&&g++<400){let a,b;
     if(P){
       if(G.m===0){a=entre(1,9);b=entre(1,10-a)}
@@ -153,7 +153,7 @@ const L=[
     if(!L.some(q=>q[0]===a&&q[1]===b||P&&q[0]===b&&q[1]===a))L.push([a,b])}
   const calc=(a,b)=>P?a+b:a-b;
   const carte=G.sp('',500,235),pts=G.sp('',500,395),its=[280,500,720].map(x=>({v:0,ok:false,sp:G.sp('',x,545)}));let i=-1,bon=0;
-  const points=()=>pts.html(L.map((_,j)=>C((j-(N-1)/2)*46,0,13,j<i?'#2bb84f':j===i?'#fff':'#22143a40',INK,4)).join(''));
+  const points=()=>N>1&&pts.html(L.map((_,j)=>C((j-(N-1)/2)*46,0,13,j<i?'#2bb84f':j===i?'#fff':'#22143a40',INK,4)).join(''));
   // Les pièges habituels : un de trop ou de moins, les deux chiffres collés (6 + 3 = 63), ou + à la place de −.
   const piege=(a,b)=>P?(a<10&&b<10?a*10+b:null):a+b;
   const pose=()=>{i++;points();if(i>=N){its.forEach(o=>o.sp.tap=null);G.juste(carte);return}
@@ -168,7 +168,7 @@ const L=[
     else{const t=G.tas(bille(a>10?17:22),a,500,420,{pas:a>10?40:50,col:10});l.push(...t);await G.att(600);for(let k=0;k<b;k++){t[a-1-k].va({o:.22},120);FX.tic(k);await G.att(110)}await G.att(300)}
     l.push(G.sp(T(P?`${a} et ${b} font ${a+b}`:`${a} moins ${b} font ${a-b}`,0,0,44),500,330));await G.att(1500);vide(l)};
   const b=()=>its.find(o=>o.v===bon&&o.ok)?.sp;
-  return{dire:['eclair'],g:N,next:()=>{const s=i>=0&&i<N&&b();return s?{x:s.x,y:s.y,sp:s}:null},aide,montre:async()=>{const s=b();if(s){G.halo(s,100);await G.att(900)}}};
+  return{dire:['eclair'],g:N,...(N===1?{t:4}:{}),next:()=>{const s=i>=0&&i<N&&b();return s?{x:s.x,y:s.y,sp:s}:null},aide,montre:async()=>{const s=b();if(s){G.halo(s,100);await G.att(900)}}};
 }})),
 {id:'histoires',n:'Les histoires',v:'Écoute l’histoire !',fam:'problemes',but:'Problèmes lus : tout, partie, partage, deux étapes',c:'#ffcf6b',m:[0,1,2,3],t:9,f(G){
   G.bg(FOND.bandes('#ffcf6b','#ffd67f',80,50));const w=G.m===0||Math.random()<.75?G.m:G.m-1,l=HIST.map((h,i)=>({h,i})).filter(o=>o.h[0]===w&&(o.i!==G.constructor.der_));const o=un(l);G.constructor.der_=o.i;

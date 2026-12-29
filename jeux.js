@@ -27,6 +27,21 @@ const JUM={cube:'carre',carre:'cube',boule:'cercle',cercle:'boule',pyramide:'tri
 const rep=(G,op,y=560,{w=176,h=112,z=76,x0=250,dx=250}={})=>op.map((v,i)=>({v,sp:G.sp(R(-w/2,-h/2,w,h,30,'#fff')+T(v,0,4,z),x0+i*dx,y)}));
 function motsN(n){const U=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'],D={2:'vingt',3:'trente',4:'quarante',5:'cinquante',6:'soixante',7:'soixante',8:'quatre-vingt',9:'quatre-vingt'};if(n===100)return'cent';if(n<20)return U[n];const d=Math.floor(n/10),r=n%10+(d===7||d===9?10:0);if(!r)return D[d]+(d===8?'s':'');return D[d]+((r===1||r===11)&&d<8?' et ':'-')+U[r]}
 
+// Aide des boss en niveau facile : les quantités d'un calcul, à compter. Pour un moins, ce qui part est barré.
+// Jusqu'à 10 et quelques : des billes, un groupe par couleur. Au-delà : des barres de 10 et des billes.
+const croixB=(x,y,r)=>`<path d="M${x+r} ${y-r}L${x-r} ${y+r}" stroke="#d3202f" stroke-width="${r>8?5:3.5}" stroke-linecap="round"/>`;
+function aCompter(a,op,c,rangs){
+  const moins=op==='−',co=[ORANGE,'#2f8fe8'];
+  if(a<=10&&c<10){const e=rangs?18:Math.min(36,(moins?390:360)/(moins?a:a+c)),r=e*.41,rang=(n,k,x0,y,co,off)=>[...Array(n)].map((_,j)=>{const x=x0+(j-(n-1)/2)*e,b=off&&j>=n-off;return C(x,y,r,b?'#fff':co,INK,3)+(b?croixB(x,y,r):'')}).join('');
+    if(moins)return rang(a,0,0,0,co[0],c);
+    if(rangs)return rang(a,0,0,-11,co[0])+rang(c,0,0,11,co[1]);
+    const g=18,l=(a+c)*e+g;return rang(a,0,-l/2+a*e/2,0,co[0])+rang(c,0,l/2-c*e/2,0,co[1])}
+  const larg=n=>Math.floor(n/10)*13+(n%10?6+Math.ceil(n%10/5)*15:0),dess=(n,x,co,ob=0,ou=0)=>{const d=Math.floor(n/10),u=n%10;let h='';
+    for(let k=0;k<d;k++){const b=k>=d-ob,X=x+k*13;h+=R(X,-36,10,72,2,b?'#fff':co,INK,2)+[1,2,3,4,5,6,7,8,9].map(j=>`<path d="M${X} ${-36+j*7.2}h10" stroke="${INK}" stroke-width="1"/>`).join('')+(b?`<path d="M${X-3} -38L${X+13} 38M${X+13} -38L${X-3} 38" stroke="#d3202f" stroke-width="4" stroke-linecap="round"/>`:'')}
+    for(let k=0;k<u;k++){const b=k>=u-ou,X=x+d*13+12+Math.floor(k/5)*15,Y=-29+k%5*14.5;h+=C(X,Y,6,b?'#fff':co,INK,2.5)+(b?croixB(X,Y,6):'')}return h};
+  if(moins)return dess(a,-larg(a)/2,co[0],Math.floor(c/10),c%10);
+  const l=larg(a)+28+larg(c);return dess(a,-l/2,co[0])+dess(c,l/2-larg(c),co[1])}
+
 const JEUX=[
 // ===== Nombres =====
 {id:'ballons',n:'Les ballons',v:'Combien ?',fam:'nombres',but:'Dénombrer, dizaines et unités',c:'#7fd4ff',m:[0,1,2,3],t:8,f(G){
@@ -451,7 +466,7 @@ const JEUX=[
 {id:'voiture',n:'La route',v:'À gauche !',fam:'espace',but:'Gauche et droite',c:'#5b5570',m:[0,1,2,3],t:7,f(G){
   G.bg(plein('#6cc043')+`<rect x="230" y="${B0}" width="540" height="${BW}" fill="#5b5570"/><path d="M230 ${B0}v${BW}M770 ${B0}v${BW}" stroke="${INK}" stroke-width="8"/><path d="M262 ${B0}v${BW}M738 ${B0}v${BW}" stroke="#fff" stroke-width="8"/>`);
   const tr=G.sp(`<path d="M500 -800V1600" stroke="#fff" stroke-width="16" stroke-dasharray="80 70"/>`,0,0);
-  const V=G.sp(voiture(),500,530,1.05);const N=G.facile?2:3,sens=[...Array(N)].map(()=>al(2));let i=0,att=true;const X=[365,635];
+  const V=G.sp(voiture(),500,530,1.05);const N=G.facile||G.seul?2:3,sens=[...Array(N)].map(()=>al(2));let i=0,att=true;const X=[365,635];
   const pan=G.sp('',500,235);const annonce=()=>{if(i>=N)return;const d=sens[i];pan.html(R(-190,-56,380,112,30,'#ffd21f')+T(d?'à droite':'à gauche',0,4,66,INK,'class="cri"'));pan.bond(1.12);if(i>0||G.demo)dire(d?'droite':'gauche');att=true};
   const va=d=>{if(!att||G.fini)return;if(d===sens[i]){att=false;V.va({x:X[d],r:d?12:-12},160).then(()=>V.va({r:0},100));FX.moteur();i++;const o=G.sp(`<path d="M-60 40L0 -70L60 40Z" fill="#ff8a1f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><rect x="-76" y="36" width="152" height="20" rx="8" fill="#ff8a1f" stroke="${INK}" stroke-width="6"/><path d="M-34 -6H34" stroke="#fff" stroke-width="13"/>`,X[1-d],-80);o.va({y:800},620,'lin');
       if(i===N)G.att(420).then(()=>{G.vif=false;FX.moteur();V.va({y:-200},420,'in');G.att(280).then(()=>G.juste({x:500,y:300}))});else G.att(620).then(()=>{V.va({x:500},150);annonce()})}
@@ -877,9 +892,11 @@ const JEUX=[
   const ge=G.sp(`<g class="flotte">${monstre(c1,c2)}${gueule(1)}${B.ch!=null?`<g transform="translate(0 -92) scale(.6)">${CHAPEAUX[B.ch][1]}</g>`:''}</g>`,150,200,.36);
   G.sp(pancarte(300,112)+T('= '+Tg,0,4,84),500,192);
   const vie=G.sp('',850,192),pv=()=>vie.html([...Array(N)].map((_,k)=>C((k-(N-1)/2)*44,0,16,k<i?'#8effa8':'#22143a',INK,5)).join(''));pv();
+  // En niveau facile, les quantités sont dessinées sous le calcul.
+  const carte=e=>{const t=e.length>7?44:52;if(G.v!==0)return R(-100,-44,200,88,30,'#fff')+T(e,0,4,t);const[a,o,c]=e.split(' ');const g=+a>10||+c>=10;return R(-104,-44,208,g?142:110,28,'#fff')+T(e,0,-10,46)+`<g transform="translate(0 ${g?54:+c&&o==='+'?38:36}) scale(${g?.95:1})">${aCompter(+a,o,+c,true)}</g>`};
   const X=[150,383,617,850];let F=3000,vit=110;
   const lance=()=>{const libres=X.filter(x=>!its.some(o=>o.x===x&&o.sp.y<430));if(!libres.length)return;const ok=!its.some(o=>o.ok)||Math.random()<.4,e=un((ok?bons:faux).filter(e=>!its.some(o=>o.e===e)));if(!e)return;
-    const x=un(libres),sp=G.sp(`<path d="M-50 -40Q-30 -120 0 -150Q30 -120 50 -40Z" fill="#ff8a1f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M-24 -44Q-12 -90 0 -108Q12 -90 24 -44Z" fill="#ffd21f"/>`+R(-100,-44,200,88,30,'#fff')+T(e,0,4,e.length>7?44:52),x,318,.3);sp.va({s:1},160,'back');sp.w=96;
+    const x=un(libres),sp=G.sp(`<path d="M-50 -40Q-30 -120 0 -150Q30 -120 50 -40Z" fill="#ff8a1f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M-24 -44Q-12 -90 0 -108Q12 -90 24 -44Z" fill="#ffd21f"/>`+carte(e),x,318,.3);sp.va({s:1},160,'back');sp.w=96;
     const o={sp,x,e,ok,id:nid++};sp.tap=()=>touche(o);its.push(o)};
   const ote=o=>{its=its.filter(x=>x!==o);o.sp.tap=null};
   const touche=async o=>{if(fini)return;if(!o.ok){ote(o);o.sp.va({o:.2,s:.8},200).then(()=>o.sp.oter());ge.bond(1.2,200);G.faux('erreur',o.sp);return}
@@ -896,25 +913,27 @@ const JEUX=[
   const coiffe=B.ch!=null?`<g transform="translate(0 -92) scale(.6)">${CHAPEAUX[B.ch][1]}</g>`:'';
   const ge=G.sp('',500,250,.9);const tete=(o)=>ge.html(`<g class="flotte">${monstre(c1,c2)}${gueule(o)}${coiffe}</g>`);tete(1);
   const vie=G.sp('',500,112);const pv=()=>vie.html(R(-210,-14,420,28,14,'#22143a',INK,5)+`<rect x="-204" y="-8" width="${408*(N-i)/N}" height="16" rx="8" fill="#ff5f8f"/>`);pv();
+  // Un calcul, avec les quantités à compter dessous en niveau facile.
+  const cal=(a,o,c,t=110,aide=G.v===0)=>{if(!aide){q.push(G.sp(T(a+' '+o+' '+c,0,4,t),500,430));return}const g=a>10||c>=10;q.push(G.sp(T(a+' '+o+' '+c,0,4,g?80:100),500,g?372:398),G.sp(`<g transform="scale(${g?1.2:1})">${aCompter(a,o,c)}</g>`,500,g?464:490))};
   const ask=()=>{q.forEach(s=>s.oter());its.forEach(o=>o.sp.oter());q=[];
     lab=img=null;voix=[];const type=B.types?un(B.types):G.m===0?un(['tas','dix','plus']):G.m===1?un(['barres','barres','plus10','dit']):un(['barres','barres','plus10','plusd','dit']);
     const f=G.sp(pancarte(430,206),500,425,1);q.push(f);let op,vu=null;
     if(type==='tas'){b=entre(3,9);const l=G.tas(OBJ.poussin,b,500,430,{pas:70,s:.95});q.push(...l);op=autour(b,3,{min:1});vu=()=>l.compte()}
     else if(type==='dix'){const a=entre(3,9);b=10-a;const l=[...Array(10)].map((_,k)=>G.sp(C(0,0,27,k<a?ORANGE:'#fff',INK,4),500+(k%5-2)*68,420+Math.floor(k/5)*62));q.push(...l);op=autour(b,3,{min:1,max:9});q.push(G.sp(TO('Pour faire 10 ?',0,0,42),500,325));voix=['q_dix']}
-    else if(type==='plus'&&!P.opt.non.plus){const a=entre(1,5),c=entre(1,5);b=a+c;q.push(G.sp(T(a+' + '+c,0,4,110),500,410));for(let k=0;k<b;k++)q.push(G.sp(bille(11),500+(k<a?-80+(k-(a-1)/2)*25:80+(k-a-(c-1)/2)*25),500));op=autour(b,3,{min:1,max:10})}
+    else if(type==='plus'&&!P.opt.non.plus){const a=entre(1,5),c=entre(1,5);b=a+c;cal(a,'+',c,110,G.facile);op=autour(b,3,{min:1,max:10})}
     else if(type==='plus10'){const a=nb(G.m,11,MONDES[G.m].max-10);b=a+10;const z=G.quantite(a,450,430,{ordre:'du',u:16});q.push(z);q.push(G.sp(`<g class="pulse"><g transform="scale(.62)">${barre()}</g></g>`,640,430));q.push(G.sp(TO(a+' et 10 de plus',0,0,40),500,325));op=autour(b,3,{plus:[a+1]});}
-    else if(type==='plusd'&&!P.opt.non.plus){const a=entre(6,9),c=entre(11-a,Math.min(8,a));b=a+c;q.push(G.sp(T(a+' + '+c,0,4,110),500,430));op=autour(b,3,{min:9,plus:[a*10+c]})}
+    else if(type==='plusd'&&!P.opt.non.plus){const a=entre(6,9),c=entre(11-a,Math.min(8,a));b=a+c;cal(a,'+',c);op=autour(b,3,{min:9,plus:[a*10+c]})}
     else if(type==='dit'){do b=nb(G.m);while(b%10===0||inv(b)===b);const d=Math.floor(b/10),u=b%10,U=T(u,-54,0,76)+`<g transform="translate(30 0) scale(1.5)">${cube()}</g>`,Dz=T(d,-54,0,76)+`<g transform="translate(30 0) scale(.6)">${barre()}</g>`,g=Math.random()<.6;q.push(G.sp(g?U:Dz,405,430),G.sp(g?Dz:U,605,430));op=autour(b,3)}
-    else if(type==='moinsp'){const a=entre(4,10),c=entre(1,a-1);b=a-c;q.push(G.sp(T(a+' − '+c,0,4,110),500,425));op=autour(b,3,{min:0,max:10,plus:[a+c<=10?a+c:null]})}
+    else if(type==='moinsp'){const a=entre(4,10),c=entre(1,a-1);b=a-c;cal(a,'−',c,110,G.facile);op=autour(b,3,{min:0,max:10,plus:[a+c<=10?a+c:null]})}
     else if(type==='cotes'||type==='sommets'){const F=Object.keys(FORMES),f=un(F);q.push(G.sp(FORMES[f]+` fill="${un(VIVES)}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>`,500,440,1.25));b={triangle:3,cercle:0}[f]??4;op=mele([0,3,4]);q.push(G.sp(TO(type==='cotes'?'Combien de côtés ?':'Combien de sommets ?',0,0,40),500,325));voix=['q_'+type]}
     else if(type==='solide'){const S=Object.keys(SOL),f=un(S);q.push(G.sp(un(OBJETS[f]),500,440,.85));b=f;op=mele([f,...mele(S.filter(x=>x!==f)).slice(0,2)]);img=v=>`<g transform="translate(4 4) scale(.56)">${SOL[v]('#cfd6e6')}</g>`;q.push(G.sp(TO('Quel solide ?',0,0,40),500,325));voix=['q_solide']}
     else if(type==='cm'){b=entre(2,9);const u=38,x0=-5*u;q.push(G.sp(R(x0,-58,b*u,36,8,un(VIVES))+R(x0-18,-10,10*u+36,74,10,'#ffe28a')+[...Array(11)].map((_,k)=>`<path d="M${x0+k*u} -10V12" stroke="${INK}" stroke-width="4"/>${T(k,x0+k*u,38,26)}`).join(''),500,446));q.push(G.sp(TO('Combien de centimètres ?',0,0,36),500,325));voix=['q_cm'];op=autour(b,3,{min:1,max:10})}
     else if(type==='long'){const l=mele([entre(3,5),entre(6,9)]),u=38,col=mele([['rouge','#e8385a'],['bleu','#2f8fe8']]);b=col[l[0]>l[1]?0:1][0];q.push(G.sp(l.map((n,k)=>R(-190+entre(0,(10-n))*u,-52+k*62,n*u,40,10,col[k][1])).join(''),500,436));q.push(G.sp(TO('Le plus long ?',0,0,40),500,325));op=['rouge','bleu'];img=v=>C(0,0,30,v==='rouge'?'#e8385a':'#2f8fe8',INK,6);voix=['q_long']}
-    else if(type==='dizaines'){const a=entre(1,6),c=entre(1,Math.min(4,9-a));b=(a+c)*10;q.push(G.sp(T(a*10+' + '+c*10,0,4,100),500,430));op=autour(b,3,{plus:[a+c]})}
-    else if(type==='deux'){const d1=entre(1,5),u1=entre(1,7),d2=entre(1,8-d1),u2=entre(1,9-u1),a=d1*10+u1,c=d2*10+u2;b=a+c;q.push(G.sp(T(a+' + '+c,0,4,100),500,430));op=autour(b,3,{plus:[b+10,b-10]})}
-    else if(type==='deuxr'){const u1=entre(3,9),u2=entre(11-u1,9),d1=entre(1,4),d2=entre(1,7-d1),a=d1*10+u1,c=d2*10+u2;b=a+c;q.push(G.sp(T(a+' + '+c,0,4,100),500,430));op=mele([b,b-10,un([b+10,b+1,b-1])])}
-    else if(type==='moins2'){const d=entre(2,9),u=entre(3,9),a=d*10+u,c=entre(1,u);b=a-c;q.push(G.sp(T(a+' − '+c,0,4,100),500,430));op=autour(b,3,{plus:[a+c]})}
-    else if(type==='double'){const a=entre(2,9);b=2*a;q.push(G.sp(T(a+' + '+a,0,4,110),500,430));op=autour(b,3,{min:2,max:20})}
+    else if(type==='dizaines'){const a=entre(1,6),c=entre(1,Math.min(4,9-a));b=(a+c)*10;cal(a*10,'+',c*10,100);op=autour(b,3,{plus:[a+c]})}
+    else if(type==='deux'){const d1=entre(1,5),u1=entre(1,7),d2=entre(1,8-d1),u2=entre(1,9-u1),a=d1*10+u1,c=d2*10+u2;b=a+c;cal(a,'+',c,100);op=autour(b,3,{plus:[b+10,b-10]})}
+    else if(type==='deuxr'){const u1=entre(3,9),u2=entre(11-u1,9),d1=entre(1,4),d2=entre(1,7-d1),a=d1*10+u1,c=d2*10+u2;b=a+c;cal(a,'+',c,100);op=mele([b,b-10,un([b+10,b+1,b-1])])}
+    else if(type==='moins2'){const d=entre(2,9),u=entre(3,9),a=d*10+u,c=entre(1,u);b=a-c;cal(a,'−',c,100);op=autour(b,3,{plus:[a+c]})}
+    else if(type==='double'){const a=entre(2,9);b=2*a;cal(a,'+',a);op=autour(b,3,{min:2,max:20})}
     else if(type==='sous'){const d=entre(1,5),u=entre(1,6);b=d*10+u;q.push(G.sp([...Array(d)].map((_,k)=>`<g transform="translate(${(k-(d-1)/2)*72} -22) scale(.64)">${billet()}</g>`).join('')+[...Array(u)].map((_,k)=>`<g transform="translate(${(k-(u-1)/2)*46} 44) scale(.78)">${piece()}</g>`).join(''),500,436));q.push(G.sp(TO('Combien d’euros ?',0,0,40),500,325));op=autour(b,3);voix=['q_euros']}
     else if(type==='heure'){b=entre(1,12);const an=b*30;q.push(G.sp(C(0,0,92,'#fff',INK,7)+[...Array(12)].map((_,k)=>`<path d="M0 -84V${k%3?-76:-68}" transform="rotate(${k*30})" stroke="${INK}" stroke-width="${k%3?3:6}"/>`).join('')+T(12,0,-50,26)+T(3,54,2,26)+T(6,0,54,26)+T(9,-54,2,26)+`<path d="M0 0V-70" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M0 0V-42" transform="rotate(${an})" stroke="#e8385a" stroke-width="11" stroke-linecap="round"/>`+C(0,0,8,INK),500,436));op=autour(b,3,{min:1,max:12});lab=v=>v+' h';voix=['quelleheure']}
     else if(type==='fois'){const k=entre(2,4),n=entre(2,k===4?4:5);b=k*n;q.push(G.sp([...Array(k)].map((_,g)=>{const x=(g-(k-1)/2)*100;return`<ellipse cx="${x}" cy="0" rx="45" ry="45" fill="#fff" stroke="${INK}" stroke-width="5"/>`+[...Array(n)].map((_,e)=>`<g transform="translate(${x+Math.cos(e/n*TAU)*24} ${Math.sin(e/n*TAU)*24})">${bille(10)}</g>`).join('')}).join(''),500,452));q.push(G.sp(TO(k+' fois '+n,0,0,46),500,330));voix=['fois'+k+'x'+n];op=autour(b,3,{min:2,plus:[k+n]})}

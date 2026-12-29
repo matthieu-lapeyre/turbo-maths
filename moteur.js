@@ -378,7 +378,7 @@ const NG={ballons:2,fusee:11,croco:4,train:3,grenouille:3,pluie:7.5,puzzle:1.6,f
 let tour=0;
 const vivant=t=>t===tour;
 async function micro(j,o,t,pl){
-  const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,chrono:P.opt.chrono||j.chronoForce};
+  const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,seul:o.seul,chrono:P.opt.chrono||j.chronoForce};
   const demo=o.demo;
   if(demo){
     const D=new Partie(j,{...opt,v:0,demo:true,chrono:false});jeuCourant=D;zone.append(pl.boite);await pl.entre(j.c);if(!vivant(t))return;
@@ -442,7 +442,7 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf}){
     const j=rv?rv.j:mode==='solo'?jeu:boss?(av?JEUX.find(x=>x.id===C.boss[0]):bosses[(P.sk.nb=((P.sk.nb|0)+1))%bosses.length]):av?JEUX.find(x=>x.id===liste[n][0]):tire(m,rec,neufs);rec.push(j.id);if(!boss&&!P.vu[j.id])neufs++;
     if(rv){pl.vis('vite');pl.titre('La revanche !');FX.vite();dire('revanche');await pl.att(1500);if(!vivant(t))return}
     pl.vis('',av&&boss?'!':n+1);pl.sansTitre();await pl.att(v>=2?450:650);if(!vivant(t))return;
-    const q=await micro(j,{m:rv?rv.m:m,v,k,tent,bs:av&&boss?C.boss[2]:null,demo:P.opt.demo&&!P.vu[j.id]},t,pl);if(!q||!vivant(t))return;
+    const q=await micro(j,{m:rv?rv.m:m,v,k,tent,seul:av||inf,bs:av&&boss?C.boss[2]:null,demo:P.opt.demo&&!P.vu[j.id]},t,pl);if(!q||!vivant(t))return;
     n++;const{r,G}=q;
     const pt=r.parfait?(rv?3:2):1;if(!r.parfait&&!boss&&!rv&&!av&&mode!=='solo'&&nrev<(inf?99:2)){revs.push({j,m,a:n+2});nrev++}
     // Les points ne comptent qu'en Survie : 100 du premier coup, 50 sinon, jusqu'à 300 de plus pour la vitesse, davantage à mesure que le temps raccourcit.

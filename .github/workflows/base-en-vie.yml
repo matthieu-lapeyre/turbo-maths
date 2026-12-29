@@ -1,0 +1,34 @@
+# Une base Supabase gratuite se met en pause après une semaine presque sans activité.
+# Cette tâche lit le classement quatre fois par jour pour la garder en vie. Elle n'écrit rien dans la base.
+name: Garder le classement en vie
+on:
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/base-en-vie.yml']
+permissions:
+  actions: write
+jobs:
+  lire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Lire le classement
+        env:
+          # Les mêmes adresse et clé publique que dans moteur.js.
+          URL: https://nqanzdvyvoqteajuvvcz.supabase.co/rest/v1/scores
+          CLE: sb_publishable_CgItgc6UobMCgnqS2wCRUg_yy-QFBPt
+        run: |
+          for joueur in enfant adulte; do
+            curl --fail-with-body --silent --show-error --retry 3 --max-time 30 -o /dev/null \
+              -w "$joueur : réponse %{http_code}\n" -H "apikey: $CLE" \
+              "$URL?select=points&joueur=eq.$joueur&order=points.desc&limit=5"
+            sleep 5
+          done
+      # GitHub arrête les tâches planifiées d'un dépôt public après 60 jours sans changement : la réactiver vise à l'éviter.
+      - name: Garder la tâche planifiée active
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/base-en-vie.yml/enable" && echo "Tâche active"

@@ -150,3 +150,4 @@ body:has(#pause:not([hidden])) #jeu{visibility:hidden}
 .fin,.fin.avec{gap:6px}.fin .rob,.fin.avec .rob{width:13vh}.fin h1,.fin.avec h1{font-size:34px;-webkit-text-stroke-width:10px}.fin p,.fin.avec p{font-size:16px;padding:3px 16px;border-width:4px}.fin .sco,.fin.avec .sco{font-size:26px}.fin .ets svg,.fin.avec .ets svg{width:40px}.fin .gros{font-size:28px;padding:6px 30px}}
 @media(max-width:700px) and (orientation:portrait){.fin .revoir{order:1}}
 @media(max-height:480px) and (orientation:landscape){.page.mode .regl .tuile{margin-bottom:5px}.fin{padding-right:220px}.fin .bas_ .gros{padding:6px 12px}.fin .bas_{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;width:200px}}
+.ver{grid-column:1/-1;justify-self:center;text-align:center;font-size:13px;font-weight:600;color:#fff;opacity:.85}

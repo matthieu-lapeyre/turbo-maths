@@ -252,8 +252,20 @@ const L=[
   G.bg(FOND.uni('#fffdf2')+[...Array(50)].map((_,i)=>`<path d="M${-900+i*56} ${B0}V2000M${B0} ${-700+i*56}H3000" stroke="#d6e6f2" stroke-width="3"/>`).join(''));
   const k=G.v===0?2:G.m===0?3:G.v>=2?5:4,Pt=[];let g=0;while(Pt.length<k&&g++<999){const p=[entre(130,870),entre(150,570)];if(Pt.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>230-g*.12))Pt.push(p)}
   const no=mele([...'ABCDEFG']).slice(0,k).sort(),[u,w]=[0,1],tr=G.sp('',0,0),d=(a,b,c='#2f6fe0',inf)=>{let[x1,y1]=a,[x2,y2]=b;if(inf){const f=1600/Math.max(1,Math.hypot(x2-x1,y2-y1)),dx=(x2-x1)*f,dy=(y2-y1)*f;[x1,y1,x2,y2]=[x1-dx,y1-dy,x2+dx,y2+dy]}tr.html(`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="12" stroke-linecap="round"/>`)};
-  Pt.forEach((p,i)=>G.sp(`<path d="M-16 -16L16 16M16 -16L-16 16" stroke="${i<2&&G.v===0?'#e8385a':INK}" stroke-width="10" stroke-linecap="round"/>`+T(no[i],34,-34,58,'#e8385a'),...p));let de=-1;const pres=(x,y)=>{let m=75,r=-1;Pt.forEach((p,i)=>{const z=Math.hypot(p[0]-x,p[1]-y);if(z<m){m=z;r=i}});return r};
-  return{verbe:`La droite ${no[0]} ${no[1]} !`,dire:['droite2'],bas(x,y){de=pres(x,y);if(de>=0)FX.clic()},bouge(x,y){if(de>=0)d(Pt[de],[x,y])},haut(x,y){if(de<0)return;const f=pres(x,y),a=de;de=-1;if(f<0||f===a){tr.html('');return}if(a<2&&f<2){d(Pt[0],Pt[1],'#2bb84f',true);G.vif=false;FX.cloche();G.att(300).then(()=>G.juste({x:(Pt[0][0]+Pt[1][0])/2,y:(Pt[0][1]+Pt[1][1])/2}))}else{d(Pt[a],Pt[f],'#e8385a');G.att(500).then(()=>{if(de<0&&!G.fini)tr.html('')});G.faux('erreur')}},
+  const pts=Pt.map((p,i)=>G.sp(`<path d="M-16 -16L16 16M16 -16L-16 16" stroke="${i<2&&G.v===0?'#e8385a':INK}" stroke-width="10" stroke-linecap="round"/>`+T(no[i],34,-34,58,'#e8385a'),...p));
+  // Trois gestes valent : glisser d'un point à l'autre, tracer un trait qui passe par les deux (même en dépassant), ou toucher un point puis l'autre.
+  // Sur un petit écran, la zone autour d'un point grandit pour garder la taille d'un doigt.
+  const ray=Math.min(115,Math.max(80,46/(svg.getScreenCTM()?.a||1))),pres=(x,y)=>{let m=ray,r=-1;Pt.forEach((p,i)=>{const z=Math.min(Math.hypot(p[0]-x,p[1]-y),Math.hypot(p[0]+34-x,p[1]-34-y)+12);if(z<m){m=z;r=i}});return r};
+  const loin=(p,a,b)=>{const X=b[0]-a[0],Y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*X+(p[1]-a[1])*Y)/(X*X+Y*Y||1)));return Math.hypot(a[0]+t*X-p[0],a[1]+t*Y-p[1])};
+  let dep=null,de=-1,choisi=-1;const rond=i=>tr.html(`<circle cx="${Pt[i][0]}" cy="${Pt[i][1]}" r="36" fill="#2f6fe033" stroke="#2f6fe0" stroke-width="8"/>`);
+  const juge=(a,f)=>{choisi=-1;if(a<2&&f<2){d(Pt[0],Pt[1],'#2bb84f',true);G.vif=false;FX.cloche();G.att(300).then(()=>G.juste({x:(Pt[0][0]+Pt[1][0])/2,y:(Pt[0][1]+Pt[1][1])/2}))}else{d(Pt[a],Pt[f],'#e8385a');G.att(500).then(()=>{if(!dep&&choisi<0&&!G.fini)tr.html('')});G.faux('erreur')}};
+  return{verbe:`La droite ${no[0]} ${no[1]} !`,dire:['droite2','l'+no[0]+no[1]],bas(x,y){dep=[x,y];de=pres(x,y);if(de>=0){FX.clic();if(choisi<0)rond(de)}},bouge(x,y){if(dep&&Math.hypot(x-dep[0],y-dep[1])>=30)d(de>=0?Pt[de]:dep,[x,y])},
+    haut(x,y){if(!dep)return;const s=dep,a=de,f=pres(x,y);dep=null;de=-1;
+      if(Math.hypot(x-s[0],y-s[1])<30||a>=0&&a===f){if(a<0){choisi=-1;tr.html('')}else if(choisi>=0&&choisi!==a)juge(choisi,a);else{choisi=a;rond(a)}return}
+      if([0,1].every(i=>loin(Pt[i],s,[x,y])<45))return juge(0,1);
+      if(a>=0&&f>=0)return juge(a,f);
+      const l=Pt.map((p,i)=>[loin(p,a>=0?Pt[a]:s,f>=0?Pt[f]:[x,y]),i]).filter(o=>o[0]<ray*.8).sort((p,q)=>p[0]-q[0]).map(o=>o[1]);
+      if(l.includes(0)&&l.includes(1))juge(0,1);else if(l.length>1)juge(l[0],l[1]);else{choisi=-1;tr.html('');pts.forEach(p=>p.bond(1.25,260))}},
     next:()=>({de:Pt[u],a:Pt[w]}),montre:async()=>{d(Pt[0],Pt[1],'#2bb84f',true);FX.tic(5);await G.att(900)}};
 }},
 {id:'geoplan',n:'Le dernier coin',v:'Finis la figure !',fam:'espace',but:'Construire un carré, un rectangle',c:'#7b6cf0',m:[0,1,2,3],t:6,f(G){

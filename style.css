@@ -140,3 +140,4 @@ body:has(#pause:not([hidden])) #jeu{visibility:hidden}
 @media(max-width:960px) and (max-height:480px) and (orientation:landscape){.acc{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);max-width:none;gap:8px 18px}.heros{grid-template-columns:minmax(0,1fr)}.heros .rob{width:min(100%,40vh)}.heros .titre{width:100%}.modes{grid-template-columns:1fr 1fr;gap:9px}.modes .jouer,.jouer.cls{font-size:24px!important;padding:6px!important}.modes .jouer small{font-size:13px!important}.regl h2{font-size:18px}.joueurs button{min-height:40px}}
 /* Un pseudo long passe à la ligne au lieu de recouvrir le score. */
 .lr div{overflow-wrap:anywhere}@media(max-width:560px){.lr{grid-template-columns:24px minmax(0,1fr) auto}.lr>span{display:none}}
+.note:empty{display:none}

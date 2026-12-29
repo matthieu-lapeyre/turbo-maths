@@ -160,6 +160,7 @@ function pageParents(){
   ${ers.length?`<section class="pan"><h2>Les erreurs les plus fréquentes</h2>${ers.map(([k,n])=>`<div class="li err" style="grid-template-columns:1fr auto"><div>${ERREURS[k][0].toUpperCase()+ERREURS[k].slice(1)}</div><b>${n} fois</b></div>`).join('')}</section>`:''}
   <section class="pan"><h2>Réglages</h2><div class="opts">${CARD('voix','Voix')}${CARD('musique','Musique')}${CARD('bruits','Bruitages')}${CARD('chrono','Chrono')}${CARD('demo','Montrer chaque nouveau jeu')}</div>
   <div class="opts"><button data-vx="a" aria-pressed="${P.opt.v==='a'}">Voix douce</button><button data-vx="b" aria-pressed="${P.opt.v==='b'}">Voix enjouée</button></div>
+  <div class="opts"><button data-a="son">Relancer le son</button></div><p class="note" id="esn"></p>
   <h2>Ce qui est travaillé</h2><div class="opts">${Object.entries(FAMILLES).map(([k,l])=>CNON(k,l)).join('')}${CNON('plus','Calculs avec + et −')}</div></section>
   <section class="pan"><h2>Comment ça marche</h2>${adu()?`<p>Le joueur Adulte a ses propres étoiles et scores. Rien n’est mélangé avec le joueur Enfant. 29 jeux de calcul, de logique et d’espace, et quatre boss, en quatre difficultés : Facile, Moyen, Difficile, Hardcore.</p>`:`<p>Le jeu couvre le programme de maths du CP en vigueur depuis la rentrée 2025 : nombres jusqu’à 100, calcul, problèmes, géométrie, longueurs, masses, monnaie, heure et tableaux. La pyramide est vue officiellement au CE1, elle est quand même dans le jeu.</p><p>L’Aventure suit le programme en douze chapitres, du plus simple (compter jusqu’à 10) au plus difficile (23 + 59). Un chapitre : six mini-jeux sur son sujet, puis un boss. Battre le boss ouvre le chapitre suivant. Trois difficultés au choix règlent la vitesse et le nombre d’erreurs permises : Tranquille (tout le temps, 2 erreurs), Normal (un peu moins de temps, 1 erreur), Expert (vite, aucune erreur). Trois sauvegardes permettent à plusieurs enfants d’avancer chacun à son rythme, avec un nom et une difficulté par sauvegarde.</p><p>L’Entraînement mélange tous les jeux d’un niveau. Les nombres grandissent d’abord (10, puis 69, puis 100), le temps raccourcit ensuite. Niveau 1 : deux erreurs permises par mini-jeu. Niveaux 2 à 4 : une seule. Niveau 5 : aucune. Aux niveaux 1 à 3, une erreur fait apparaître une aide.</p><p>Pour jouer soi-même sans changer les résultats de l’enfant, choisir « Adulte » à l’accueil.</p>`}<p>Les ronds en haut à gauche sont les erreurs encore permises dans le mini-jeu. Le temps écoulé fait toujours perdre le mini-jeu. Les cœurs comptent à part les mini-jeux perdus : trois cœurs par partie, et sans cœur, le mini-jeu perdu suivant arrête la partie.</p><p>Étoiles : trois si aucun mini-jeu n’est perdu, deux pour un seul, une quand la partie est finie. La Survie est le seul mode à points : aucun cœur au départ, un de plus à chaque boss battu.</p><p>Chaque mini-jeu réussi rapporte des points de chapeau : 2 du premier coup, 1 sinon. Tous les 14 points, un chapeau, donné à la fin d’une partie gagnée. Ce qui est raté revient plus souvent.</p>
   <div class="opts"><button data-a="revoir">Remontrer tous les exemples</button><button data-a="efface">Effacer les résultats</button></div></section></div>`);
@@ -207,14 +208,15 @@ ec.addEventListener('click',e=>{
     case'vas':partie({mode:'aventure',ch:avSel});break;
     case'encore':partie(der);break;
     case'accueil':dessineAccueil();break;case'jeux':pageJeux();break;case'records':pageRecords();break;case'reviens':reviens();break;case'chapeaux':pageChapeaux();break;case'parents':pageParents();break;
+    case'son':malade=true;ne=-1e6;reveille(true);setTimeout(()=>{FX.tada();dire('parti');if($id('esn'))$id('esn').textContent='Son relancé. État : '+etatSon()},350);break;
     case'revoir':P.vu={};garde(true);b.textContent='C’est fait';break;
     case'efface':if(effa++){P.log=[];P.sk={};P.gommeA=Date.now();garde(true);effa=0;pageParents()}else b.textContent='Toucher encore pour effacer';break;
   }
   }catch(x){montre(fond('#ff4f7b','#ff6b8f')+'<div class="page"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>Oups</h1></div><section class="pan"><h2>Cette page a un problème</h2><p id="pb"></p></section></div>');$id('pb').textContent=String(x&&x.message||x)}
 });
 $id('bpause').onclick=()=>{pause=true;ac?.suspend?.();$id('pause').hidden=false};
-$id('reprend').onclick=()=>{pause=false;ac?.resume?.();$id('pause').hidden=true};
-$id('arrete').onclick=()=>{ac?.resume?.();if(quitte()==='solo')reviens()};
+$id('reprend').onclick=()=>{pause=false;malade=true;ne=-1e6;reveille(true);$id('pause').hidden=true};
+$id('arrete').onclick=()=>{pause=false;malade=true;ne=-1e6;reveille(true);if(quitte()==='solo')reviens()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&document.body.dataset.ecran==='jeu'&&scenes.size&&!TM.robot)$id('bpause').click()});
 document.addEventListener('dblclick',e=>e.preventDefault());document.addEventListener('gesturestart',e=>e.preventDefault());
 if(P.nch==null)P.nch=droit();

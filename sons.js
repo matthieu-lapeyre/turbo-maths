@@ -2,49 +2,71 @@
 let ac=null,bus_={};
 const Son={bruits:true,musique:true,voix:true,muet:false};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-function reveille(){
+// Fabrique un contexte tout neuf, puis ferme l'ancien. Si le navigateur refuse, on garde l'ancien.
+let malade=false,figes=0,essais=0,horloge=-1,vraie=0,soin=false,ne=0;
+// Petit journal des pannes, affiché dans Réglages : il reste sur l'appareil.
+const JS=[];const noteSon=x=>{const t=Math.round(performance.now()/1000);JS.push(Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' '+x);if(JS.length>14)JS.shift()};
+const etatSon=()=>`contexte ${ac?ac.state:'absent'}, horloge ${ac?ac.currentTime.toFixed(1):'-'}, session ${navigator.audioSession?navigator.audioSession.state+' '+navigator.audioSession.type:'non gérée'}, recréé ${nbCree} fois, voix ${Object.keys(VO).length}. ${JS.join(' ; ')||'Aucune coupure repérée'}`;
+// La session audio de la page peut rester bloquée après une interruption, même avec un contexte neuf : on la rend, on la reprend, et un son vide la réveille.
+let muet_=null;
+function session(){
+  try{const s=navigator.audioSession;if(s){s.type='auto';s.type='playback'}}catch{}
+  if(!iOS)return;
+  try{if(!muet_){const n=2205,b=new Uint8Array(44+n*2),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,22050,true);v.setUint32(28,44100,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);muet_=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})))}
+    muet_.currentTime=0;muet_.play()?.catch(e=>noteSon('réveil refusé '+e.name))}catch{}
+}
+let nbCree=-1;
+function cree(){
+  nbCree++;if(malade)noteSon('recréé');if(nbCree)session();
+  const vieux=ac,n=new(window.AudioContext||window.webkitAudioContext)(),b={};
+  const c=n.createDynamicsCompressor();c.threshold.value=-12;c.connect(n.destination);
+  for(const [k,v] of [['bruits',2.4],['musique',.62],['voix',1.25]]){const g=n.createGain();g.gain.value=v;g.connect(c);b[k]=g}
+  n.addEventListener('statechange',interruption);ac=n;bus_=b;ne=performance.now();malade=false;figes=essais=0;horloge=-1;
+  try{vieux?.close().catch(()=>{})}catch{}
+}
+// geste : vrai à la fin d'un toucher, seul moment où l'iPhone accepte de démarrer un contexte neuf.
+function reveille(geste){
+  if(pause&&ac)return;
   try{
-    if(malade){try{ac.close().catch(()=>{})}catch{}ac=null;malade=false;figes=essais=0}
-    if(!ac){
-      ac=new(window.AudioContext||window.webkitAudioContext)();
-      ac.addEventListener('statechange',interruption);const c=ac.createDynamicsCompressor();c.threshold.value=-12;c.connect(ac.destination);
-      for(const [k,v] of [['bruits',2.4],['musique',.62],['voix',1.25]]){const g=ac.createGain();g.gain.value=v;g.connect(c);bus_[k]=g}
-    }
-    if(ac.state!=='running')ac.resume();
+    // Sur iPhone et iPad, une panne muette ne se voit pas toujours : on renouvelle aussi le contexte de temps en temps, hors d'une phrase.
+    const age=performance.now()-ne;if(!ac||geste===true&&(malade&&age>3000||iOS&&!parle&&age>40000))cree();
+    if(ac.state!=='running')ac.resume().catch(()=>{});
   }catch{}
 }
-// Sur iPad et iPhone, le son peut mourir sans prévenir : contexte interrompu, ou dit « en marche » avec une horloge arrêtée.
-// On surveille l'horloge ; si elle ne bouge plus, on arrête et on relance (ce que faisait le bouton pause). Après trois échecs, le prochain toucher recrée tout.
-let malade=false,figes=0,essais=0,horloge=-1,soin=false;
+// Sur iPad et iPhone, le son peut mourir sans prévenir : contexte interrompu, horloge arrêtée, ou contexte « en marche » mais muet.
+// On surveille l'horloge. Arrêtée : on arrête et on relance. En retard, même un court instant : il y a eu une coupure, le prochain toucher recrée tout.
 const delai=(p,ms)=>Promise.race([Promise.resolve(p).catch(()=>{}),new Promise(r=>setTimeout(r,ms))]);
 async function soigne(){
   if(soin||!ac)return;soin=true;const a=ac;
-  try{await delai(a.suspend(),400);if(!pause&&!document.hidden)await delai(a.resume(),400)}catch{}
-  if(++essais>=3)malade=true;figes=0;horloge=-1;soin=false;
+  try{await delai(a.suspend(),400);if(!pause&&!document.hidden&&a===ac)await delai(a.resume(),400)}catch{}
+  noteSon('relancé, '+a.state);malade=true;essais++;figes=0;horloge=-1;soin=false;
 }
 setInterval(()=>{
   if(!ac||soin||pause||document.hidden){figes=0;horloge=-1;return}
-  const t=ac.currentTime;if(horloge<0){horloge=t;return}const arrete=ac.state!=='running'||t===horloge||navigator.audioSession?.state==='interrupted';horloge=t;
-  if(!arrete){figes=0;essais=0;malade=false}else if(++figes>=2&&!malade)soigne();
+  const t=ac.currentTime,p=performance.now()/1000;if(horloge<0){horloge=t;vraie=p;return}
+  const arrete=ac.state!=='running'||t===horloge;if(p-vraie-(t-horloge)>.25){if(!malade)noteSon('horloge en retard, '+ac.state);malade=true}horloge=t;vraie=p;
+  if(!arrete){figes=0;essais=0}else if(++figes>=2&&essais<3)soigne();
 },400);
-// Notification ou appel : à la fin de l'interruption, on relance toujours, même si le contexte se croit en marche.
+// Notification, appel, écouteurs, retour dans la page : on relance tout de suite, et le prochain toucher recrée tout.
 let coupe=false;
-const interruption=()=>{const i=ac?.state==='interrupted'||navigator.audioSession?.state==='interrupted';if(coupe&&!i&&!pause&&!document.hidden){essais=0;setTimeout(soigne,150)}coupe=i};
+const interruption=()=>{const i=ac?.state==='interrupted'||navigator.audioSession?.state==='interrupted';if(coupe&&!i&&!pause&&!document.hidden){essais=0;setTimeout(soigne,150)}if(i!==coupe)noteSon(i?'interrompu':'fin d’interruption');if(i)malade=true;coupe=i};
 try{navigator.audioSession?.addEventListener?.('statechange',interruption)}catch{}
-addEventListener('pointerdown',reveille,true);addEventListener('pointerup',reveille,true);addEventListener('touchend',reveille,true);
+try{navigator.mediaDevices?.addEventListener?.('devicechange',()=>malade=true)}catch{}
+addEventListener('pageshow',e=>{if(e.persisted)malade=true});document.addEventListener('visibilitychange',()=>{if(ac)malade=true});
+addEventListener('pointerdown',()=>reveille(),true);addEventListener('pointerup',()=>reveille(true),true);addEventListener('touchend',()=>reveille(true),true);
 const actif=k=>ac&&ac.state==='running'&&!Son.muet&&Son[k];
 
 // ---------- voix ----------
-let VO={},paquet=null,tourVoix=0,source=null;
+let VO={},paquet=null,tourVoix=0,source=null,parle=false;
 const paquets={};
 const chargeVoix=v=>paquets[v]=paquets[v]||fetch('voix-'+v+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{delete paquets[v];return{}});
 async function choisisVoix(v){paquet=v;const met=o=>{if(paquet===v)for(const k in o)VO[k]={b:o[k]}};met(await chargeVoix(v));chargeVoix(v+'3').then(met).then(()=>chargeVoix(v+'2')).then(met)}
 async function tampon(k){
   const o=VO[k];if(!o||!ac)return null;
-  if(!o.a){const u=Uint8Array.from(atob(o.b),c=>c.charCodeAt(0));o.a=await new Promise((r,j)=>{const p=ac.decodeAudioData(u.buffer,r,j);p&&p.catch&&p.catch(()=>{})}).catch(()=>null)}
+  if(!o.a){const u=Uint8Array.from(atob(o.b),c=>c.charCodeAt(0));o.a=await new Promise((r,j)=>{setTimeout(j,3000);const p=ac.decodeAudioData(u.buffer,r,j);p&&p.catch&&p.catch(()=>{})}).catch(()=>null)}
   return o.a;
 }
-const tais=()=>{tourVoix++;try{source&&source.stop()}catch{}source=null;baisse(false)};
+const tais=()=>{tourVoix++;try{source&&source.stop()}catch{}source=null;parle=false;baisse(false)};
 const baisse=b=>{if(ac)bus_.musique.gain.setTargetAtTime(b?.2:.62,ac.currentTime,.06)};
 // Dit une suite d'extraits. Rend la main à la fin, ou tout de suite si la voix est coupée.
 async function dire(...ks){
@@ -52,13 +74,13 @@ async function dire(...ks){
   // « fabrique » + « n42 » : on prend la phrase entière si elle existe.
   for(let i=0;i<ks.length-1;i++)if(VO[ks[i]+'+'+ks[i+1]])ks.splice(i,2,ks[i]+'+'+ks[i+1]);
   const t=tourVoix;if(!ks.length||!actif('voix'))return false;
-  baisse(true);
+  baisse(true);parle=true;
   for(const k of ks){
     const b=await tampon(k);if(t!==tourVoix)return false;if(!b)continue;
     await new Promise(r=>{const s=ac.createBufferSource();s.buffer=b;s.connect(bus_.voix);s.onended=r;source=s;s.start();setTimeout(r,b.duration*1000+400)});
     if(t!==tourVoix)return false;
   }
-  baisse(false);return true;
+  parle=false;baisse(false);return true;
 }
 
 // ---------- bruitages ----------

@@ -127,6 +127,7 @@ button.petit{font:600 15px Fredoka,sans-serif;background:none;border:0;box-shado
 @media(max-width:700px){.sauvs{grid-template-columns:1fr}}
 .jouer.cls{background:#ff8a1f;font-size:30px!important;padding:8px!important}
 .pub{background:var(--creme);border:5px solid var(--ink);border-radius:24px;padding:12px 16px;display:grid;gap:8px;justify-items:center;width:min(100%,520px);font-size:19px}.pub .psd{width:100%}.pub small{font:500 14px Fredoka,sans-serif}
+details.pan summary{cursor:pointer;font-size:22px;font-weight:700;padding:6px 0;touch-action:manipulation}details.pan p{margin:8px 0 0}
 /* Hors iPad et iPhone : un seul calque (voir « uni » dans moteur.js). */
 .uni .scene svg{will-change:auto}.uni .scene .roue{left:0;top:0;width:100%;height:100%;margin:0;animation:none}.uni .scene .danse{animation:none}
 /* En pause, le jeu est caché pour de bon. */

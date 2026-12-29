@@ -213,7 +213,7 @@ const JEUX=[
   const cab=G.sp(R(-150,-130,300,260,20,'#ffd21f')+R(-120,-100,240,170,14,'#22143a')+`<g transform="translate(0 100) scale(.4)"></g>`,390,340),af=G.sp(T(a,0,0,140,'#8effc0'),390,328);
   G.sp(pancarte(190,120,'#fff')+T('stop à',0,-32,34)+T(b,0,22,68),660,190);
   const bt=G.sp(buzzer('#e8385a',T('STOP',0,-6,56,'#fff','class="cri"')),840,470,1.05);bt.w=130;
-  let v=a,t=0,passe=0;const cad=[1.15,.95,.72,.52][G.v]*(G.k||1);const lig=pas(9,-100,800).map(y=>G.sp(`<path d="M-250 0H250" stroke="${INK}" stroke-opacity=".5" stroke-width="7"/>`,500,y));lig.forEach(l=>l.el.parentNode.prepend(l.el));
+  let v=a,t=0,passe=0;const cad=[1.15,.95,.72,.52][G.v]*Math.max(.25,G.k||1);const lig=pas(9,-100,800).map(y=>G.sp(`<path d="M-250 0H250" stroke="${INK}" stroke-opacity=".5" stroke-width="7"/>`,500,y));lig.forEach(l=>l.el.parentNode.prepend(l.el));
   const redem=()=>{v=a;t=-.5;passe=0;af.html(T(v,0,0,140,'#8effc0'))};
   bt.tap=()=>{bt.va({sy:.8},60).then(()=>bt.va({sy:1.05},90));if(v===b){FX.cloche();G.vif=false;cab.bond(1.08);G.att(250).then(()=>G.juste(cab))}else{if(G.faux(v<b?'trop tôt':'trop tard',cab))redem()}};
   return{verbe:'Stop à '+b+' !',dire:['stop','n'+b],t:12,tick(dt){for(const l of lig){l.y+=dt*150/cad;if(l.y>800)l.y-=1012;l.maj()}if(!G.depart&&!G.demo&&G.facile)return;t+=dt;if(t>=cad){t-=cad;if(v===b||passe){passe++;if(G.faux('trop tard',cab))redem();return}v+=p;FX.tic((v-a)/p);af.html(T(v,0,0,140,'#8effc0')).bond(1.12,120)}},
@@ -920,9 +920,9 @@ const JEUX=[
     const f=G.sp(pancarte(430,206),500,425,1);q.push(f);let op,vu=null;
     if(type==='tas'){b=entre(3,9);const l=G.tas(OBJ.poussin,b,500,430,{pas:70,s:.95});q.push(...l);op=autour(b,3,{min:1});vu=()=>l.compte()}
     else if(type==='dix'){const a=entre(3,9);b=10-a;const l=[...Array(10)].map((_,k)=>G.sp(C(0,0,27,k<a?ORANGE:'#fff',INK,4),500+(k%5-2)*68,420+Math.floor(k/5)*62));q.push(...l);op=autour(b,3,{min:1,max:9});q.push(G.sp(TO('Pour faire 10 ?',0,0,42),500,325));voix=['q_dix']}
-    else if(type==='plus'&&!P.opt.non.plus){const a=entre(1,5),c=entre(1,5);b=a+c;cal(a,'+',c,110,G.facile);op=autour(b,3,{min:1,max:10})}
+    else if(type==='plus'&&(G.classe||!P.opt.non.plus)){const a=entre(1,5),c=entre(1,5);b=a+c;cal(a,'+',c,110,G.facile);op=autour(b,3,{min:1,max:10})}
     else if(type==='plus10'){const a=nb(G.m,11,MONDES[G.m].max-10);b=a+10;const z=G.quantite(a,450,430,{ordre:'du',u:16});q.push(z);q.push(G.sp(`<g class="pulse"><g transform="scale(.62)">${barre()}</g></g>`,640,430));q.push(G.sp(TO(a+' et 10 de plus',0,0,40),500,325));op=autour(b,3,{plus:[a+1]});}
-    else if(type==='plusd'&&!P.opt.non.plus){const a=entre(6,9),c=entre(11-a,Math.min(8,a));b=a+c;cal(a,'+',c);op=autour(b,3,{min:9,plus:[a*10+c]})}
+    else if(type==='plusd'&&(G.classe||!P.opt.non.plus)){const a=entre(6,9),c=entre(11-a,Math.min(8,a));b=a+c;cal(a,'+',c);op=autour(b,3,{min:9,plus:[a*10+c]})}
     else if(type==='dit'){do b=nb(G.m);while(b%10===0||inv(b)===b);const d=Math.floor(b/10),u=b%10,U=T(u,-54,0,76)+`<g transform="translate(30 0) scale(1.5)">${cube()}</g>`,Dz=T(d,-54,0,76)+`<g transform="translate(30 0) scale(.6)">${barre()}</g>`,g=Math.random()<.6;q.push(G.sp(g?U:Dz,405,430),G.sp(g?Dz:U,605,430));op=autour(b,3)}
     else if(type==='moinsp'){const a=entre(4,10),c=entre(1,a-1);b=a-c;cal(a,'−',c,110,G.facile);op=autour(b,3,{min:0,max:10,plus:[a+c<=10?a+c:null]})}
     else if(type==='cotes'||type==='sommets'){const F=Object.keys(FORMES),f=un(F);q.push(G.sp(FORMES[f]+` fill="${un(VIVES)}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>`,500,440,1.25));b={triangle:3,cercle:0}[f]??4;op=mele([0,3,4]);q.push(G.sp(TO(type==='cotes'?'Combien de côtés ?':'Combien de sommets ?',0,0,40),500,325));voix=['q_'+type]}

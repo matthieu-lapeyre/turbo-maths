@@ -25,7 +25,7 @@ const montre=(h,e='accueil')=>{page='';document.body.dataset.ecran=e;ec.innerHTM
 const adu=()=>JO==='adulte';
 const etoiles3=n=>[1,2,3].map(k=>etoile(n>=k)).join('');
 const tuilesN=(d,sans)=>NIVEAUX[JO].map((L,i)=>{const e=sans?-1:P.et['n'+i]||0;return`<button class="tuile niv" style="--c:${CN[i]}" data-${d}="${i}" aria-pressed="${P.lv===i}" aria-label="Niveau ${i+1}, ${L.n}${e<0?'':', '+e+' étoile'+(e>1?'s':'')+' sur 3'}"><b>${i+1}</b><span class="nv">${L.n}</span>${e<0?'':`<small aria-hidden="true">${etoiles3(e)}</small>`}</button>`}).join('');
-const recS=(lv=P.lv,k='i')=>{const L=niveau(lv);return P.sc[k+'-'+mRef(L)+'-'+L.v]||0};
+const recS=(lv=P.lv,k=SAISON.cle)=>{const L=niveau(lv);return P.sc[k+'-'+mRef(L)+'-'+L.v]||0};
 const prochain=()=>CHAPITRES.findIndex((c,i)=>!battu(i));
 // La sauvegarde en ligne arrive parfois en retard : on ne redessine alors que si l'accueil est affiché.
 window.majAccueil=()=>{if(page==='accueil')dessineAccueil()};
@@ -136,11 +136,12 @@ async function publie(b){
 }
 function pageRecords(){
   if(!NIVEAUX[clJo])clJo=JO;if(clNiv==null||!NIVEAUX[clJo][clNiv])clNiv=clJo===JO?P.lv:0;
-  const moi=clJo===JO?Object.entries(P.sc).filter(([c])=>c[0]==='i').sort((a,b)=>b[1]-a[1])[0]?.[1]||0:0,act=Monde.actif();
+  const moi=clJo===JO?Object.entries(P.sc).filter(([c])=>c[0]===SAISON.cle).sort((a,b)=>b[1]-a[1])[0]?.[1]||0:0,act=Monde.actif();
   montre(fond('#ff8a1f','#ff9a3a')+`<div class="page"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>${act?'Classement':'Scores'}</h1></div>
   <section class="pan" id="monde"><h2>Survie${act?' : tous les joueurs':''}</h2>${act?`<div class="joueurs sc" role="group" aria-label="Quel classement ?">${[['enfant','Enfants'],['adulte','Adultes']].map(([k,l])=>`<button data-vn="${k}" aria-pressed="${clJo===k}">${l}</button>`).join('')}</div>
   <div class="opts">${NIVEAUX[clJo].map((L,i)=>`<button data-cn="${i}" aria-pressed="${clNiv===i}">${clJo==='adulte'?L.n:'Niveau '+(i+1)}<small></small></button>`).join('')}</div><div id="liste"><p>Chargement…</p></div>`:''}
-  <p class="note">${moi?'Ton meilleur score sur cet appareil : <b>'+fmt(moi)+'</b>. ':''}${act?'Pour entrer dans le classement, joue en Survie et publie ton score à la fin de la partie.':'Joue en Survie pour marquer des points.'}</p><button class="gros jouer inf" data-a="infini">Jouer en Survie</button></section></div>`);page='scores';if(act)chargeMonde();
+  <p class="note">${moi?'Ton meilleur score sur cet appareil : <b>'+fmt(moi)+'</b>. ':''}${act?'Pour entrer dans le classement, joue en Survie et publie ton score à la fin de la partie.':'Joue en Survie pour marquer des points.'}</p><button class="gros jouer inf" data-a="infini">Jouer en Survie</button></section>
+  <details class="pan"><summary>Comment on marque des points</summary><p><b>Un mini-jeu réussi :</b> 100 points sans erreur, 50 sinon, et jusqu’à 300 de plus selon le temps qui reste.</p><p><b>Le jeu accélère :</b> à chaque boss battu, on a moins de temps et les points montent d’autant. Un jeu deux fois plus rapide rapporte deux fois plus.</p><p><b>La série :</b> 3 mini-jeux de suite sans erreur doublent les points, 6 les triplent, jusqu’à × 5. Une erreur ramène à × 1.</p><p><b>Le boss</b> compte triple.</p><p>En Survie, le chrono et tous les jeux sont toujours là, quels que soient les réglages : tout le monde joue avec les mêmes règles.</p></details></div>`);page='scores';if(act)chargeMonde();
 }
 function pageChapeaux(){
   const n=nbCh();montre(fond('#a06bff','#ae80ff')+`<div class="page"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>Mes chapeaux</h1></div>${n<CHAPEAUX.length?jauge('Encore '):''}<div class="gr"><button class="carte ${P.chap<0?'sel':''}" data-ch="-1" style="--c:#ffd1e0"><svg viewBox="-230 -330 460 340">${robot(VISAGES.content,-1)}</svg><span>Antenne</span></button>${CHAPEAUX.map((c,i)=>`<button class="carte ${i<n?'':'non'} ${P.chap===i?'sel':''}" data-ch="${i}" style="--c:${VIVES[i%6]}" ${i<n?'':'disabled'}><svg viewBox="-170 -170 340 238">${c[1]}</svg><span>${i<n?c[0]:'?'}</span></button>`).join('')}</div></div>`);

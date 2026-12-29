@@ -2,6 +2,8 @@
 const NS='http://www.w3.org/2000/svg',$id=i=>document.getElementById(i),zone=$id('jeu'),svg=$id('repere');
 const TM={rate:1};window.TM=TM; // rate : accélère l'horloge pour les tests
 const al=n=>Math.floor(Math.random()*n),entre=(a,b)=>a+al(b-a+1),mele=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=al(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},un=a=>a[al(a.length)];
+// Hors iPad et iPhone, les calques séparés font clignoter les transitions (Chrome) : tout est dessiné dans un seul calque, et le robot et les rayons sont animés ici, pas en CSS.
+const iOS=!!window.CSS?.supports?.('-webkit-touch-callout','none');if(!iOS)document.body.classList.add('uni');
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const EASE={out:t=>1-(1-t)**3,in:t=>t*t*t,io:t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,lin:t=>t,back:t=>1+2.7*(t-1)**3+1.7*(t-1)**2};
 
@@ -354,10 +356,11 @@ const fmt=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'\u202f');
 // ---------- présentateur : l'écran du robot s'ouvre sur le jeu suivant ----------
 class Plateau extends Scene{
   constructor(){
-    super();this.teinte();this.sf.setAttribute('class','roue');this.sf.setAttribute('preserveAspectRatio','xMidYMid slice');this.rob=this.sp('',500,372,1);this.z=this.sp('',0,0,1);this.vis('content');
+    super();this.teinte();this.sf.setAttribute('class','roue');this.sf.setAttribute('preserveAspectRatio','xMidYMid slice');this.rob=this.sp('',500,372,1);this.z=this.sp('',0,0,1);this.vis('content');this.boite.style.zIndex=1;
+    if(!iOS&&!calme){let s=0;const tourne=matchMedia('(hover:hover)').matches;this.up.push(dt=>{if(this.boite.style.display==='none')return;s+=dt;const o=-Math.cos(s*TAU);this.rob.dans.setAttribute('transform',`rotate(${(2.5*o).toFixed(3)}) translate(0 ${(-1-5*o).toFixed(2)})`);if(tourne)this.ray?.setAttribute('transform',`rotate(${(s*360/70%360).toFixed(3)} 500 350)`)})}
   }
   // Une couleur différente à chaque passage.
-  teinte(){const[a,b]=[['#ff4f7b','#ff6b8f'],['#2f8fe8','#469df0'],['#a04be0','#ae60e8'],['#ff8a1f','#ff9c40'],['#12a58c','#25b39b']][this.nt=((this.nt??-1)+1)%5];this.sf.innerHTML=FOND.rayons(a,b,500,350)}
+  teinte(){const[a,b]=[['#ff4f7b','#ff6b8f'],['#2f8fe8','#469df0'],['#a04be0','#ae60e8'],['#ff8a1f','#ff9c40'],['#12a58c','#25b39b']][this.nt=((this.nt??-1)+1)%5];this.sf.innerHTML='<g>'+FOND.rayons(a,b,500,350)+'</g>';this.ray=this.sf.firstChild}
   vis(v,txt){this.v_=v;const e=txt!=null?`<g transform="translate(0 -10)">${TO(txt,0,0,String(txt).length>3?74:150,'#b9ffde','#0a3a3a',.1)}</g>`:VISAGES[v];this.rob.html(robot(e,P.chap));this.rob.cl('danse')}
   coeurs(n,perdu,places=1){this.co?.forEach(c=>c.oter());if(n==null)return;const N=Math.max(1,places,n+(perdu?1:0));this.co=[...Array(N)].map((_,i)=>this.sp(coeur(i<n||(perdu&&i===n)),500+(i-(N-1)/2)*84,96,1.7));if(perdu){const c=this.co[n];FX.retire();c.va({s:2.6},140).then(()=>{c.html(coeur(false));c.va({s:1.7},200)})}}
   // Score à gauche des cœurs, multiplicateur à droite.
@@ -366,10 +369,10 @@ class Plateau extends Scene{
   sansTitre(){this.ti_?.oter();this.ti_=null}
   // Zoom avant dans l'écran : la couleur de l'écran devient celle du jeu.
   async entre(c){FX.whoosh();this.co?.forEach(x=>x.va({o:0},120));this.sansTitre();const r=this.rob.dans.querySelectorAll('rect')[2];r.setAttribute('fill',c);await this.rob.va({s:11,y:470},380,'in');this.boite.style.display='none';this.rob.set({s:1,y:372})}
-  async sort(){this.teinte();this.rob.set({s:11,y:470});this.boite.style.display='';zone.append(this.boite);await this.rob.va({s:1,y:372},380,'out');this.repeins()}
+  async sort(){this.teinte();this.rob.set({s:11,y:470});this.boite.style.display='';await this.rob.va({s:1,y:372},380,'out');this.repeins()}
   // Après le grand zoom, certains navigateurs gardent des morceaux de l'image agrandie (robot coupé, chapeau géant).
   // Défaire puis refaire le calque oblige à tout redessiner, sans relancer les animations.
-  repeins(){for(const e of [this.sa,this.sf]){e.style.willChange='auto';void e.getBoundingClientRect();e.style.willChange=''}}
+  repeins(){if(!iOS)return;for(const e of [this.sa,this.sf]){e.style.willChange='auto';void e.getBoundingClientRect();e.style.willChange=''}}
 }
 
 // Nombre moyen de gestes par jeu, mesuré avec le robot de test (un glisser compte 1,6).
@@ -381,12 +384,12 @@ async function micro(j,o,t,pl){
   const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,seul:o.seul,chrono:P.opt.chrono||j.chronoForce};
   const demo=o.demo;
   if(demo){
-    const D=new Partie(j,{...opt,v:0,demo:true,chrono:false});jeuCourant=D;zone.append(pl.boite);await pl.entre(j.c);if(!vivant(t))return;
+    const D=new Partie(j,{...opt,v:0,demo:true,chrono:false});jeuCourant=D;pl.boite.style.display='';await pl.entre(j.c);if(!vivant(t))return;
     $id('saute').hidden=false;let passe=false;$id('saute').onclick=()=>{passe=true;D.resous({ok:true})};
     dire('regarde',D.d.dire||[]);await D.att(900);D.vif=true;D.auto(true);await D.finP;$id('saute').hidden=true;
     if(!vivant(t))return;P.vu[j.id]=1;garde();pl.vis('content','À toi !');await pl.sort();D.tue();dire('atoi');await pl.att(passe?250:900);if(!vivant(t))return;
   }
-  const G=new Partie(j,opt);jeuCourant=G;zone.append(pl.boite);await pl.entre(j.c);if(!vivant(t))return;
+  const G=new Partie(j,opt);jeuCourant=G;pl.boite.style.display='';await pl.entre(j.c);if(!vivant(t))return;
   Musique.lance(j.i+1,RYTHMES[o.v].bpm/(o.k||1)**.6,j.boss?'boss':'jeu');
   // La consigne reste dans le bandeau du haut : elle grossit un instant, sans rien cacher du jeu.
   G.ban.w=0;G.att(120).then(()=>G.ban.bond(1.12,420));

@@ -17,7 +17,7 @@ body[data-ecran=jeu] #ecran,body[data-ecran=jeu] #decor{display:none}
 .rond{position:fixed;z-index:3;right:max(14px,env(safe-area-inset-right));top:calc(12px + var(--sa));width:56px;height:56px;border-radius:50%;background:#fff;border:4px solid var(--ink)}
 .rond svg{width:32px;height:32px;display:block;margin:auto}
 #saute{position:fixed;z-index:3;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));background:#fff;border:4px solid var(--ink);border-radius:30px;padding:10px 26px;font-size:20px;min-height:52px}
-.voile{position:fixed;inset:0;z-index:5;background:#22143acc;display:grid;place-items:center;padding:16px}
+.voile{position:fixed;inset:0;z-index:5;background:#22143a;display:grid;place-items:center;padding:16px}
 .boite{background:var(--creme);border:6px solid var(--ink);border-radius:36px;padding:28px 34px;display:grid;gap:16px;text-align:center;min-width:280px}
 .boite h2{font-size:46px}
 .gros{font-family:"Lilita One",Fredoka,sans-serif;font-size:34px;background:#e8243f;color:#fff;border:6px solid var(--ink);border-radius:32px;padding:12px 34px;box-shadow:0 7px 0 var(--ink)}
@@ -127,3 +127,7 @@ button.petit{font:600 15px Fredoka,sans-serif;background:none;border:0;box-shado
 @media(max-width:700px){.sauvs{grid-template-columns:1fr}}
 .jouer.cls{background:#ff8a1f;font-size:30px!important;padding:8px!important}
 .pub{background:var(--creme);border:5px solid var(--ink);border-radius:24px;padding:12px 16px;display:grid;gap:8px;justify-items:center;width:min(100%,520px);font-size:19px}.pub .psd{width:100%}.pub small{font:500 14px Fredoka,sans-serif}
+/* Hors iPad et iPhone : un seul calque (voir « uni » dans moteur.js). */
+.uni .scene svg{will-change:auto}.uni .scene .roue{left:0;top:0;width:100%;height:100%;margin:0;animation:none}.uni .scene .danse{animation:none}
+/* En pause, le jeu est caché pour de bon. */
+body:has(#pause:not([hidden])) #jeu{visibility:hidden}

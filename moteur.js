@@ -51,16 +51,20 @@ const CHAPITRES=[
 // Chapitre ouvert : le premier, puis chacun quand le boss d'avant est battu.
 // Trois difficultés pour l'aventure : elles règlent la vitesse et le nombre d'essais par mini-jeu. Chacune a sa propre progression : ses chapitres ouverts et ses étoiles (clé « difficulté-chapitre »).
 const AVD=[{n:'Tranquille',v:0,t:3,e:'Tout le temps qu’il faut, 2 erreurs permises par mini-jeu.'},{n:'Normal',v:1,t:2,e:'Un peu moins de temps, 1 erreur permise par mini-jeu.'},{n:'Expert',v:2,t:1,e:'Il faut répondre vite, aucune erreur permise.'}];
-const etAv=(i,d)=>P.av[d+'-'+i]||0,battu=(i,d=P.ad)=>etAv(i,d)>0,ouvert=(i,d=P.ad)=>i===0||battu(i-1,d);
+// Aventure : des sauvegardes (P.slots), une par enfant, chacune avec son nom, sa difficulté et ses étoiles par chapitre.
+const SLOTS=3,sauv=(k=P.slot)=>P.slots[k]||null,etAv=(i,k=P.slot)=>sauv(k)?.av[i]||0,battu=(i,k=P.slot)=>etAv(i,k)>0,ouvert=(i,k=P.slot)=>i===0||battu(i-1,k);
 // Avant les difficultés, une étoile de chapitre valait pour « Tranquille ».
-const rangeAv=()=>{for(const k in P.av)if(!k.includes('-')){P.av['0-'+k]=Math.max(P.av['0-'+k]||0,P.av[k]);delete P.av[k]}if(!AVD[P.ad])P.ad=0};
+// Ancienne progression (étoiles par « difficulté-chapitre ») : chaque difficulté commencée devient une sauvegarde.
+const rangeAv=()=>{if(!Array.isArray(P.slots))P.slots=[];for(const k in P.av)if(!k.includes('-')){P.av['0-'+k]=Math.max(P.av['0-'+k]||0,P.av[k]);delete P.av[k]}
+  const ordre=[P.ad||0,0,1,2].filter((d,i,a)=>a.indexOf(d)===i);for(const d of ordre){const av={};for(const k in P.av){const[dd,ch]=k.split('-');if(+dd===d&&P.av[k]>0)av[ch]=P.av[k]}if(Object.keys(av).length){const j=P.slots.findIndex(x=>!x);const o={nom:'',d,av};if(j>=0)P.slots[j]=o;else if(P.slots.length<SLOTS)P.slots.push(o)}}
+  if(Object.keys(P.av).length){P.av={};P.avm=1}P.slots=P.slots.slice(0,SLOTS).map(x=>x&&AVD[x.d]?{nom:String(x.nom||'').slice(0,12),d:x.d,av:x.av||{}}:null);if(!(P.slot>=0&&P.slot<SLOTS))P.slot=0};
 const COEURS=3,COEURS_MAX=5;
 
 // ---------- mémoire ----------
 // Deux joueurs, deux mémoires séparées : les parties de l'adulte ne changent ni le suivi ni le tirage des jeux de l'enfant.
 const CLES={enfant:'turbomaths',adulte:'turbomaths-adulte'},DOCS={enfant:'etat/progression',adulte:'etat/adulte'};
 const lis=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
-const NEUF=()=>({pts:0,et:{},vu:{},sk:{},log:[],chap:-1,rec:{},sc:{},der:[],av:{},maj:0,opt:{bruits:true,musique:true,voix:true,v:'b',demo:true,chrono:true,non:{}}});
+const NEUF=()=>({pts:0,et:{},vu:{},sk:{},log:[],chap:-1,rec:{},sc:{},der:[],av:{},slots:[],slot:0,maj:0,opt:{bruits:true,musique:true,voix:true,v:'b',demo:true,chrono:true,non:{}}});
 let JO=lis('turbomaths-joueur')==='adulte'?'adulte':'enfant',P,base=null,doc=null;
 function charge(){
   const n=NEUF(),o=lis(CLES[JO]);if(JO==='adulte'){Object.assign(n.opt,lis(CLES.enfant)?.opt,{demo:false,non:{}})}
@@ -91,7 +95,7 @@ relie();
 const localOK=(()=>{try{localStorage.setItem('turbomaths-test','1');const r=localStorage.getItem('turbomaths-test')==='1';localStorage.removeItem('turbomaths-test');return r}catch{return false}})();
 const memoire=()=>localOK||!!doc;
 // Note un score : meilleur par type de partie, niveau et vitesse, et liste des dernières parties.
-function noteScore(k,m,v,p){const c=k+'-'+m+'-'+v,avant=P.sc[c]||0;if(p>0)P.der=[{t:Date.now(),c,p},...P.der].slice(0,20);if(p>avant){P.sc[c]=p;Monde.envoie(c,p)}return{avant,record:p>avant}}
+function noteScore(k,m,v,p){const c=k+'-'+m+'-'+v,avant=P.sc[c]||0;if(p>0)P.der=[{t:Date.now(),c,p},...P.der].slice(0,20);if(p>avant)P.sc[c]=p;return{avant,record:p>avant}}
 // ---------- classement commun ----------
 // Un tableau partagé par tous les joueurs, gardé dans un projet Supabase. Sans clé, ou sans réseau, le jeu s'en passe.
 // Seuls partent : le pseudo choisi, le joueur (enfant ou adulte), le mode, la difficulté et le score.
@@ -100,19 +104,17 @@ const Monde={
   actif:()=>!!CLASSEMENT.cle,
   propre:t=>String(t||'').replace(/[^\p{L}\p{N} _-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14),
   async appel(chemin,corps){const r=await fetch(CLASSEMENT.url+'/rest/v1/'+chemin,{method:corps?'POST':'GET',headers:{apikey:CLASSEMENT.cle,'Content-Type':'application/json'},body:corps?JSON.stringify(corps):undefined});if(!r.ok)throw new Error('classement '+r.status);return corps?null:r.json()},
-  // Une clé de score de Survie « i-m-v » vers la difficulté du classement. Seule la Survie a des scores.
-  place(c,jo=JO){const q=c.split('-'),v=+q.pop(),mm=+q.pop(),n=NIVEAUX[jo].findIndex(L=>mRef(L)===mm&&L.v===v);return n<0||q[0]!=='i'||q.length>1?null:{mode:'survie',niveau:n+1}},
-  envoie(c,p){const o=this.place(c);if(!this.actif()||!P.pseudo||!o||!(p>0))return Promise.resolve(false);return this.appel('rpc/envoie_score',{p_pseudo:P.pseudo,p_joueur:JO,p_mode:o.mode,p_niveau:o.niveau,p_points:p}).then(()=>true,()=>false)},
-  // À la création du pseudo, les records déjà faits sur l'appareil partent aussi.
-  toutEnvoyer(){return Promise.all(Object.entries(P.sc).map(([c,p])=>this.envoie(c,p)))},
+  // Un score part seulement quand le joueur le publie, à la fin d'une partie de Survie.
+  publie(pseudo,niveau,points){return this.appel('rpc/envoie_score',{p_pseudo:pseudo,p_joueur:JO,p_mode:'survie',p_niveau:niveau,p_points:points})},
   // Tous les niveaux d'un coup : on sait ainsi où il y a des scores.
-  lis(){return this.appel(`scores?select=pseudo,points,niveau&joueur=eq.${JO}&mode=eq.survie&order=points.desc&limit=1000`)},
+  lis(jo=JO){return this.appel(`scores?select=pseudo,points,niveau&joueur=eq.${jo}&mode=eq.survie&order=points.desc&limit=1000`)},
 };
 function changeJoueur(j){if(j===JO)return;garde(true);JO=j;try{localStorage.setItem('turbomaths-joueur',JSON.stringify(j))}catch{}charge();relie()}
 function fusion(o){
   if(P.gommeA&&P.gommeA>(o.maj||0))return; // effacé ici après la dernière sauvegarde
   P.pts=Math.max(P.pts,o.pts||0);P.nch=Math.max(P.nch||0,o.nch||0);if(!P.pseudo&&o.pseudo)P.pseudo=o.pseudo;
-  for(const k in o.et||{})P.et[k]=Math.max(P.et[k]||0,o.et[k]);for(const k in o.av||{})P.av[k]=Math.max(P.av[k]||0,o.av[k]);rangeAv();
+  for(const k in o.et||{})P.et[k]=Math.max(P.et[k]||0,o.et[k]);if(!P.avm)for(const k in o.av||{})P.av[k]=Math.max(P.av[k]||0,o.av[k]);
+  (o.slots||[]).forEach((x,k)=>{if(!x||k>=SLOTS)return;const y=P.slots[k];if(!y){if(!P.gommeS)P.slots[k]=x}else if(y.d===x.d&&y.nom===x.nom)for(const c in x.av||{})y.av[c]=Math.max(y.av[c]||0,x.av[c])});rangeAv();
   const vd=new Set(P.der.map(x=>x.t));P.der=[...P.der,...(o.der||[]).filter(x=>!vd.has(x.t))].sort((a,b)=>b.t-a.t).slice(0,20);
   for(const k in o.sc||{})P.sc[k]=Math.max(P.sc[k]||0,o.sc[k]);
   for(const k in o.rec||{})P.rec[k]=Math.max(P.rec[k]||0,o.rec[k]);
@@ -421,7 +423,7 @@ let modeEnCours='',enCours=null;
 // Quatre sortes de partie. « partie » : l'entraînement, des jeux du niveau puis un boss, des étoiles et pas de points.
 // « aventure » : les jeux d'un chapitre puis son boss, à battre pour ouvrir le suivant. « infini » : la Survie, seule à compter des points.
 // « solo » : un seul jeu, cinq fois. Partout, un mini-jeu perdu coûte un cœur ; les essais valent dans un mini-jeu.
-async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=P.ad||0,m:mf}){
+async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf}){
   const t=++tour;modeEnCours=mode;enCours=null;[...scenes].forEach(s=>s.tue());document.body.dataset.ecran='jeu';reveille();
   const av=mode==='aventure',inf=mode==='infini',pts=inf,L=niveau(lv),C=CHAPITRES[ch],v=av?AVD[dif].v:L.v,tent=av?AVD[dif].t:L.t,mr=av?C.boss[1]:mRef(L);
   const pl=new Plateau(),rec=[],revs=[],revoir=[];let nrev=0;const E=inf?0:mode==='solo'?Infinity:COEURS,compte=isFinite(E);let vies=E,fin=false,score=0,rates=0,n=0,k=1,neufs=0,battu=false;
@@ -465,7 +467,7 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=P.ad||0,m:mf}){
   Musique.arrete();
   const fini=mode==='solo'?score>=4:av?battu:mode==='partie'&&!fin;let et=0,mieux=false,avant=0,record=false;
   // Trois étoiles : aucun mini-jeu perdu. Deux : un seul. Une : terminé.
-  if(fini&&mode!=='solo'){et=rates===0?3:rates===1?2:1;const T_=av?P.av:P.et,c=av?dif+'-'+ch:'n'+lv;if(et>(T_[c]||0)){T_[c]=et;mieux=true}}
+  if(fini&&mode!=='solo'){et=rates===0?3:rates===1?2:1;const T_=av?sauv().av:P.et,c=av?ch:'n'+lv;if(et>(T_[c]||0)){T_[c]=et;mieux=true}}
   enCours=null;if(inf&&score>(P.rec['n'+lv]||0))P.rec['n'+lv]=score;if(pts)({avant,record}=noteScore(inf?'i':'e',mr,v,pointsJeu));
   garde(true);
   ecranFin({niv,pts,points:pointsJeu,avant,record,m:mf,lv,ch,dif,mode,jeu,score,total:n,et,fini,mieux,pl,t,revoir});

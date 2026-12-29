@@ -15,6 +15,10 @@ h1,h2,h3{font-family:"Lilita One",Fredoka,sans-serif;font-weight:400;margin:0;li
 body:not([data-ecran=jeu]) #jeu,body:not([data-ecran=jeu]) #bpause{display:none}
 body[data-ecran=jeu] #ecran,body[data-ecran=jeu] #decor{display:none}
 .rond{position:fixed;z-index:3;right:max(14px,env(safe-area-inset-right));top:calc(12px + var(--sa));width:56px;height:56px;border-radius:50%;background:#fff;border:4px solid var(--ink)}
+/* Cœurs (et points en Survie) toujours visibles, en haut à gauche, au-dessus des essais du mini-jeu. */
+#coin{position:fixed;z-index:3;pointer-events:none;left:max(8px,env(safe-area-inset-left));top:calc(6px + var(--sa));display:flex;gap:.25em;color:var(--ink);font:700 clamp(17px,min(2.05vw,3vh),26px)/1 Fredoka,"Arial Rounded MT Bold",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#coin span{display:flex;align-items:center;gap:.15em;height:1.4em;padding:0 .4em 0 .25em;border-radius:1em;background:#fff;border:3px solid var(--ink)}#coin #cpts{background:#ffd21f;padding:0 .45em}
+#coin[hidden],body:not([data-ecran=jeu]) #coin,#coin #cpts:empty{display:none}#coin svg{width:1.1em;height:1.1em}
 .rond svg{width:32px;height:32px;display:block;margin:auto}
 #saute{position:fixed;z-index:3;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));background:#fff;border:4px solid var(--ink);border-radius:30px;padding:10px 26px;font-size:20px;min-height:52px}
 .voile{position:fixed;inset:0;z-index:5;background:#22143a;display:grid;place-items:center;padding:16px}

@@ -207,7 +207,7 @@ class Partie extends Scene{
     if(!this.demo&&!this.j.adulte){const hp=this.sp(`<circle r="29" fill="#ffd21f" stroke="${INK}" stroke-width="5"/><path d="M-22 -10V10H-10L6 24V-24L-10 -10ZM16 -12Q26 0 16 12" transform="translate(-1 0) scale(.78)" fill="${INK}" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,500+lw/2+40,48,1,0,h);hp.w=36;hp.tap=()=>{hp.bond(1.15,160);dire(...(this.d.dire||[]))}}
     if(this.demo){this.sp(R(-118,-28,236,56,28,'#ffd21f')+T('Regarde !',0,3,34,INK,'class="cri"'),500,664,1,0,h).cl('pulse');return}
     // Les erreurs permises dans ce mini-jeu : une case par erreur, qui se coche quand on se trompe.
-    const nc=this.tentMax>50?0:this.tentMax-1;this.pips=[...Array(nc)].map((_,i)=>this.sp(CASE_E(false),44+i*50,48,1,0,h));
+    const nc=this.tentMax>50?0:this.tentMax-1;this.pips=[...Array(nc)].map((_,i)=>this.sp(CASE_E(false),44+i*50,$id('coin').hidden?48:68,1,0,h));
     if(this.chrono){
       this.sp(`<path d="M70 0H960" stroke="${INK}" stroke-width="20" stroke-linecap="round"/>`,0,668,1,0,h);
       this.meche=this.sp(`<path d="M70 0H960" stroke="#fff3dc" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100 200"/>`,0,668,1,0,h);
@@ -355,6 +355,9 @@ class Partie extends Scene{
 }
 
 const fmt=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'\u202f');
+// Coin en haut à gauche : cœurs restants dans tous les modes qui en ont, et points en Survie seulement.
+const Coin={montre(vies,pts=null){const c=$id('coin');c.hidden=vies==null;if(vies==null)return;c.querySelector('svg').innerHTML=coeur(vies>0);const a=$id('cvies').textContent,b=$id('cpts').textContent;$id('cvies').textContent=vies;$id('cpts').textContent=pts==null?'':fmt(pts);
+  if(!calme&&b!==''&&(a!==String(vies)||b!==$id('cpts').textContent))c.animate?.([{transform:'scale(1)'},{transform:'scale(1.14)'},{transform:'scale(1)'}],{duration:320})}};
 // ---------- présentateur : l'écran du robot s'ouvre sur le jeu suivant ----------
 class Plateau extends Scene{
   constructor(){
@@ -365,8 +368,8 @@ class Plateau extends Scene{
   teinte(){const[a,b]=[['#ff4f7b','#ff6b8f'],['#2f8fe8','#469df0'],['#a04be0','#ae60e8'],['#ff8a1f','#ff9c40'],['#12a58c','#25b39b']][this.nt=((this.nt??-1)+1)%5];this.sf.innerHTML='<g>'+FOND.rayons(a,b,500,350)+'</g>';this.ray=this.sf.firstChild}
   vis(v,txt){this.v_=v;const e=txt!=null?`<g transform="translate(0 -10)">${TO(txt,0,0,String(txt).length>3?74:150,'#b9ffde','#0a3a3a',.1)}</g>`:VISAGES[v];this.rob.html(robot(e,JO==='adulte'?-1:P.chap));this.rob.cl('danse')}
   coeurs(n,perdu,places=1){this.co?.forEach(c=>c.oter());if(n==null)return;const N=Math.max(1,places,n+(perdu?1:0));this.co=[...Array(N)].map((_,i)=>this.sp(coeur(i<n||(perdu&&i===n)),500+(i-(N-1)/2)*84,96,1.7));if(perdu){const c=this.co[n];FX.retire();c.va({s:2.6},140).then(()=>{c.html(coeur(false));c.va({s:1.7},200)})}}
-  // Score à gauche des cœurs, multiplicateur à droite.
-  score(n,x){this.sco?.oter();this.mul?.oter();this.sco=this.sp(TO(fmt(n),0,0,n>99999?44:n>9999?56:66,'#fff'),150,96,.6);this.sco.va({s:1},220,'back');this.mul=null;if(x>1){this.mul=this.sp(TO('× '+x,0,0,66,'#ffd21f'),855,96,.3,6);this.mul.va({s:1.1},260,'back')}}
+  // Le score vit dans le coin (Coin) ; ici, seulement le multiplicateur.
+  score(x){this.mul?.oter();this.mul=null;if(x>1){this.mul=this.sp(TO('× '+x,0,0,66,'#ffd21f'),855,96,.3,6);this.mul.va({s:1.1},260,'back')}}
   titre(t,c='#ffd21f'){this.ti_?.oter();this.ti_=this.sp(TO(t,0,0,t.length>12?84:120,c),500,640,.3,-4);this.ti_.va({s:1},260,'back')}
   sansTitre(){this.ti_?.oter();this.ti_=null}
   // Zoom avant dans l'écran : la couleur de l'écran devient celle du jeu.
@@ -437,9 +440,9 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf}){
   const pl=new Plateau(),rec=[],revs=[],revoir=[];let nrev=0;const E=inf?0:mode==='solo'?Infinity:COEURS,compte=isFinite(E);let vies=E,fin=false,score=0,rates=0,n=0,k=1,neufs=0,battu=false;
   // Aventure : six jeux du chapitre, dans l'ordre de la liste.
   const liste=av?mele(C.j.map((x,i)=>i)).slice(0,6).sort((a,b)=>a-b).map(i=>C.j[i]):null,total=mode==='solo'?5:av?liste.length:v===0?8:10;let pointsJeu=0,serie=0,niv=1;
-  pl.rob.set({y:900});pl.coeurs(compte?vies:null,false,E);pl.rob.va({y:372},500,'back');
+  pl.rob.set({y:900});if(!inf)pl.coeurs(compte?vies:null,false,E);Coin.montre(compte?vies:null,pts?0:null);pl.rob.va({y:372},500,'back');
   pl.titre(mode==='solo'?'5 fois !':inf?'Survie !':av?'Chapitre '+(ch+1):'C’est parti !');dire('parti');Musique.lance(99,RYTHMES[v].bpm,'calme');
-  if(inf){await pl.att(800);if(!vivant(t))return;pl.titre('Aucun cœur !','#fff');await pl.att(900)}else await pl.att(1700);if(!vivant(t))return;
+  await pl.att(inf?1200:1700);if(!vivant(t))return;
   for(;;){
     const boss=mode==='partie'?n===total:av?n>=total:inf&&n%7===6;
     if(mode==='solo'&&n===total)break;
@@ -461,14 +464,14 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf}){
     const mul=Math.min(MUL_MAX,1+Math.floor(serie/3)),gain=pts&&r.ok?Math.round(((r.parfait?100:50)+300*r.reste)*G.acc/5)*5*(boss?3:1)*mul:0;pointsJeu+=gain;if(pts)enCours=[SAISON.cle,mr,v,pointsJeu];
     // Un mini-jeu perdu coûte un cœur. Sans cœur en réserve, il arrête la partie.
     const fautes=r.ok?0:1;if(r.ok){score++;if(mode==='partie'&&JO!=='adulte')P.pts+=pt}else rates++;if(compte){vies-=fautes;if(vies<0){fin=true;vies=0}}if(!r.parfait)revoir.push(j.id);
-    pl.vis(r.ok?(r.parfait?'super':'content'):'oups');pl.coeurs(compte?vies:null,compte&&fautes>0&&!fin,inf?vies:E);await pl.sort();G.tue();jeuCourant=null;if(!vivant(t))return;
+    pl.vis(r.ok?(r.parfait?'super':'content'):'oups');pl.coeurs(compte&&(!inf||fautes&&!fin)?vies:null,compte&&fautes>0&&!fin,inf?vies:E);Coin.montre(compte?vies:null,pts?pointsJeu:null);await pl.sort();G.tue();jeuCourant=null;if(!vivant(t))return;
     Musique.lance(99,RYTHMES[v].bpm/Math.max(.25,k)**.6,'calme');
-    if(!r.ok){pl.titre(r.tag==='temps'?'Trop tard !':'Raté !','#fff');fin&&inf?tais():dire(fin?'perdu':un(['rate1','rate2','rate3']))}else pl.titre(pts?(r.parfait&&r.reste>.7?'Éclair ! +':'+')+fmt(gain):r.parfait?un(['Bravo !','Super !','Parfait !']):'Réussi !');if(pts)pl.score(pointsJeu,mul);
+    if(!r.ok){pl.titre(r.tag==='temps'?'Trop tard !':'Raté !','#fff');fin&&inf?tais():dire(fin?'perdu':un(['rate1','rate2','rate3']))}else pl.titre(pts?(r.parfait&&r.reste>.7?'Éclair ! +':'+')+fmt(gain):r.parfait?un(['Bravo !','Super !','Parfait !']):'Réussi !');if(pts)pl.score(mul);
     await pl.att(v>=2?650:950);if(!vivant(t))return;
     if(fin)break;
     if(boss&&mode==='partie')break;
     if(boss&&av){if(r.ok){battu=true;break}pl.titre('Le boss revient !','#fff');await pl.att(1300);if(!vivant(t))return}
-    if(inf&&boss&&r.ok&&vies<COEURS_MAX){vies++;pl.coeurs(vies);pl.titre('Un cœur de plus !','#ff9ec4');FX.cloche();await pl.att(900);if(!vivant(t))return}
+    if(inf&&boss&&r.ok&&vies<COEURS_MAX){vies++;pl.coeurs(vies);Coin.montre(vies,pointsJeu);pl.titre('Un cœur de plus !','#ff9ec4');FX.cloche();await pl.att(900);if(!vivant(t))return}
     const vite=mode==='partie'?v>0&&(n===4||n===7):false;
     // Survie : un boss tous les six jeux, et chaque boss battu fait monter d'un niveau, plus rapide (davantage aux vitesses calmes, où il y a de la marge).
     const monte=inf&&boss&&r.ok;if(monte)niv++;

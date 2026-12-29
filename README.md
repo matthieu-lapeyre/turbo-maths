@@ -1,16 +1,73 @@
 # Turbo Maths
 
-Un jeu de maths tactile pour les enfants de CP : plus de 100 mini-jeux très courts qui s’enchaînent contre la montre, présentés par un robot jaune. Il suit le programme de maths du CP, et un joueur « Adulte » propose du calcul mental plus costaud.
+![Turbo Maths](apercu.jpg)
 
-- **Aventure** : douze chapitres, chacun avec son boss, en trois difficultés, avec trois sauvegardes.
-- **Entraînement** : tous les jeux d’un niveau, avec des étoiles à gagner.
-- **Survie** : une partie sans fin, le seul mode à points, avec un record par niveau et un classement en ligne facultatif. Le chrono et tous les jeux y sont toujours actifs, pour que chacun ait les mêmes règles.
+Un jeu de maths pour les enfants de CP, avec un mode pour les adultes. Ce sont des mini-jeux de quelques secondes qui s’enchaînent : compter, comparer, additionner, lire l’heure, rendre la monnaie.
 
-Toutes les consignes sont dites à voix haute : on peut jouer sans savoir lire.
+**Pour jouer : https://matthieu-lapeyre.github.io/turbo-maths/**
 
-## Lancer le jeu chez soi
+C’est gratuit et ça marche dans le navigateur, sur tablette, téléphone ou ordinateur. Il n’y a pas de compte à créer et pas de publicité.
 
-Il n’y a rien à installer ni à compiler. Les voix se chargent par le réseau, il faut donc un petit serveur local :
+## Comment jouer
+
+1. Ouvre le lien et choisis **Enfant** ou **Adulte**.
+2. Choisis un mode. Pour un enfant qui commence, prends l’Aventure en « Tranquille ».
+3. Écoute la consigne et réponds avant que la mèche soit brûlée, en touchant ou en faisant glisser.
+
+Côté enfant, les consignes sont lues à voix haute : mets le son, et pas besoin de savoir lire. Le bouton haut-parleur les répète. Sur un téléphone, tiens-le couché, le jeu est plus grand.
+
+| | | |
+|:-:|:-:|:-:|
+| ![Un nombre en dizaines et unités, trois ballons à choisir](captures/ballons.jpg) | ![Un monstre qui demande 65 euros](captures/monnaie.jpg) | ![Une horloge à régler sur 12 heures](captures/horloge.jpg) |
+| ![Un robot à guider jusqu’à une étoile](captures/robot.jpg) | ![Une fusée à remplir avec 37](captures/fusee.jpg) | ![Une coccinelle dont il faut compter les points](captures/coccinelle.jpg) |
+
+## Les modes
+
+### Aventure (enfant)
+
+![La carte de l’Aventure](captures/aventure.jpg)
+
+Douze chapitres qui suivent le programme de CP, de « compter jusqu’à 10 » à « 23 + 59 ». Chaque chapitre a six mini-jeux et un boss. Il faut battre le boss pour ouvrir le chapitre suivant.
+
+On a 3 cœurs par chapitre, et un mini-jeu perdu en coûte un. Il y a trois difficultés :
+
+| | Temps | Erreurs permises par mini-jeu |
+|---|---|---|
+| Tranquille | large | 2 |
+| Normal | un peu plus court | 1 |
+| Expert | court | aucune |
+
+Trois enfants peuvent jouer sur le même appareil, chacun avec sa sauvegarde.
+
+### Entraînement
+
+Une partie courte : 8 ou 10 mini-jeux mélangés, puis un boss. On choisit son niveau et on a 3 cœurs. Côté enfant, on y gagne des chapeaux pour le robot.
+
+Pour travailler un jeu précis, passe par « Tous les jeux » sur l’accueil.
+
+### Survie
+
+On joue jusqu’à perdre. Il n’y a aucun cœur au départ, donc le premier mini-jeu perdu arrête la partie. Un boss arrive tous les six jeux : le battre donne un cœur, et le jeu accélère.
+
+C’est le seul mode avec des points. À la fin, on peut publier son score dans le classement en ligne.
+
+## Le mode adulte
+
+| | | |
+|:-:|:-:|:-:|
+| ![Un prix à calculer avec 30 % de réduction](captures/adulte-soldes.jpg) | ![Un tas de cubes à compter](captures/adulte-cubes.jpg) | ![Des fruits à couper si le calcul dépasse 100](captures/adulte-ninja.jpg) |
+
+29 autres jeux et 4 boss : calcul mental, pourcentages, logique, géométrie. On y joue en Survie ou en Entraînement, dans quatre difficultés. Les résultats sont séparés de ceux de l’enfant.
+
+## Pour les parents
+
+Le bouton « Parents », sur l’accueil, montre ce qui est réussi et les erreurs les plus fréquentes. On peut aussi y couper le chrono, la musique ou certains thèmes. La Survie garde toujours le chrono et tous les thèmes.
+
+Les progrès sont gardés dans le navigateur de l’appareil. Si on change d’appareil ou qu’on efface les données du navigateur, on repart de zéro.
+
+## Faire tourner le code chez soi
+
+Il n’y a rien à compiler. Un petit serveur local suffit :
 
 ```
 python3 -m http.server
@@ -19,8 +76,6 @@ python3 -m http.server
 puis ouvrir http://localhost:8000.
 
 ## Données
-
-Les progrès et les records restent dans le navigateur de l’appareil.
 
 Le classement en ligne est facultatif et rien ne part tout seul. À la fin d’une partie de Survie, le joueur peut appuyer sur « Publier » : le pseudo saisi, le joueur (enfant ou adulte), le niveau et le score vont alors dans une base Supabase que tout le monde peut lire. Le nom d’une sauvegarde d’Aventure n’est jamais envoyé. Mieux vaut donc un surnom qu’un vrai nom. La clé présente dans `moteur.js` est une clé publique, prévue pour être visible.
 

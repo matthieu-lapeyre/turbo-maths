@@ -303,11 +303,11 @@ L.push(
   return{...c,verbe:aire?'Quelle aire ?':'Quel périmètre ?',t:au(G,8,11,14),dire:[]};
 }},
 {id:'a_jour',n:'Le calendrier',v:'Quel jour ?',fam:'mesures',but:'Compter les jours par semaines',c:'#a9d8ff',t:8,f(G){
-  G.bg(FOND.damier('#a9d8ff','#b8e0ff',100));const J=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'],j=al(7),moins=nv(G)>0&&Math.random()<.4;let d;do d=au(G,entre(8,20),entre(16,60),entre(61,250));while(d%7===0);const n=((j+(moins?-d:d))%7+7)%7;
+  G.bg(FOND.damier('#a9d8ff','#b8e0ff',100));const J=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'],j=al(7),moins=nv(G)>0&&Math.random()<.4;let d;do d=au(G,entre(4,13),entre(8,24),entre(15,45));while(d%7===0);const n=((j+(moins?-d:d))%7+7)%7;
   G.sp(R(-230,-125,460,250,30,'#fff')+`<path d="M-230 -60V-95A30 30 0 0 1 -200 -125H200A30 30 0 0 1 230 -95V-60Z" fill="#e8385a" stroke="${INK}" stroke-width="6"/>`+T('Aujourd’hui',0,-92,38,'#fff')+T(J[j],0,34,96),290,270,1,-3);
   G.sp(pancarte(380,190,moins?'#ffb3c4':'#b9ffde')+T(moins?'Il y a':'Dans',0,-42,50)+T(d+' jours',0,34,76),735,275,.2,3).va({s:1},260,'back');
   const its=J.map((t,i)=>{const s=G.sp(R(-108,-44,216,88,26,'#fff')+T(t,0,3,42),i<4?155+i*230:270+(i-4)*230,i<4?480:590,.2);s.va({s:1},160+i*25,'back');return{v:i,sp:s}});
-  const c=G.choix(its,n,{r:62});its.forEach(o=>o.sp.w=50);return{...c,t:au(G,7,9,12),dire:[],montre:async()=>{const s=Math.floor(d/7);G.sp(TO(d+' = '+s+' × 7 + '+d%7,0,0,56),500,405,.2).va({s:1},180,'back');await c.montre();await G.att(1000)}};
+  const c=G.choix(its,n,{r:62});its.forEach(o=>o.sp.w=50);return{...c,t:au(G,8,10,13),dire:[],montre:async()=>{const s=Math.floor(d/7);G.sp(TO(d+' = '+s+' × 7 + '+d%7,0,0,56),500,405,.2).va({s:1},180,'back');await c.montre();await G.att(1000)}};
 }},
 {id:'a_tourne',n:'La pièce tournée',v:'La même, tournée !',fam:'espace',but:'Reconnaître une figure tournée, pas retournée',c:'#5a3fd0',t:9,f(G){
   G.bg(FOND.rayons('#5a3fd0','#684edb',500,230));const N=au(G,5,6,7),norm=c=>{const x=Math.min(...c.map(p=>p[0])),y=Math.min(...c.map(p=>p[1]));return c.map(p=>[p[0]-x,p[1]-y]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])},rot=c=>c.map(([x,y])=>[-y,x]),mir=c=>c.map(([x,y])=>[-x,y]),cle=c=>{const l=[];for(let i=0;i<4;i++){l.push(JSON.stringify(norm(c)));c=rot(c)}return l.sort()[0]};

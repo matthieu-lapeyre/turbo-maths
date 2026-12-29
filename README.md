@@ -20,7 +20,9 @@ puis ouvrir http://localhost:8000.
 
 ## Données
 
-Les progrès et les records restent dans le navigateur de l’appareil. Rien n’est envoyé.
+Les progrès et les records restent dans le navigateur de l’appareil.
+
+Le classement « Tous les joueurs » est facultatif. Rien n’est envoyé tant qu’on n’a pas choisi de pseudo. Ensuite, chaque record envoie le pseudo, le joueur (enfant ou adulte), le mode, la difficulté et le score à une base Supabase, que tout le monde peut lire. Mieux vaut donc un surnom qu’un vrai nom. La clé présente dans `moteur.js` est une clé publique, prévue pour être visible.
 
 ## Crédits
 

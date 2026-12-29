@@ -91,11 +91,26 @@ relie();
 const localOK=(()=>{try{localStorage.setItem('turbomaths-test','1');const r=localStorage.getItem('turbomaths-test')==='1';localStorage.removeItem('turbomaths-test');return r}catch{return false}})();
 const memoire=()=>localOK||!!doc;
 // Note un score : meilleur par type de partie, niveau et vitesse, et liste des dernières parties.
-function noteScore(k,m,v,p){const c=k+'-'+m+'-'+v,avant=P.sc[c]||0;if(p>0)P.der=[{t:Date.now(),c,p},...P.der].slice(0,20);if(p>avant)P.sc[c]=p;return{avant,record:p>avant}}
+function noteScore(k,m,v,p){const c=k+'-'+m+'-'+v,avant=P.sc[c]||0;if(p>0)P.der=[{t:Date.now(),c,p},...P.der].slice(0,20);if(p>avant){P.sc[c]=p;Monde.envoie(c,p)}return{avant,record:p>avant}}
+// ---------- classement commun ----------
+// Un tableau partagé par tous les joueurs, gardé dans un projet Supabase. Sans clé, ou sans réseau, le jeu s'en passe.
+// Seuls partent : le pseudo choisi, le joueur (enfant ou adulte), le mode, la difficulté et le score.
+const CLASSEMENT={url:'https://nqanzdvyvoqteajuvvcz.supabase.co',cle:'sb_publishable_CgItgc6UobMCgnqS2wCRUg_yy-QFBPt'}; // clé publique, faite pour être dans la page
+const Monde={
+  actif:()=>!!CLASSEMENT.cle,
+  propre:t=>String(t||'').replace(/[^\p{L}\p{N} _-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14),
+  async appel(chemin,corps){const r=await fetch(CLASSEMENT.url+'/rest/v1/'+chemin,{method:corps?'POST':'GET',headers:{apikey:CLASSEMENT.cle,'Content-Type':'application/json'},body:corps?JSON.stringify(corps):undefined});if(!r.ok)throw new Error('classement '+r.status);return corps?null:r.json()},
+  // Une clé de score « i-m-v » ou « e-m-v » vers le mode et la difficulté du classement.
+  place(c,jo=JO){const q=c.split('-'),v=+q.pop(),mm=+q.pop(),n=NIVEAUX[jo].findIndex(L=>mRef(L)===mm&&L.v===v);return n<0||!'ie'.includes(q[0])||q.length>1?null:{mode:q[0]==='i'?'survie':'entrainement',niveau:n+1}},
+  envoie(c,p){const o=this.place(c);if(!this.actif()||!P.pseudo||!o||!(p>0))return Promise.resolve(false);return this.appel('rpc/envoie_score',{p_pseudo:P.pseudo,p_joueur:JO,p_mode:o.mode,p_niveau:o.niveau,p_points:p}).then(()=>true,()=>false)},
+  // À la création du pseudo, les records déjà faits sur l'appareil partent aussi.
+  toutEnvoyer(){return Promise.all(Object.entries(P.sc).map(([c,p])=>this.envoie(c,p)))},
+  lis(mode,niveau){return this.appel(`scores?select=pseudo,points&joueur=eq.${JO}&mode=eq.${mode}&niveau=eq.${niveau}&order=points.desc&limit=20`)},
+};
 function changeJoueur(j){if(j===JO)return;garde(true);JO=j;try{localStorage.setItem('turbomaths-joueur',JSON.stringify(j))}catch{}charge();relie()}
 function fusion(o){
   if(P.gommeA&&P.gommeA>(o.maj||0))return; // effacé ici après la dernière sauvegarde
-  P.pts=Math.max(P.pts,o.pts||0);P.nch=Math.max(P.nch||0,o.nch||0);
+  P.pts=Math.max(P.pts,o.pts||0);P.nch=Math.max(P.nch||0,o.nch||0);if(!P.pseudo&&o.pseudo)P.pseudo=o.pseudo;
   for(const k in o.et||{})P.et[k]=Math.max(P.et[k]||0,o.et[k]);for(const k in o.av||{})P.av[k]=Math.max(P.av[k]||0,o.av[k]);rangeAv();
   const vd=new Set(P.der.map(x=>x.t));P.der=[...P.der,...(o.der||[]).filter(x=>!vd.has(x.t))].sort((a,b)=>b.t-a.t).slice(0,20);
   for(const k in o.sc||{})P.sc[k]=Math.max(P.sc[k]||0,o.sc[k]);

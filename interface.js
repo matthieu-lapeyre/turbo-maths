@@ -102,6 +102,22 @@ function pageJeux(){
   const gr=[...Object.entries(FAMILLES),['boss','Les boss']].map(([k,t])=>[t,l.filter(j=>k==='boss'?j.boss:!j.boss&&j.fam===k)]).filter(g=>g[1].length);
   montre(fond('#2fb5e8','#48c1ef')+`<div class="page"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>Tous les jeux</h1><p class="cpt">${etoile(true)}${tot} sur ${l.length*3}</p></div><div class="tuiles ${adu()?'':'cinq'}" style="max-width:620px">${tuilesN('mj',true)}</div><p class="note">Une étoile à chaque jeu réussi du premier coup, trois par jeu.</p>${gr.map(([t,g])=>`<h2 class="fam">${t}<small>${g.length} jeu${g.length>1?'x':''}</small></h2><div class="gr">${g.map(carteJeu).join('')}</div>`).join('')}</div>`);
 }
+// Le classement de tous les joueurs : on choisit un pseudo une fois, puis les meilleurs scores partent tout seuls.
+let clMode='survie',clNiv=null;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function panMonde(){
+  if(!Monde.actif())return'';if(clNiv==null||!NIVEAUX[JO][clNiv])clNiv=P.lv;if(!adu())clMode='survie';
+  return`<section class="pan" id="monde"><h2>Tous les joueurs</h2>${P.pseudo?`<p class="psd">Ton pseudo : <b>${esc(P.pseudo)}</b><button class="moyen" data-a="chgpseudo">Changer</button></p>`:`<p>Pour apparaître dans le classement, choisis un pseudo. Le classement est public : prends un surnom, pas ton vrai nom.</p><div class="psd"><input id="pseudo" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Ton pseudo" aria-label="Ton pseudo"><button class="moyen" data-a="pseudo">Valider</button></div>`}
+  ${adu()?`<div class="opts">${[['survie','Survie'],['entrainement','Entraînement']].map(([k,l])=>`<button data-cm="${k}" aria-pressed="${clMode===k}">${l}</button>`).join('')}</div>`:'<p><b>Survie</b></p>'}
+  <div class="opts">${NIVEAUX[JO].map((L,i)=>`<button data-cn="${i}" aria-pressed="${clNiv===i}">${adu()?L.n:'Niveau '+(i+1)}</button>`).join('')}</div><div id="liste"><p>Chargement…</p></div></section>`;
+}
+async function chargeMonde(){
+  const z=$id('liste');if(!z)return;const mo=clMode,nv=clNiv;
+  try{const l=await Monde.lis(mo,nv+1);if(!$id('liste')||mo!==clMode||nv!==clNiv)return;
+    $id('liste').innerHTML=l.length?l.map((x,i)=>`<div class="lr${P.pseudo&&x.pseudo===P.pseudo?' moi':''}"><b>${i+1}</b><span></span><div>${esc(x.pseudo)}</div><strong>${fmt(+x.points||0)}</strong></div>`).join(''):'<p>Personne n’a encore de score ici. À toi !</p>';
+  }catch{if($id('liste'))$id('liste').innerHTML='<p>Le classement n’est pas joignable d’ici pour l’instant.</p>'}
+}
+const majMonde=()=>{const z=$id('monde');if(z){z.outerHTML=panMonde();chargeMonde()}};
 function pageRecords(){
   const lit=c=>{const q=c.split('-'),v=+q.pop(),m=+q.pop(),i=NIVEAUX[JO].findIndex(L=>mRef(L)===m&&L.v===v);return{v,m,i}};
   const quand=t=>{const d=new Date(t),j=d.toDateString()===new Date().toDateString();return(j?'aujourd’hui':d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))+' à '+d.getHours()+' h '+String(d.getMinutes()).padStart(2,'0')};
@@ -114,9 +130,10 @@ function pageRecords(){
   ${adu()?'':pan('Aventure',AVD.map((d,k)=>{const n=CHAPITRES.filter((c,i)=>battu(i,k)).length,e=CHAPITRES.reduce((a,c,i)=>a+etAv(i,k),0);return`<div class="lr"><b></b><svg viewBox="-70 -62 140 124" aria-hidden="true">${ICO[k]}</svg><div>${d.n}<small>${n} chapitre${n>1?'s':''} sur ${CHAPITRES.length}</small></div><strong>${e} ★ sur ${CHAPITRES.length*3}</strong></div>`}).join(''))}
   ${pan('Entraînement',adu()?(ent.length?ent.map(([c,p],i)=>ligne(c,p,0,i+1)).join(''):vide('jouer','Une partie d’entraînement compte pour ce tableau.')):NIVEAUX[JO].map((L,i)=>`<div class="lr"><b></b><svg viewBox="-70 -62 140 124" aria-hidden="true">${ICO[L.v]}</svg><div>${nomN(i)}</div>${et(P.et['n'+i]||0)}</div>`).join(''))}
   ${pan('Survie',inf.length?inf.map(([c,p],i)=>ligne(c,p,0,i+1)).join(''):vide('infini','Joue en Survie, ton score s’affichera ici.'))}
+  ${panMonde()}
   ${dern.length?pan('Dernières parties',dern.map(x=>ligne(x.c,x.p,x.t,0,true)).join('')):''}
   ${memoire()?'':'<section class="pan"><h2>Attention</h2><p>Ici, les scores s’effacent quand on ferme la page.</p></section>'}
-  <section class="pan"><h2>Comment on marque</h2><p>Les points se gagnent en Survie${adu()?' et en Entraînement':''}, et chaque ${adu()?'difficulté':'niveau'} a son record. 100 points pour un mini-jeu réussi sans erreur, 50 sinon. Répondre vite rapporte jusqu’à 300 points de plus. Trois mini-jeux sans erreur de suite doublent les points, six les triplent, et ainsi de suite. Une erreur remet le multiplicateur à zéro. Le boss compte triple.</p><p>Survie : aucun cœur au départ, donc le premier mini-jeu perdu arrête tout. Un boss arrive tous les six jeux. Le battre donne un cœur, cinq au plus, et fait accélérer le jeu.</p>${adu()?'':'<p>L’Entraînement et l’Aventure ne comptent pas de points : on y gagne des étoiles.</p>'}</section></div>`);
+  <section class="pan"><h2>Comment on marque</h2><p>Les points se gagnent en Survie${adu()?' et en Entraînement':''}, et chaque ${adu()?'difficulté':'niveau'} a son record. 100 points pour un mini-jeu réussi sans erreur, 50 sinon. Répondre vite rapporte jusqu’à 300 points de plus. Trois mini-jeux sans erreur de suite doublent les points, six les triplent, et ainsi de suite. Une erreur remet le multiplicateur à zéro. Le boss compte triple.</p><p>Survie : aucun cœur au départ, donc le premier mini-jeu perdu arrête tout. Un boss arrive tous les six jeux. Le battre donne un cœur, cinq au plus, et fait accélérer le jeu.</p>${adu()?'':'<p>L’Entraînement et l’Aventure ne comptent pas de points : on y gagne des étoiles.</p>'}</section></div>`);chargeMonde();
 }
 function pageChapeaux(){
   const n=nbCh();montre(fond('#a06bff','#ae80ff')+`<div class="page"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>Mes chapeaux</h1></div>${n<CHAPEAUX.length?jauge('Encore '):''}<div class="gr"><button class="carte ${P.chap<0?'sel':''}" data-ch="-1" style="--c:#ffd1e0"><svg viewBox="-230 -330 460 340">${robot(VISAGES.content,-1)}</svg><span>Antenne</span></button>${CHAPEAUX.map((c,i)=>`<button class="carte ${i<n?'':'non'} ${P.chap===i?'sel':''}" data-ch="${i}" style="--c:${VIVES[i%6]}" ${i<n?'':'disabled'}><svg viewBox="-170 -170 340 238">${c[1]}</svg><span>${i<n?c[0]:'?'}</span></button>`).join('')}</div></div>`);
@@ -154,6 +171,8 @@ ec.addEventListener('click',e=>{
   else if(d.n){P.lv=+d.n;garde();pageMode()}
   else if(d.mj){P.lv=+d.mj;garde();pageJeux()}
   else if(d.nd){if(+d.nd===avSel&&ouvert(avSel))partie({mode:'aventure',ch:avSel});else choisis(+d.nd)}
+  else if(d.cm){clMode=d.cm;majMonde()}
+  else if(d.cn){clNiv=+d.cn;majMonde()}
   else if(d.ad){P.ad=+d.ad;garde();pageAventure(avSel)}
   else if(d.j){der=null;seul(d.j,null,'jeux')}
   else if(d.jp)seul(d.jp,+d.niv,'parents');
@@ -166,6 +185,8 @@ ec.addEventListener('click',e=>{
     case'jouer':pageMode('partie');break;
     case'infini':pageMode('infini');break;
     case'go':partie({mode:modeSel});break;
+    case'pseudo':{const v=Monde.propre($id('pseudo').value);if(v.length<2){$id('pseudo').value='';$id('pseudo').placeholder='Au moins 2 lettres';break}P.pseudo=v;garde(true);majMonde();Monde.toutEnvoyer().then(chargeMonde);break}
+    case'chgpseudo':P.pseudo='';garde(true);majMonde();break;
     case'aventure':pageAventure();break;
     case'suite':pageAventure(der.ch);break;
     case'vas':partie({mode:'aventure',ch:avSel});break;

@@ -47,7 +47,7 @@ Pour travailler un jeu précis, passe par « Tous les jeux » sur l’accueil.
 
 ### Survie
 
-On joue jusqu’à perdre. Il n’y a aucun cœur au départ, donc le premier mini-jeu perdu arrête la partie. Un boss arrive tous les six jeux : le battre donne un cœur, et le jeu accélère.
+On joue jusqu’à perdre. Il n’y a aucun cœur au départ, donc le premier mini-jeu perdu arrête la partie. Un boss arrive tous les six jeux : le battre donne un cœur. Enfant : le jeu accélère à chaque boss battu. Adulte : il accélère un peu à chaque jeu réussi.
 
 C’est le seul mode avec des points. À la fin, on peut publier son score dans le classement en ligne.
 

@@ -100,12 +100,13 @@ const Monde={
   actif:()=>!!CLASSEMENT.cle,
   propre:t=>String(t||'').replace(/[^\p{L}\p{N} _-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14),
   async appel(chemin,corps){const r=await fetch(CLASSEMENT.url+'/rest/v1/'+chemin,{method:corps?'POST':'GET',headers:{apikey:CLASSEMENT.cle,'Content-Type':'application/json'},body:corps?JSON.stringify(corps):undefined});if(!r.ok)throw new Error('classement '+r.status);return corps?null:r.json()},
-  // Une clé de score « i-m-v » ou « e-m-v » vers le mode et la difficulté du classement.
-  place(c,jo=JO){const q=c.split('-'),v=+q.pop(),mm=+q.pop(),n=NIVEAUX[jo].findIndex(L=>mRef(L)===mm&&L.v===v);return n<0||!'ie'.includes(q[0])||q.length>1?null:{mode:q[0]==='i'?'survie':'entrainement',niveau:n+1}},
+  // Une clé de score de Survie « i-m-v » vers la difficulté du classement. Seule la Survie a des scores.
+  place(c,jo=JO){const q=c.split('-'),v=+q.pop(),mm=+q.pop(),n=NIVEAUX[jo].findIndex(L=>mRef(L)===mm&&L.v===v);return n<0||q[0]!=='i'||q.length>1?null:{mode:'survie',niveau:n+1}},
   envoie(c,p){const o=this.place(c);if(!this.actif()||!P.pseudo||!o||!(p>0))return Promise.resolve(false);return this.appel('rpc/envoie_score',{p_pseudo:P.pseudo,p_joueur:JO,p_mode:o.mode,p_niveau:o.niveau,p_points:p}).then(()=>true,()=>false)},
   // À la création du pseudo, les records déjà faits sur l'appareil partent aussi.
   toutEnvoyer(){return Promise.all(Object.entries(P.sc).map(([c,p])=>this.envoie(c,p)))},
-  lis(mode,niveau){return this.appel(`scores?select=pseudo,points&joueur=eq.${JO}&mode=eq.${mode}&niveau=eq.${niveau}&order=points.desc&limit=20`)},
+  // Tous les niveaux d'un coup : on sait ainsi où il y a des scores.
+  lis(){return this.appel(`scores?select=pseudo,points,niveau&joueur=eq.${JO}&mode=eq.survie&order=points.desc&limit=1000`)},
 };
 function changeJoueur(j){if(j===JO)return;garde(true);JO=j;try{localStorage.setItem('turbomaths-joueur',JSON.stringify(j))}catch{}charge();relie()}
 function fusion(o){
@@ -422,7 +423,7 @@ let modeEnCours='',enCours=null;
 // « solo » : un seul jeu, cinq fois. Partout, un mini-jeu perdu coûte un cœur ; les essais valent dans un mini-jeu.
 async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=P.ad||0,m:mf}){
   const t=++tour;modeEnCours=mode;enCours=null;[...scenes].forEach(s=>s.tue());document.body.dataset.ecran='jeu';reveille();
-  const av=mode==='aventure',inf=mode==='infini',pts=inf||mode==='partie'&&JO==='adulte',L=niveau(lv),C=CHAPITRES[ch],v=av?AVD[dif].v:L.v,tent=av?AVD[dif].t:L.t,mr=av?C.boss[1]:mRef(L);
+  const av=mode==='aventure',inf=mode==='infini',pts=inf,L=niveau(lv),C=CHAPITRES[ch],v=av?AVD[dif].v:L.v,tent=av?AVD[dif].t:L.t,mr=av?C.boss[1]:mRef(L);
   const pl=new Plateau(),rec=[],revs=[],revoir=[];let nrev=0;const E=inf?0:mode==='solo'?Infinity:COEURS,compte=isFinite(E);let vies=E,fin=false,score=0,rates=0,n=0,k=1,neufs=0,battu=false;
   // Aventure : six jeux du chapitre, dans l'ordre de la liste.
   const liste=av?mele(C.j.map((x,i)=>i)).slice(0,6).sort((a,b)=>a-b).map(i=>C.j[i]):null,total=mode==='solo'?5:av?liste.length:v===0?8:10;let pointsJeu=0,serie=0,niv=1;

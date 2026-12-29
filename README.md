@@ -4,7 +4,7 @@ Un jeu de maths tactile pour les enfants de CP : plus de 80 mini-jeux très cour
 
 - **Aventure** : douze chapitres, chacun avec son boss, en trois difficultés.
 - **Entraînement** : tous les jeux d’un niveau, avec des étoiles à gagner.
-- **Survie** : une partie sans fin, avec un record par niveau.
+- **Survie** : une partie sans fin, le seul mode à points, avec un record par niveau.
 
 Toutes les consignes sont dites à voix haute : on peut jouer sans savoir lire.
 
@@ -22,7 +22,7 @@ puis ouvrir http://localhost:8000.
 
 Les progrès et les records restent dans le navigateur de l’appareil.
 
-Le classement « Tous les joueurs » est facultatif. Rien n’est envoyé tant qu’on n’a pas choisi de pseudo. Ensuite, chaque record envoie le pseudo, le joueur (enfant ou adulte), le mode, la difficulté et le score à une base Supabase, que tout le monde peut lire. Mieux vaut donc un surnom qu’un vrai nom. La clé présente dans `moteur.js` est une clé publique, prévue pour être visible.
+Le classement « Tous les joueurs » est facultatif. Rien n’est envoyé tant qu’on n’a pas choisi de pseudo. Ensuite, seuls les records de Survie partent : le pseudo, le joueur (enfant ou adulte), le mode, la difficulté et le score vont dans une base Supabase que tout le monde peut lire. Mieux vaut donc un surnom qu’un vrai nom. La clé présente dans `moteur.js` est une clé publique, prévue pour être visible.
 
 ## Crédits
 

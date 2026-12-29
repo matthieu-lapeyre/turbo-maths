@@ -213,7 +213,7 @@ const JEUX=[
   const cab=G.sp(R(-150,-130,300,260,20,'#ffd21f')+R(-120,-100,240,170,14,'#22143a')+`<g transform="translate(0 100) scale(.4)"></g>`,390,340),af=G.sp(T(a,0,0,140,'#8effc0'),390,328);
   G.sp(pancarte(190,120,'#fff')+T('stop à',0,-32,34)+T(b,0,22,68),660,190);
   const bt=G.sp(buzzer('#e8385a',T('STOP',0,-6,56,'#fff','class="cri"')),840,470,1.05);bt.w=130;
-  let v=a,t=0,passe=0;const cad=[1.15,.95,.72,.52][G.v]*Math.max(.25,G.k||1);const lig=pas(9,-100,800).map(y=>G.sp(`<path d="M-250 0H250" stroke="${INK}" stroke-opacity=".5" stroke-width="7"/>`,500,y));lig.forEach(l=>l.el.parentNode.prepend(l.el));
+  let v=a,t=0,passe=0;const cad=Math.max(.42,[1.15,.95,.72,.52][G.v]*(G.k||1));const lig=pas(9,-100,800).map(y=>G.sp(`<path d="M-250 0H250" stroke="${INK}" stroke-opacity=".5" stroke-width="7"/>`,500,y));lig.forEach(l=>l.el.parentNode.prepend(l.el));
   const redem=()=>{v=a;t=-.5;passe=0;af.html(T(v,0,0,140,'#8effc0'))};
   bt.tap=()=>{bt.va({sy:.8},60).then(()=>bt.va({sy:1.05},90));if(v===b){FX.cloche();G.vif=false;cab.bond(1.08);G.att(250).then(()=>G.juste(cab))}else{if(G.faux(v<b?'trop tôt':'trop tard',cab))redem()}};
   return{verbe:'Stop à '+b+' !',dire:['stop','n'+b],t:12,tick(dt){for(const l of lig){l.y+=dt*150/cad;if(l.y>800)l.y-=1012;l.maj()}if(!G.depart&&!G.demo&&G.facile)return;t+=dt;if(t>=cad){t-=cad;if(v===b||passe){passe++;if(G.faux('trop tard',cab))redem();return}v+=p;FX.tic((v-a)/p);af.html(T(v,0,0,140,'#8effc0')).bond(1.12,120)}},
@@ -414,7 +414,7 @@ const JEUX=[
   G.sp(pancarte(540,300),690,260);const l=G.tas(OBJ.biscuit,n,690,260,{pas:82,s:1.05});
   let pret=false;const mange=async()=>{for(let i=0;i<k;i++){const b=l[n-1-i];b.parti=true;b.va({x:200,y:395,s:.4},[380,300,240,180][G.v],'in').then(()=>{b.set({o:0});FX.croc();mo.bond(1.06,120)});const [x,y]=[b.x,b.y];G.sp(`<circle r="30" fill="none" stroke="${INK}" stroke-opacity=".35" stroke-width="4" stroke-dasharray="9 9"/>`,x,y);await G.att([430,330,260,190][G.v])}mo.html(monstre()+`<path d="M-50 40Q0 84 50 40" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/>`);
     // Le temps de voir ce qui reste, une fois le dernier biscuit avalé, avant de tout cacher.
-    if(!G.facile){await G.att(850);G.sp(pancarte(540,300,'#ffb01f')+T('?',0,8,190,'#fff'),690,-300).va({y:260},260,'back')}
+    if(!G.facile){await G.att(700+70*r);G.sp(pancarte(540,300,'#ffb01f')+T('?',0,8,190,'#fff'),690,-300).va({y:260},260,'back')}
     pret=true;G.attend=false};
   G.attend=true;G.att(G.demo?1300:G.facile?900:700).then(mange);
   const op=autour(r,3,{min:0,plus:[k===r?null:k,n]}),its=op.map((v,i)=>({v,sp:G.sp(R(-84,-56,168,112,30,'#fff')+T(v,0,4,78),470+i*215,550)}));
@@ -906,7 +906,7 @@ const JEUX=[
     ote(o);i++;pv();FX.frappe();FX.tic(i*3);G.etoiles(o.sp.x,o.sp.y,7);o.sp.va({s:1.6,o:0},200).then(()=>o.sp.oter());
     if(i===N){fini=true;G.vif=false;its.forEach(x=>x.sp.va({o:0},200));FX.boum();await ge.va({y:-200,r:300,s:.1},600,'in');G.juste({x:500,y:300})}};
   lance();
-  return{verbe:'Touche ce qui fait '+Tg+' !',dire:['meteores','n'+Tg],g:N,tick(dt){if(fini)return;F=Math.min(5200,Math.max(2400,(G.tmax||9000)*.3));vit=290/(F/1000);dern+=dt*1000;if(dern>F/3.2&&its.length<4){dern=0;lance()}
+  return{verbe:'Touche ce qui fait '+Tg+' !',dire:['meteores','n'+Tg],tick(dt){if(fini)return;F=Math.min(5200,Math.max(2400,(G.tmax||9000)*.3));vit=290/(F/1000);dern+=dt*1000;if(dern>F/3.2&&its.length<4){dern=0;lance()}
     for(const o of [...its]){o.sp.y+=vit*dt;o.sp.maj();if(o.sp.y>612){ote(o);o.sp.va({o:0,s:.6},180).then(()=>o.sp.oter())}}},
     next:()=>{const o=its.find(o=>o.ok&&o.sp.y>330);return fini||!o?null:{x:o.sp.x,y:o.sp.y,sp:o.sp}},montre:async()=>{const o=its.find(o=>o.ok);if(o)G.halo(o.sp,110);await G.att(500)}};
 }},

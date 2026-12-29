@@ -30,7 +30,7 @@ const MONDES=[
 // Les nombres grandissent d'abord, la vitesse ensuite. Chaque niveau garde un couple m-v à lui : c'est la clé de son record de Survie.
 const NIVEAUX={
   enfant:[{m:[0],v:0,t:3,n:'Petits nombres'},{m:[1,2],v:0,t:2,n:'Nombres moyens'},{m:[3],v:0,t:2,n:'Grands nombres'},{m:[3],v:2,t:2,n:'Rapide'},{m:[3],v:3,t:1,n:'Extrême'}],
-  adulte:[{m:[4],v:1,t:2,n:'Costaud'},{m:[4],v:2,t:2,n:'Costaud rapide'},{m:[5],v:2,t:2,n:'Expert'},{m:[6],v:2,t:2,n:'Génie'},{m:[6],v:3,t:1,n:'Génie extrême'}],
+  adulte:[{m:[4],v:1,t:2,n:'Facile'},{m:[5],v:2,t:2,n:'Moyen'},{m:[6],v:2,t:2,n:'Difficile'},{m:[6],v:3,t:1,n:'Hardcore'}],
 };
 const niveau=(lv=P.lv)=>NIVEAUX[JO][lv]||NIVEAUX[JO][0],mRef=L=>L.m[L.m.length-1];
 // L'aventure : douze chapitres dans l'ordre du programme. j : jeux du chapitre avec leur taille de nombres, boss : [jeu, taille, réglages].
@@ -68,6 +68,8 @@ function charge(){
   // L'ancien rythme « Fusée » (Éclair avec trois essais) devient Extrême, erreurs sans limite.
   // Anciens réglages (nombres, vitesse, erreurs) : on retrouve le niveau le plus proche.
   if(P.lv==null){const w=P.w||0,v=P.sp||0;P.lv=!o?0:JO==='adulte'?(w<=3?0:w===4?(v<=1?0:1):w===5?2:v>=3?4:3):w===0?0:w<3?1:v<=1?2:v===2?3:4}
+  // Adulte : les cinq anciens niveaux deviennent Facile, Moyen, Difficile, Hardcore.
+  if(JO==='adulte'&&P.nv!==2){if(o&&o.nv!==2&&o.lv!=null)P.lv=[0,0,1,2,3][P.lv]??0;P.nv=2}
   if(!NIVEAUX[JO][P.lv])P.lv=0;P.av=P.av||{};rangeAv();
 }
 charge();
@@ -405,7 +407,7 @@ let modeEnCours='',enCours=null;
 // « solo » : un seul jeu, cinq fois. Partout, un mini-jeu perdu coûte un cœur ; les essais valent dans un mini-jeu.
 async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=P.ad||0,m:mf}){
   const t=++tour;modeEnCours=mode;enCours=null;[...scenes].forEach(s=>s.tue());document.body.dataset.ecran='jeu';reveille();
-  const av=mode==='aventure',inf=mode==='infini',L=niveau(lv),C=CHAPITRES[ch],v=av?AVD[dif].v:L.v,tent=av?AVD[dif].t:L.t,mr=av?C.boss[1]:mRef(L);
+  const av=mode==='aventure',inf=mode==='infini',pts=inf||mode==='partie'&&JO==='adulte',L=niveau(lv),C=CHAPITRES[ch],v=av?AVD[dif].v:L.v,tent=av?AVD[dif].t:L.t,mr=av?C.boss[1]:mRef(L);
   const pl=new Plateau(),rec=[],revs=[],revoir=[];let nrev=0;const E=inf?0:mode==='solo'?Infinity:COEURS,compte=isFinite(E);let vies=E,fin=false,score=0,rates=0,n=0,k=1,neufs=0,battu=false;
   // Aventure : six jeux du chapitre, dans l'ordre de la liste.
   const liste=av?mele(C.j.map((x,i)=>i)).slice(0,6).sort((a,b)=>a-b).map(i=>C.j[i]):null,total=mode==='solo'?5:av?liste.length:v===0?8:10;let pointsJeu=0,serie=0,niv=1;
@@ -428,12 +430,12 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=P.ad||0,m:mf}){
     // Les points ne comptent qu'en Survie : 100 du premier coup, 50 sinon, jusqu'à 300 de plus pour la vitesse, davantage à mesure que le temps raccourcit.
     // Trois jeux parfaits de suite : × 2, six : × 3, et ainsi de suite. Le boss compte triple.
     serie=r.parfait?serie+1:0;
-    const mul=1+Math.floor(serie/3),gain=inf&&r.ok?Math.round(((r.parfait?100:50)+300*r.reste/k)/5)*5*(boss?3:1)*mul:0;pointsJeu+=gain;if(inf)enCours=['i',mr,v,pointsJeu];
+    const mul=1+Math.floor(serie/3),gain=pts&&r.ok?Math.round(((r.parfait?100:50)+300*r.reste/k)/5)*5*(boss?3:1)*mul:0;pointsJeu+=gain;if(pts)enCours=[inf?'i':'e',mr,v,pointsJeu];
     // Un mini-jeu perdu coûte un cœur. Sans cœur en réserve, il arrête la partie.
     const fautes=r.ok?0:1;if(r.ok){score++;P.pts+=pt}else rates++;if(compte){vies-=fautes;if(vies<0){fin=true;vies=0}}if(!r.parfait)revoir.push(j.id);
     pl.vis(r.ok?(r.parfait?'super':'content'):'oups');pl.coeurs(compte?vies:null,compte&&fautes>0&&!fin,inf?vies:E);await pl.sort();G.tue();jeuCourant=null;if(!vivant(t))return;
     Musique.lance(99,RYTHMES[v].bpm/k**.6,'calme');
-    if(!r.ok){pl.titre(r.tag==='temps'?'Trop tard !':'Raté !','#fff');dire(fin?'perdu':un(['rate1','rate2','rate3']))}else pl.titre(inf?(r.parfait&&r.reste>.7?'Éclair ! +':'+')+fmt(gain):r.parfait?un(['Bravo !','Super !','Parfait !']):'Réussi !');if(inf)pl.score(pointsJeu,mul);
+    if(!r.ok){pl.titre(r.tag==='temps'?'Trop tard !':'Raté !','#fff');dire(fin?'perdu':un(['rate1','rate2','rate3']))}else pl.titre(pts?(r.parfait&&r.reste>.7?'Éclair ! +':'+')+fmt(gain):r.parfait?un(['Bravo !','Super !','Parfait !']):'Réussi !');if(pts)pl.score(pointsJeu,mul);
     await pl.att(v>=2?650:950);if(!vivant(t))return;
     if(fin)break;
     if(boss&&mode==='partie')break;
@@ -448,9 +450,9 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=P.ad||0,m:mf}){
   const fini=mode==='solo'?score>=4:av?battu:mode==='partie'&&!fin;let et=0,mieux=false,avant=0,record=false;
   // Trois étoiles : aucun mini-jeu perdu. Deux : un seul. Une : terminé.
   if(fini&&mode!=='solo'){et=rates===0?3:rates===1?2:1;const T_=av?P.av:P.et,c=av?dif+'-'+ch:'n'+lv;if(et>(T_[c]||0)){T_[c]=et;mieux=true}}
-  enCours=null;if(inf){if(score>(P.rec['n'+lv]||0))P.rec['n'+lv]=score;({avant,record}=noteScore('i',mr,v,pointsJeu))}
+  enCours=null;if(inf&&score>(P.rec['n'+lv]||0))P.rec['n'+lv]=score;if(pts)({avant,record}=noteScore(inf?'i':'e',mr,v,pointsJeu));
   garde(true);
-  ecranFin({niv,points:pointsJeu,avant,record,m:mf,lv,ch,dif,mode,jeu,score,total:n,et,fini,mieux,pl,t,revoir});
+  ecranFin({niv,pts,points:pointsJeu,avant,record,m:mf,lv,ch,dif,mode,jeu,score,total:n,et,fini,mieux,pl,t,revoir});
 }
 // Partie arrêtée en route : le score déjà fait compte quand même.
 function quitte(){tour++;if(enCours){noteScore(...enCours);enCours=null}tais();Musique.arrete();pause=false;[...scenes].forEach(s=>s.tue());jeuCourant=null;document.body.dataset.ecran='accueil';$id('saute').hidden=true;$id('pause').hidden=true;garde(true);dessineAccueil();return modeEnCours}

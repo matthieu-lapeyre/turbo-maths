@@ -4,7 +4,7 @@ Un jeu de maths tactile pour les enfants de CP : plus de 80 mini-jeux très cour
 
 - **Aventure** : douze chapitres, chacun avec son boss, en trois difficultés.
 - **Entraînement** : tous les jeux d’un niveau, avec des étoiles à gagner.
-- **Survie** : le seul mode à points, avec un record par niveau.
+- **Survie** : une partie sans fin, avec un record par niveau.
 
 Toutes les consignes sont dites à voix haute : on peut jouer sans savoir lire.
 

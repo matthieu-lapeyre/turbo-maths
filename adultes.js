@@ -5,6 +5,8 @@ const A=[4,5,6],nv=G=>G.m-4,au=(G,...l)=>l[nv(G)];
 const force=G=>G.classe?Math.min(3,nv(G)+.3+.5*(G.dur||0)):nv(G),
   ip=(G,l)=>{const s=force(G),i=Math.min(1,Math.floor(s));return s>2?l[2]*(1+.5*(s-2)):l[i]+(l[i+1]-l[i])*(s-i)},
   tire2=(G,lo,hi)=>entre(Math.round(ip(G,lo)),Math.round(ip(G,hi)));
+// Tirage en paquet : chaque valeur sort une fois avant de revenir, même d'une partie à l'autre, et jamais deux fois de suite.
+const PQ=lis('turbomaths-paquets')||{},paquet=(cle,l)=>{let p=PQ[cle]?.p,der=PQ[cle]?.der;if(!Array.isArray(p)||!p.length||p.some(x=>!l.includes(x))){p=mele(l);if(p[p.length-1]===der)p.reverse()}const x=p.pop();PQ[cle]={p,der:x};try{localStorage.setItem('turbomaths-paquets',JSON.stringify(PQ))}catch{}return x};
 const nf=n=>{const[s,d]=String(Math.abs(n)).split('.');return(n<0?'−':'')+s.replace(/\B(?=(\d{3})+$)/g,' ')+(d?','+d:'')};
 const pgcd=(a,b)=>b?pgcd(b,a%b):a;
 // Quatre propositions : les pièges donnés d'abord, puis des erreurs de calcul plausibles (même dernier chiffre, une dizaine ou une unité d'écart).
@@ -116,7 +118,7 @@ const L=[
 }},
 {id:'a_multi',n:'La chasse',v:'Attrape-les tous !',fam:'nombres',but:'Multiples, puis nombres premiers',geste:true,c:'#12507a',t:8,f(G){
   G.bg(plein('#12507a')+FOND.pois('#12507a','#175c8b',26,160)+FOND.collines(690,'#e8c98a'));
-  const pr=n=>{if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true},prem=nv(G)===2&&Math.random()<.65||nv(G)===1&&Math.random()<.3,k=au(G,entre(3,9),un([6,7,8,9,12]),un([7,11,13,17]));
+  const pr=n=>{if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true},prem=nv(G)===2&&Math.random()<.65||nv(G)===1&&Math.random()<.3,k=prem?0:paquet('chasse'+nv(G),[[3,4,6,7,8,9,11,12],[6,7,8,9,11,12,13,14,15,16],[7,11,12,13,14,16,17,18,19,23]][nv(G)]);
   const mx=prem?au(G,30,50,99):k*au(G,10,12,12),ok=prem?pr:n=>n%k===0,B=entre(3,4),l=[];let g=0;while(l.filter(ok).length<B){const x=prem?entre(2,mx):k*entre(2,Math.floor(mx/k));if(ok(x)&&!l.includes(x))l.push(x)}
   while(l.length<9&&g++<900){let x=prem?un([entre(2,mx)|1,entre(2,mx)|1,entre(4,mx)]):k*entre(2,Math.floor(mx/k))+un([-2,-1,1,2,3]);if(x>1&&!ok(x)&&!l.includes(x))l.push(x)}
   const its=mele(l).map((v,i)=>({v,sp:G.sp(`<g class="flotte" style="animation-delay:${-i*.4}s"><circle r="80" fill="#dff6ff" stroke="${INK}" stroke-width="6"/><path d="M-52 -34Q-40 -58 -16 -62" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/>${T(v,0,4,String(v).length>2?64:78)}</g>`,220+(i%3)*280,185+Math.floor(i/3)*180,.2)}));
@@ -214,5 +216,121 @@ const L=[
   return{t:ip(G,[17,21,30]),dire:['vrai'],next:()=>{if(occ)return null;const o=its.find(o=>o.v===vrai);return{x:o.sp.x,y:o.sp.y,sp:o.sp}},montre:async()=>{if(!vrai){const z=G.sp(TO('= '+nf(r),0,0,90,'#8effa8'),500,430,.2);z.va({s:1},160,'back')}G.halo(its.find(o=>o.v===vrai).sp,120);await G.att(900)}};
 }},
 ];
+// ---------- deuxième série : gestes et sujets plus variés ----------
+// Un calcul de tête à la hauteur du niveau : { t : texte, r : résultat }.
+const calc=(G,ops=4)=>{const q=al(ops);let a,b;
+  if(q===0){a=tire2(G,[3,7,13],[9,19,29]);b=tire2(G,[4,3,6],[9,9,15]);return{t:a+' × '+b,r:a*b}}
+  if(q===1){a=tire2(G,[15,60,250],[69,290,900]);b=tire2(G,[12,35,150],[39,190,800]);return{t:nf(a)+' + '+nf(b),r:a+b}}
+  if(q===2){a=tire2(G,[41,120,400],[99,400,1500]);b=tire2(G,[12,35,125],[39,110,390]);return{t:nf(a)+' − '+nf(b),r:a-b}}
+  b=tire2(G,[2,4,6],[9,9,15]);const r=tire2(G,[4,8,13],[12,24,39]);return{t:nf(b*r)+' ÷ '+b,r}};
+const premier=n=>{if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true};
+const jeuE=id=>JEUX.find(j=>j.id===id);
+// Carte réponse posée en ligne, avec un dessin au lieu d'un nombre.
+const cases4=(G,l,y=560)=>l.map((m,i)=>{const s=G.sp(R(-108,-100,216,200,30,'#fff')+m,pas(l.length,135,865)[i],y,.2);s.va({s:1},180+i*50,'back');return{v:i,sp:s}});
+L.push(
+{id:'a_ninja',n:'Le ninja du calcul',v:'Coupe !',fam:'calcul',but:'Estimer vite si un calcul dépasse un nombre',geste:true,c:'#2b2540',t:10,f(G){
+  const s0=au(G,un([30,40,50]),un([80,100,120]),un([200,250,300]));
+  const tire=bon=>{for(let g=0;g<500;g++){const a=au(G,entre(3,9),entre(4,19),entre(7,29)),b=au(G,entre(3,9),entre(4,12),entre(6,19)),v=a*b,e=Math.abs(v-s0)/s0;if((v>s0)===!!bon&&e>.06&&e<.6)return{v,txt:a+'×'+b}}return bon?{v:s0*2,txt:s0+'×2'}:{v:s0/2,txt:s0+'÷2'}};
+  G.bs={s0,N:2,tire};const d=jeuE('ninja').f(G);delete G.bs;
+  return{...d,verbe:'Coupe ce qui dépasse '+s0+' !',dire:[],aide:null,t:au(G,9,11,13)};
+}},
+{id:'a_paire',n:'Les deux font la paire',v:'Trouve les deux !',fam:'calcul',but:'Retrouver les deux facteurs d’un produit',geste:true,c:'#12708a',t:10,f(G){
+  G.bg(FOND.pois('#12708a','#1a7f9b',22,120));let l,n,ti,g=0;const lo=au(G,2,3,6),hi=au(G,9,15,24),duos=()=>{let c=0;for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)if(l[i]*l[j]===n)c++;return c};
+  do{l=mele([...Array(hi-lo+1)].map((_,i)=>i+lo)).slice(0,6);n=l[0]*l[1]}while(duos()!==1&&g++<900);const sol=l.slice(0,2);ti=mele(l);
+  G.sp(pancarte(420,150,'#ffd21f')+T('? × ? = '+n,0,4,76),500,185);let pris=null;
+  const pe=(v,c)=>C(0,0,82,c)+`<path d="M-50 -34Q-38 -58 -14 -62" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/>`+T(v,0,4,84);
+  const its=ti.map((v,i)=>({v,sp:G.sp(pe(v,'#dff6ff'),230+(i%3)*270,365+Math.floor(i/3)*185,.2)}));
+  its.forEach((o,i)=>{o.sp.va({s:1},180+i*30,'back');o.sp.w=88;o.sp.tap=()=>{if(pris===o){pris=null;o.sp.html(pe(o.v,'#dff6ff'));return}o.sp.html(pe(o.v,'#8effa8'));o.sp.bond(1.1,120);FX.pose(pris?6:2);if(!pris){pris=o;return}
+    if(pris.v*o.v===n){its.forEach(x=>x.sp.tap=null);G.vif=false;FX.cloche();G.att(180).then(()=>G.juste({x:500,y:300}))}else{const p=pris;pris=null;G.faux('erreur',o.sp);if(!G.fini)for(const x of[p,o])x.sp.html(pe(x.v,'#dff6ff'))}}});
+  return{verbe:'Quel produit fait '+n+' ?',t:au(G,7,10,13),g:2,dire:[],next:()=>{const m=pris&&!sol.includes(pris.v)?pris:its.find(o=>sol.includes(o.v)&&o!==pris);return{x:m.sp.x,y:m.sp.y,sp:m.sp}},montre:async()=>{its.filter(o=>sol.includes(o.v)).forEach(o=>{o.sp.html(pe(o.v,'#8effa8'));G.halo(o.sp,92)});await G.att(1200)}};
+}},
+{id:'a_route',n:'La bonne sortie',v:'Prends la bonne voie !',fam:'calcul',but:'Calculer avant d’arriver aux panneaux',c:'#6cc043',t:8,f(G){
+  G.bg(plein('#6cc043')+`<rect x="140" y="${B0}" width="720" height="${BW}" fill="#5b5570"/><path d="M140 ${B0}v${BW}M860 ${B0}v${BW}" stroke="${INK}" stroke-width="8"/><path d="M168 ${B0}v${BW}M832 ${B0}v${BW}" stroke="#fff" stroke-width="8"/>`);
+  const tr=G.sp(`<path d="M380 -800V1600M620 -800V1600" stroke="#fff" stroke-width="14" stroke-dasharray="80 70"/>`,0,0),{t,r}=calc(G),X=[262,500,738],op=propose(r,[r+10,r-10],3);
+  const V=G.sp(voiture(),500,600,.85),its=op.map((v,i)=>({v,sp:G.sp(R(-108,-54,216,108,20,'#2f6fe0','#fff',8)+T(nf(v),0,4,nf(v).length>4?58:74,'#fff'),X[i],300)}));
+  G.sp(pancarte(520,120)+T(t,0,4,82),500,155);let parti=false;
+  const c=G.choix(its,r,{r:120,gagne:async it=>{parti=true;FX.moteur();await V.va({x:it.sp.x,r:it.sp.x<500?-10:it.sp.x>500?10:0},180);await V.va({y:-160,r:0},320,'in')}});
+  return{...c,t:au(G,6,9,12),dire:[],tick(dt){tr.y=(tr.y+dt*[260,320,420,560][G.v])%150;tr.maj();if(!parti)for(const o of its){o.sp.y=300+150*Math.min(1,(G.tc||0)/G.tmax);o.sp.maj()}}};
+}},
+{id:'a_droite',n:'L’atterrissage',v:'Vise juste !',fam:'nombres',but:'Placer un nombre sur une ligne sans graduations',geste:true,c:'#7fc7ff',t:7,f(G){
+  G.bg(FOND.ciel()+FOND.sol(455,'#4fc64f','#7ee07a'));const X=80,W=840,K=au(G,[[0,100],[0,200],[0,50]],[[0,1000],[-50,50],[100,300],[0,1]],[[0,2500],[-200,600],[0,1],[1,2]]),[a,b]=un(K);let v,x,t,g=0;
+  do{const f=.08+Math.random()*.84;if(b-a===1&&Math.random()<.6){const q=entre(3,9),p=entre(1,q-1);if(pgcd(p,q)>1){v=null;continue}v=a+p/q;t=a?(a*q+p)+'/'+q:p+'/'+q}else{v=b-a===1?Math.round((a+f)*100)/100:Math.round(a+f*(b-a));t=nf(v)}x=(v-a)/(b-a)}while((v==null||x<.08||x>.92||Math.abs(x-.5)<.03)&&g++<500);
+  const cx=X+x*W,tol=46;G.sp(`<path d="M${X} 470H${X+W}" stroke="${INK}" stroke-width="14" stroke-linecap="round"/><path d="M${X} 430V510M${X+W} 430V510" stroke="${INK}" stroke-width="12" stroke-linecap="round"/>`+T(nf(a),X,555,60)+T(nf(b),X+W,555,60),0,0);
+  const av=G.sp(`<path d="M-90 -40Q0 -150 90 -40Z" fill="#a06bff" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M-86 -40L-40 26M86 -40L40 26M0 -40V26" stroke="${INK}" stroke-width="4"/>`+R(-78,20,156,88,20,'#fff')+T(t,0,66,t.length>4?50:62),500,230);let u=0,fini=false;
+  const cible=(co='#2bb84f')=>G.sp(`<path d="M0 -34V34" stroke="${co}" stroke-width="16" stroke-linecap="round"/>`,cx,470),pose=async xx=>{fini=true;await av.va({x:xx,y:352},240,'in');FX.pose(4)};
+  return{verbe:'Où est '+t+' ?',t:au(G,5,6,7),dire:[],tick(dt){u+=dt;if(!fini)av.set({x:500+Math.sin(u*1.1)*60,y:230+Math.sin(u*2.3)*10})},
+    bas(px,y){if(fini||y<300)return;if(Math.abs(px-cx)<=tol){G.vif=false;pose(px).then(()=>{cible();return G.att(250)}).then(()=>G.juste(av))}else{const z=G.sp(`<path d="M-20 -20L20 20M20 -20L-20 20" stroke="#e8385a" stroke-width="14" stroke-linecap="round"/>`,px,470);G.att(1200).then(()=>z.oter());G.faux('erreur')}},
+    next:()=>fini?null:{x:cx,y:480},montre:async()=>{cible();await pose(cx);await G.att(700)}};
+}},
+{id:'a_code',n:'Le robot perdu',v:'Où arrive-t-il ?',fam:'espace',but:'Suivre un chemin de tête, vu du robot',c:'#ffb01f',t:12,f(G){
+  G.bs={suivre:true,N:au(G,5,5,7)};const d=jeuE('code').f(G);delete G.bs;return{...d,dire:[],aide:null,t:au(G,10,11,14)};
+}},
+{id:'a_cubes',n:'Le tas de cubes',v:'Combien, cachés compris ?',fam:'espace',but:'Compter aussi les cubes cachés dessous',c:'#ffe3a3',t:9,f(G){
+  G.bg(FOND.damier('#ffe3a3','#ffdb8c',90));const K=au(G,3,3,4),mx=au(G,2,4,4);let H,n;
+  // La hauteur ne fait que descendre vers nous : le dessus de chaque pile reste visible, il n'y a jamais de doute.
+  do{H=[...Array(K)].map(()=>Array(K).fill(0));for(let i=0;i<K;i++)for(let j=0;j<K;j++){const h=Math.min(i?H[i-1][j]:mx,j?H[i][j-1]:mx);H[i][j]=Math.max(0,h-(Math.random()<.45?entre(0,2):0))}n=H.flat().reduce((a,b)=>a+b,0)}while(n<au(G,6,13,22)||n>au(G,14,27,46)||H.flat().every(h=>h===H[0][0]));
+  const u=K>3?46:54,A=u*.87,Bv=u*.5,pt=(i,j,h)=>[(j-i)*A,(i+j)*Bv-h*u],P=(l,f)=>`<path d="M${l.map(p=>p.map(z=>z.toFixed(1)).join(' ')).join('L')}Z" fill="${f}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`;let m='';const tops=[];
+  for(let i=0;i<K;i++)for(let j=0;j<K;j++)for(let h=0;h<H[i][j];h++){m+=P([pt(i+1,j,h),pt(i+1,j+1,h),pt(i+1,j+1,h+1),pt(i+1,j,h+1)],'#2f8fe8')+P([pt(i,j+1,h),pt(i+1,j+1,h),pt(i+1,j+1,h+1),pt(i,j+1,h+1)],'#1f6bb8')+P([pt(i,j,h+1),pt(i+1,j,h+1),pt(i+1,j+1,h+1),pt(i,j+1,h+1)],'#8fd0ff');if(h===H[i][j]-1){const[x,y]=pt(i+.5,j+.5,h+1);tops.push([x,y,h+1])}}
+  const oy=300-(K*Bv-mx*u/2)+K*Bv/4;G.sp(m,500,oy);
+  const c=reponse(G,n,[n+1,n-1,n+2,n-2]);return{...c,t:au(G,7,10,14),dire:[],montre:async()=>{for(const[x,y,h]of tops)G.sp(TO(h,x,y,40),500,oy,1,0,G.H);await G.att(700);await c.montre();await G.att(1100)}};
+}},
+{id:'a_rendu',n:'La caisse',v:'Combien je rends ?',fam:'mesures',but:'Rendre la monnaie de tête',c:'#1c7a4a',t:9,f(G){
+  G.bg(FOND.bandes('#1c7a4a','#22875a',110,0)+FOND.sol(640,'#8a5a2b','#b07a42'));const b=au(G,un([10,20]),un([20,50]),un([50,100,200])),ct=au(G,un([50,20,80,40,60]),entre(1,19)*5,entre(1,99)),e=entre(Math.ceil(b*.12),b-3),p=e+ct/100,n=Math.round((b-p)*100)/100,eu=v=>v.toFixed(2).replace('.',',')+' €';
+  G.sp(`<path d="M-190 -110H190V120L150 96L110 120L70 96L30 120L-10 96L-50 120L-90 96L-130 120L-190 96Z" fill="#fff" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>`+T('À payer',0,-62,40,INK,'opacity=".7"')+T(eu(p),0,18,82),270,275,1,-3);
+  G.sp(R(-170,-92,340,184,18,b===10?'#f08a72':b===20?'#5aa2f5':b===50?'#ffb067':b===100?'#7fd08a':'#ffd94d')+R(-148,-70,296,140,10,'none','#ffffffaa',5)+T(b+' €',0,4,100),720,280,.2,4).va({s:1},260,'back');
+  const op=[n];for(const x of[Math.round((n+1)*100)/100,...mele([n-1,n+.1,n-.1,n+.5,n+10])].map(x=>Math.round(x*100)/100))if(op.length<4&&x>0&&!op.includes(x))op.push(x);
+  const c=G.choix(touches(G,mele(op),{f:eu,w:224}),n,{r:112});return{...c,t:au(G,7,10,12),dire:[]};
+}},
+{id:'a_des',n:'Le lancer de dés',v:'Quel total ?',fam:'calcul',but:'Additionner en regroupant',c:'#8a1f3d',t:7,f(G){
+  G.bg(FOND.pois('#8a1f3d','#982a4a',20,110));const N=au(G,5,7,9),l=[...Array(N)].map(()=>entre(1,6)),n=l.reduce((a,b)=>a+b,0),PT={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
+  const h=Math.ceil(N/2);l.forEach((v,i)=>{const r=i<h?0:1,k=r?i-h:i,w=r?N-h:h,s=G.sp(R(-62,-62,124,124,26,'#fff',INK,7)+PT[v].map(([x,y])=>`<circle cx="${x*32}" cy="${y*32}" r="12" fill="${v===1?'#e8385a':INK}"/>`).join(''),500+(k-(w-1)/2)*165,-120,1,entre(-200,200));s.va({y:195+r*165,r:entre(-12,12)},300+i*50,'out')});
+  const c=reponse(G,n,[n+1,n-1,n+2,n-2]);return{...c,t:au(G,5,6,7),dire:['combien']};
+}},
+{id:'a_prix',n:'La bonne affaire',v:'Le moins cher à l’unité !',fam:'mesures',but:'Comparer des prix à l’unité',c:'#ff8a1f',t:10,f(G){
+  G.bg(FOND.rayons('#ff8a1f','#ff9c40',500,300));let l,g=0;const e=au(G,.12,.07,.05);
+  do{l=[0,1,2].map(()=>{const q=au(G,entre(2,6),entre(3,12),entre(4,24)),u=au(G,entre(2,8)*.5,entre(5,40)*.1,entre(20,120)*.05);return{q,p:Math.round(q*u*100)/100}});var s=l.map(o=>o.p/o.q).sort((a,b)=>a-b)}while(g++<900&&(s[1]/s[0]<1+e||s[2]/s[0]>1.6||new Set(l.map(o=>o.q)).size<3||l.every((o,i)=>!i||o.p>l[0].p===o.q>l[0].q)&&Math.random()<.1));
+  const eu=v=>(Number.isInteger(v)?v:v.toFixed(2).replace('.',','))+' €',its=l.map((o,i)=>{const z=G.sp(R(-135,-165,270,330,30,VIVES[[1,2,4][i]])+R(-112,-142,224,284,22,'#fff')+T(o.q,0,-82,92)+T('pour',0,-14,40,INK,'opacity=".7"')+T(eu(o.p),0,64,eu(o.p).length>7?42:eu(o.p).length>6?48:eu(o.p).length>5?56:66),185+i*315,365,.3);z.va({s:1},220+i*70,'back');return{v:o.p/o.q,sp:z}});
+  const c=G.choix(its,s[0],{r:145});return{...c,t:au(G,7,11,14),dire:[],montre:async()=>{its.forEach(o=>G.sp(TO('≈ '+nf(Math.round(o.v*100)/100)+' €',0,0,50),o.sp.x,590,.2).va({s:1},180,'back'));await c.montre();await G.att(1000)}};
+}},
+{id:'a_aire',n:'Le terrain',v:'Quelle aire ?',fam:'espace',but:'Aire et périmètre d’une figure en L',c:'#8fd44e',t:10,f(G){
+  G.bg(FOND.bandes('#8fd44e','#99dc5a',90,45));const W=entre(au(G,5,7,11),au(G,9,14,25)),H=entre(au(G,4,5,8),au(G,7,10,16)),w=entre(2,W-2),h=entre(2,H-2),aire=Math.random()<.6,n=aire?W*H-w*h:2*(W+H),k=Math.min(560/W,250/H),x0=-W*k/2,y0=-H*k/2;
+  // Coin enlevé en haut à droite. Le périmètre reste celui du grand rectangle.
+  G.sp(`<path d="M${x0} ${y0}H${x0+(W-w)*k}V${y0+h*k}H${-x0}V${-y0}H${x0}Z" fill="${aire?'#ffd21f':'#fff7e3'}" stroke="${aire?INK:'#e8385a'}" stroke-width="${aire?8:14}" stroke-linejoin="round"/>`+TO(W+' m',0,-y0+36,44)+TO(H+' m',x0-62,0,44)+`<path d="M${x0+(W-w)*k} ${y0}H${-x0}V${y0+h*k}" fill="none" stroke="${INK}" stroke-width="5" stroke-dasharray="14 12"/>`+TO(w+' m',x0+(W-w/2)*k,y0-28,40)+TO(h+' m',-x0+62,y0+h*k/2,40),500,300);
+  const c=reponse(G,n,aire?[W*H,2*(W+H),W*H-w*h+w]:[W*H-w*h,2*(W+H)-w-h,2*(W+H)+w].filter(x=>x>0&&x!==n),{f:v=>nf(v)+(aire?' m²':' m')});
+  return{...c,verbe:aire?'Quelle aire ?':'Quel périmètre ?',t:au(G,8,11,14),dire:[]};
+}},
+{id:'a_jour',n:'Le calendrier',v:'Quel jour ?',fam:'mesures',but:'Compter les jours par semaines',c:'#a9d8ff',t:8,f(G){
+  G.bg(FOND.damier('#a9d8ff','#b8e0ff',100));const J=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'],j=al(7),moins=nv(G)>0&&Math.random()<.4;let d;do d=au(G,entre(8,20),entre(16,60),entre(61,250));while(d%7===0);const n=((j+(moins?-d:d))%7+7)%7;
+  G.sp(R(-230,-125,460,250,30,'#fff')+`<path d="M-230 -60V-95A30 30 0 0 1 -200 -125H200A30 30 0 0 1 230 -95V-60Z" fill="#e8385a" stroke="${INK}" stroke-width="6"/>`+T('Aujourd’hui',0,-92,38,'#fff')+T(J[j],0,34,96),290,270,1,-3);
+  G.sp(pancarte(380,190,moins?'#ffb3c4':'#b9ffde')+T(moins?'Il y a':'Dans',0,-42,50)+T(d+' jours',0,34,76),735,275,.2,3).va({s:1},260,'back');
+  const its=J.map((t,i)=>{const s=G.sp(R(-108,-44,216,88,26,'#fff')+T(t,0,3,42),i<4?155+i*230:270+(i-4)*230,i<4?480:590,.2);s.va({s:1},160+i*25,'back');return{v:i,sp:s}});
+  const c=G.choix(its,n,{r:62});its.forEach(o=>o.sp.w=50);return{...c,t:au(G,7,9,12),dire:[],montre:async()=>{const s=Math.floor(d/7);G.sp(TO(d+' = '+s+' × 7 + '+d%7,0,0,56),500,405,.2).va({s:1},180,'back');await c.montre();await G.att(1000)}};
+}},
+{id:'a_tourne',n:'La pièce tournée',v:'La même, tournée !',fam:'espace',but:'Reconnaître une figure tournée, pas retournée',c:'#5a3fd0',t:9,f(G){
+  G.bg(FOND.rayons('#5a3fd0','#684edb',500,230));const N=au(G,5,6,7),norm=c=>{const x=Math.min(...c.map(p=>p[0])),y=Math.min(...c.map(p=>p[1]));return c.map(p=>[p[0]-x,p[1]-y]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])},rot=c=>c.map(([x,y])=>[-y,x]),mir=c=>c.map(([x,y])=>[-x,y]),cle=c=>{const l=[];for(let i=0;i<4;i++){l.push(JSON.stringify(norm(c)));c=rot(c)}return l.sort()[0]};
+  const pousse=(c,n)=>{while(c.length<n){const[x,y]=un(c),[a,b]=un([[1,0],[-1,0],[0,1],[0,-1]]);if(!c.some(p=>p[0]===x+a&&p[1]===y+b))c.push([x+a,y+b])}return c},lie=c=>{const v=[c[0]];for(const p of v)for(const q of c)if(!v.includes(q)&&Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])===1)v.push(q);return v.length===c.length},taille=c=>{const m=norm(c);return Math.max(...m.map(p=>Math.max(...p)))+1},tours=(c,k)=>{while(k--)c=rot(c);return c};
+  let f;do f=pousse([[0,0]],N);while(cle(f)===cle(mir(f))||taille(f)>4);
+  // Leurres : la figure retournée comme dans un miroir, et des figures où un seul carré a bougé.
+  const vus=[cle(f)],faux=[mir(f)];vus.push(cle(faux[0]));let g=0;while(faux.length<3&&g++<2000){const c=(Math.random()<.5?f:mir(f)).map(p=>[...p]);c.splice(al(N),1);if(!lie(c))continue;pousse(c,N);const k=cle(c);if(!vus.includes(k)&&taille(c)<=4){vus.push(k);faux.push(c)}}
+  const des=(c,u,co)=>{const m=norm(c),w=Math.max(...m.map(p=>p[0]))+1,h=Math.max(...m.map(p=>p[1]))+1;return m.map(([x,y])=>`<rect x="${(x-w/2)*u}" y="${(y-h/2)*u}" width="${u}" height="${u}" rx="5" fill="${co}" stroke="${INK}" stroke-width="5"/>`).join('')};
+  G.sp(pancarte(320,290),500,255);G.sp(des(f,60,'#ffd21f'),500,255);const l=mele([{c:tours(f,entre(1,3)),ok:1},...faux.map(c=>({c:tours(c,al(4))}))]),its=cases4(G,l.map(o=>des(o.c,42,'#2fb5e8')),535),bon=l.findIndex(o=>o.ok);
+  const c=G.choix(its,bon,{r:112});return{...c,t:au(G,7,8,9),dire:[]};
+}},
+// ===== Boss =====
+{id:'a_volcan',n:'Le volcan en colère',v:'Grimpe !',fam:'nombres',but:'Sauter de calcul en calcul, ou de nombre premier en nombre premier',boss:true,c:'#7a1f3d',t:24,f(G){
+  const s=force(G),q=un(s<.6?['pas','pas','calc']:['pas','calc','prem']),N=q==='pas'?8:6,suite=[];let dep='?';
+  if(q==='pas'){const p=un(s<.9?[10,9,11,7,8,-9]:s<1.9?[13,17,19,25,-11,-12,-9]:[37,48,29,99,-17,-28,-39]),a=p>0?tire2(G,[24,85,170],[78,190,870]):-p*N+tire2(G,[8,30,90],[40,150,500]);dep=a;
+    for(let i=1;i<=N;i++){const b=a+p*i;suite.push({b,q:(p>0?'+ ':'− ')+Math.abs(p)+' à chaque saut',le:mele([b+10,b-10,b+1,b-1,b+2]).filter(x=>x>0).slice(0,2)})}}
+  else if(q==='calc'){for(let i=0;i<N;i++){const{t,r}=calc(G);suite.push({b:r,q:t+' ?',le:propose(r,[r+10,r-10]).filter(x=>x!==r).slice(0,2)})}}
+  else{const mx=Math.round(ip(G,[50,90,170])),pr=mele([...Array(mx).keys()].filter(x=>x>10&&premier(x))).slice(0,N).sort((a,b)=>a-b),co=[...Array(mx+20).keys()].filter(x=>x>8&&!premier(x)&&x%2&&x%5);
+    for(const b of pr)suite.push({b,q:'Le nombre premier ?',le:mele(co.slice().sort((x,y)=>Math.abs(x-b)-Math.abs(y-b)).slice(0,5)).slice(0,2)})}
+  G.bs={N,suite,depart:dep};const d=jeuE('volcan').f(G);delete G.bs;
+  return{...d,verbe:q==='pas'?'Compte et grimpe !':q==='calc'?'Calcule et grimpe !':'Que des nombres premiers !',dire:[],t:q==='calc'?ip(G,[24,32,42]):q==='pas'?ip(G,[20,26,32]):ip(G,[18,22,26])};
+}},
+{id:'a_meteores',n:'La tempête de météorites',v:'Touche les bons calculs !',fam:'calcul',but:'Reconnaître les calculs qui font un nombre donné',boss:true,c:'#3a1456',t:28,f(G){
+  const div=t=>{const l=[];for(let a=2;a*a<=t;a++)if(t%a===0)l.push([a,t/a]);return l};let Tg,g=0;do Tg=tire2(G,[24,48,96],[60,150,320]);while(div(Tg).length<2&&g++<300);
+  const fait=t=>{const l=[];for(const[a,b]of div(t))l.push(b+' × '+a);for(let i=0;i<4;i++){const x=entre(Math.ceil(t*.2),Math.floor(t*.8)),y=entre(5,Math.max(9,Math.round(t*.6)));l.push(x+' + '+(t-x),(t+y)+' − '+y)}for(const k of mele([2,3,4,5,6]).slice(0,2))l.push(t*k+' ÷ '+k);return l};
+  G.bs={Tg,bons:fait(Tg),faux:[Tg+1,Tg-1,Tg+2,Tg-2,Tg+10,Tg-10].filter(x=>x>1).flatMap(fait),c:['#e35fa0','#ffb3d6'],f:'#3a1456',f2:'#5a2a82'};const d=jeuE('meteores').f(G);delete G.bs;return{...d,dire:[],t:ip(G,[26,30,36])};
+}});
 L.forEach(j=>{j.m=A;j.adulte=true;if(j.geste)GESTES[j.id]=1;JEUX.push(j)});JEUX.forEach((j,i)=>j.i=i);
 }

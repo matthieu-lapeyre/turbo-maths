@@ -1,6 +1,6 @@
 # Turbo Maths
 
-Un jeu de maths tactile pour les enfants de CP : plus de 80 mini-jeux très courts qui s’enchaînent contre la montre, présentés par un robot jaune. Il suit le programme de maths du CP, et un joueur « Adulte » propose du calcul mental plus costaud.
+Un jeu de maths tactile pour les enfants de CP : plus de 100 mini-jeux très courts qui s’enchaînent contre la montre, présentés par un robot jaune. Il suit le programme de maths du CP, et un joueur « Adulte » propose du calcul mental plus costaud.
 
 - **Aventure** : douze chapitres, chacun avec son boss, en trois difficultés, avec trois sauvegardes.
 - **Entraînement** : tous les jeux d’un niveau, avec des étoiles à gagner.

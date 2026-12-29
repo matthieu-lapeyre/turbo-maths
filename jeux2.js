@@ -268,9 +268,9 @@ const L=[
     next:()=>({x:q[3][0],y:q[3][1]}),montre:async()=>{fin('#8effa8');FX.tic(6);await G.att(900)}};
 }},
 {id:'code',n:'Le robot obéit',v:'Où arrive le robot ?',fam:'espace',but:'Avancer, tourner à droite, tourner à gauche',c:'#ffb01f',m:[1,2,3],t:12,f(G){
-  G.bg(FOND.pois('#ffb01f','#ffba3b',14,80));const K=5,Lg=4,z=112,X=50,Y=110,p=(c,l)=>[X+c*z+z/2,Y+l*z+z/2],DV=[[0,-1],[1,0],[0,1],[-1,0]],suivre=G.m===1?Math.random()<.5:Math.random()<.65,OK=(c,l)=>c>=0&&l>=0&&c<K&&l<Lg;let S,cmd,e;
+  G.bg(FOND.pois('#ffb01f','#ffba3b',14,80));const K=5,Lg=4,z=112,X=50,Y=110,p=(c,l)=>[X+c*z+z/2,Y+l*z+z/2],DV=[[0,-1],[1,0],[0,1],[-1,0]],suivre=G.bs?.suivre||(G.m===1?Math.random()<.5:Math.random()<.65),OK=(c,l)=>c>=0&&l>=0&&c<K&&l<Lg;let S,cmd,e;
   // Chaque ordre est vu du robot : sa droite n'est pas toujours la nôtre.
-  const N=[3,3,4,5][G.v]+(G.m===3?1:0);for(let t=0;;t++){S=[al(K),al(Lg),al(4)];e=[...S];cmd=[];let bon=true,tour_=0;while(cmd.length<N){if(cmd.length%2===0){const k=entre(1,2),c=e[0]+DV[e[2]][0]*k,l=e[1]+DV[e[2]][1]*k;if(!OK(c,l)){bon=false;break}e=[c,l,e[2]];cmd.push(k)}else{const g=un(['D','G']);e=[e[0],e[1],(e[2]+(g==='D'?1:3))%4];cmd.push(g);tour_++}}if(bon&&(e[0]!==S[0]||e[1]!==S[1])||t>900)break}
+  const N=G.bs?.N||[3,3,4,5][G.v]+(G.m===3?1:0);for(let t=0;;t++){S=[al(K),al(Lg),al(4)];e=[...S];cmd=[];let bon=true,tour_=0;while(cmd.length<N){if(cmd.length%2===0){const k=entre(1,2),c=e[0]+DV[e[2]][0]*k,l=e[1]+DV[e[2]][1]*k;if(!OK(c,l)){bon=false;break}e=[c,l,e[2]];cmd.push(k)}else{const g=un(['D','G']);e=[e[0],e[1],(e[2]+(g==='D'?1:3))%4];cmd.push(g);tour_++}}if(bon&&(e[0]!==S[0]||e[1]!==S[1])||t>900)break}
   if(typeof cmd[cmd.length-1]==='string')cmd.pop();
   G.sp(R(-12,-12,K*z+24,Lg*z+24,20,'#fff7e3'),X,Y);const cases=[];for(let i=0;i<K;i++)for(let j=0;j<Lg;j++){const s=G.sp(R(-z/2+3,-z/2+3,z-6,z-6,8,(i+j)%2?'#fff':'#f0e6cf',INK,3),...p(i,j));s.w=30;cases.push({v:i+','+j,sp:s})}
   const but=e[0]+','+e[1],ro=G.sp(R(-34,-30,68,66,18,'#2fb5e8')+`<path d="M-22 -30L0 -56L22 -30Z" fill="#ffd21f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`+oeil(-14,-10,9,0,-3)+oeil(14,-10,9,0,-3)+C(-40,6,9,'#8d9cc4',INK,4)+C(40,6,9,'#8d9cc4',INK,4),...p(S[0],S[1]),1,S[2]*90);ro.el.style.pointerEvents='none';

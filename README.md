@@ -57,7 +57,7 @@ C’est le seul mode avec des points. À la fin, on peut publier son score dans 
 |:-:|:-:|:-:|
 | ![Un prix à calculer avec 30 % de réduction](captures/adulte-soldes.jpg) | ![Un tas de cubes à compter](captures/adulte-cubes.jpg) | ![Des fruits à couper si le calcul dépasse 100](captures/adulte-ninja.jpg) |
 
-29 autres jeux et 4 boss : calcul mental, pourcentages, logique, géométrie. On y joue en Survie ou en Entraînement, dans quatre difficultés. Les résultats sont séparés de ceux de l’enfant.
+29 autres jeux et 4 boss : calcul mental, pourcentages, logique, géométrie. On y joue en Survie ou en Entraînement, dans quatre difficultés. Le rythme est le même dans les quatre : ce sont les calculs et le nombre d’erreurs permises qui changent. Les résultats sont séparés de ceux de l’enfant.
 
 ## Pour les parents
 

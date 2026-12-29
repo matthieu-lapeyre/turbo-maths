@@ -15,7 +15,7 @@ const ICO=[
 ];
 // Une phrase sous les niveaux dit ce que le choix change.
 const EXPN={enfant:['Nombres jusqu’à 10. Tout le temps qu’il faut, une aide après une erreur, 2 erreurs permises par mini-jeu.','Nombres jusqu’à 69. Tout le temps qu’il faut, une aide après une erreur, 1 erreur permise par mini-jeu.','Nombres jusqu’à 100. Tout le temps qu’il faut, une aide après une erreur, 1 erreur permise par mini-jeu.','Nombres jusqu’à 100. Il faut répondre vite. 1 erreur permise par mini-jeu.','Nombres jusqu’à 100. Très peu de temps, des questions plus dures, aucune erreur permise.'],
-  adulte:['Calcul mental (7 × 8), sans se presser. 1 erreur permise par mini-jeu.','Calculs plus durs (17 × 6), il faut répondre vite. 1 erreur permise par mini-jeu.','Calculs de génie (24 × 15), vite. 1 erreur permise par mini-jeu.','Calculs de génie (24 × 15), très peu de temps, aucune erreur permise.']};
+  adulte:['Des calculs simples (7 × 8), avec des pièges : lis bien le signe et la consigne. 2 erreurs permises par mini-jeu.','Des calculs plus durs (17 × 6). 1 erreur permise par mini-jeu.','Des calculs de génie (24 × 15). 1 erreur permise par mini-jeu.','Des calculs de génie (24 × 15), aucune erreur permise.']};
 const CN=['#4fc64f','#2fb5e8','#a06bff','#ff8a1f','#ff5f8f'];
 // Le fond vit dans #decor, hors de la page qui défile : dedans, Safari sur iPad le dessinait par-dessus le contenu.
 const fond=(a,b,x=300)=>{$id('decor').innerHTML=`<svg class="fond" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${FOND.rayons(a,b,x,320)}</svg>`;return''};

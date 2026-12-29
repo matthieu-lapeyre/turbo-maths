@@ -4,6 +4,7 @@ const Son={bruits:true,musique:true,voix:true,muet:false};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 function reveille(){
   try{
+    if(malade){try{ac.close().catch(()=>{})}catch{}ac=null;malade=false;figes=essais=0}
     if(!ac){
       ac=new(window.AudioContext||window.webkitAudioContext)();
       const c=ac.createDynamicsCompressor();c.threshold.value=-12;c.connect(ac.destination);
@@ -12,6 +13,20 @@ function reveille(){
     if(ac.state!=='running')ac.resume();
   }catch{}
 }
+// Sur iPad et iPhone, le son peut mourir sans prévenir : contexte interrompu, ou dit « en marche » avec une horloge arrêtée.
+// On surveille l'horloge ; si elle ne bouge plus, on arrête et on relance (ce que faisait le bouton pause). Après trois échecs, le prochain toucher recrée tout.
+let malade=false,figes=0,essais=0,horloge=-1,soin=false;
+const delai=(p,ms)=>Promise.race([Promise.resolve(p).catch(()=>{}),new Promise(r=>setTimeout(r,ms))]);
+async function soigne(){
+  if(soin||!ac)return;soin=true;const a=ac;
+  try{await delai(a.suspend(),400);if(!pause&&!document.hidden)await delai(a.resume(),400)}catch{}
+  if(++essais>=3)malade=true;figes=0;horloge=-1;soin=false;
+}
+setInterval(()=>{
+  if(!ac||soin||pause||document.hidden){figes=0;horloge=-1;return}
+  const t=ac.currentTime;if(horloge<0){horloge=t;return}const arrete=ac.state!=='running'||t===horloge||navigator.audioSession?.state==='interrupted';horloge=t;
+  if(!arrete){figes=0;essais=0;malade=false}else if(++figes>=2&&!malade)soigne();
+},400);
 addEventListener('pointerdown',reveille,true);addEventListener('pointerup',reveille,true);addEventListener('touchend',reveille,true);
 const actif=k=>ac&&ac.state==='running'&&!Son.muet&&Son[k];
 
@@ -92,7 +107,7 @@ const Musique={
     const g=GAMMES[Math.floor(h()*4)],su=SUITES[Math.floor(h()*4)],base=[110,123.5,98,130.8][Math.floor(h()*4)],mel=Array.from({length:16},()=>h()<.62?g[Math.floor(h()*5)]+(h()<.3?12:0):null),onde=['square','triangle','sawtooth'][Math.floor(h()*3)],contre=h()<.5;
     let pas=0,t=ac.currentTime+.05;
     const coup=()=>{
-      if(!ac||ac.state!=='running')return;const d=60/bpm/4;if(t<ac.currentTime-.3)t=ac.currentTime+.03;
+      if(!ac||ac.state!=='running')return;const d=60/bpm/4;if(t<ac.currentTime-.3||t>ac.currentTime+1)t=ac.currentTime+.03;
       while(t<ac.currentTime+.14){
         const i=pas%16,m=su[Math.floor(pas/16)%4],a=100+t;
         if(i%4===0){note(130,a,.1,'sine',.5,45,'musique')}

@@ -363,7 +363,7 @@ class Plateau extends Scene{
   }
   // Une couleur différente à chaque passage.
   teinte(){const[a,b]=[['#ff4f7b','#ff6b8f'],['#2f8fe8','#469df0'],['#a04be0','#ae60e8'],['#ff8a1f','#ff9c40'],['#12a58c','#25b39b']][this.nt=((this.nt??-1)+1)%5];this.sf.innerHTML='<g>'+FOND.rayons(a,b,500,350)+'</g>';this.ray=this.sf.firstChild}
-  vis(v,txt){this.v_=v;const e=txt!=null?`<g transform="translate(0 -10)">${TO(txt,0,0,String(txt).length>3?74:150,'#b9ffde','#0a3a3a',.1)}</g>`:VISAGES[v];this.rob.html(robot(e,P.chap));this.rob.cl('danse')}
+  vis(v,txt){this.v_=v;const e=txt!=null?`<g transform="translate(0 -10)">${TO(txt,0,0,String(txt).length>3?74:150,'#b9ffde','#0a3a3a',.1)}</g>`:VISAGES[v];this.rob.html(robot(e,JO==='adulte'?-1:P.chap));this.rob.cl('danse')}
   coeurs(n,perdu,places=1){this.co?.forEach(c=>c.oter());if(n==null)return;const N=Math.max(1,places,n+(perdu?1:0));this.co=[...Array(N)].map((_,i)=>this.sp(coeur(i<n||(perdu&&i===n)),500+(i-(N-1)/2)*84,96,1.7));if(perdu){const c=this.co[n];FX.retire();c.va({s:2.6},140).then(()=>{c.html(coeur(false));c.va({s:1.7},200)})}}
   // Score à gauche des cœurs, multiplicateur à droite.
   score(n,x){this.sco?.oter();this.mul?.oter();this.sco=this.sp(TO(fmt(n),0,0,n>99999?44:n>9999?56:66,'#fff'),150,96,.6);this.sco.va({s:1},220,'back');this.mul=null;if(x>1){this.mul=this.sp(TO('× '+x,0,0,66,'#ffd21f'),855,96,.3,6);this.mul.va({s:1.1},260,'back')}}
@@ -460,10 +460,10 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf}){
     serie=r.parfait?serie+1:0;
     const mul=Math.min(MUL_MAX,1+Math.floor(serie/3)),gain=pts&&r.ok?Math.round(((r.parfait?100:50)+300*r.reste)*G.acc/5)*5*(boss?3:1)*mul:0;pointsJeu+=gain;if(pts)enCours=[SAISON.cle,mr,v,pointsJeu];
     // Un mini-jeu perdu coûte un cœur. Sans cœur en réserve, il arrête la partie.
-    const fautes=r.ok?0:1;if(r.ok){score++;P.pts+=pt}else rates++;if(compte){vies-=fautes;if(vies<0){fin=true;vies=0}}if(!r.parfait)revoir.push(j.id);
+    const fautes=r.ok?0:1;if(r.ok){score++;if(mode==='partie'&&JO!=='adulte')P.pts+=pt}else rates++;if(compte){vies-=fautes;if(vies<0){fin=true;vies=0}}if(!r.parfait)revoir.push(j.id);
     pl.vis(r.ok?(r.parfait?'super':'content'):'oups');pl.coeurs(compte?vies:null,compte&&fautes>0&&!fin,inf?vies:E);await pl.sort();G.tue();jeuCourant=null;if(!vivant(t))return;
     Musique.lance(99,RYTHMES[v].bpm/Math.max(.25,k)**.6,'calme');
-    if(!r.ok){pl.titre(r.tag==='temps'?'Trop tard !':'Raté !','#fff');dire(fin?'perdu':un(['rate1','rate2','rate3']))}else pl.titre(pts?(r.parfait&&r.reste>.7?'Éclair ! +':'+')+fmt(gain):r.parfait?un(['Bravo !','Super !','Parfait !']):'Réussi !');if(pts)pl.score(pointsJeu,mul);
+    if(!r.ok){pl.titre(r.tag==='temps'?'Trop tard !':'Raté !','#fff');fin&&inf?tais():dire(fin?'perdu':un(['rate1','rate2','rate3']))}else pl.titre(pts?(r.parfait&&r.reste>.7?'Éclair ! +':'+')+fmt(gain):r.parfait?un(['Bravo !','Super !','Parfait !']):'Réussi !');if(pts)pl.score(pointsJeu,mul);
     await pl.att(v>=2?650:950);if(!vivant(t))return;
     if(fin)break;
     if(boss&&mode==='partie')break;

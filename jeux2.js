@@ -136,11 +136,12 @@ const L=[
   return{...c,dire:['trou'],aide:mo,montre:async()=>{await mo();await c.montre()}};
 }},
 // Les petits calculs à savoir par cœur : un seul en Aventure et en Survie (l'enchaînement y est réservé aux boss), plusieurs à la suite en Entraînement, sans rien à compter à l'écran. Le but est l'automatisme, pas le calcul sur les doigts.
-// Deux mini-jeux séparés, un pour +, un pour −.
-...['+','−'].map(op=>({id:op==='+'?'eclair':'eclairmoins',n:op==='+'?'Les additions éclair':'Les soustractions éclair',v:'Ça fait combien ?',fam:'calcul',but:op==='+'?'Petites additions à savoir par cœur (6 + 3, 5 + 5)':'Petites soustractions à savoir par cœur (9 − 3, 10 − 5)',plus:true,c:op==='+'?'#ffb01f':'#5fc9f8',m:[0,1,2,3],t:11,f(G){
-  const P=op==='+';G.bg(P?FOND.rayons('#ffb01f','#ffc341',500,240):FOND.rayons('#5fc9f8','#7fd6fb',500,240));const N=G.seul?1:G.demo?2:[4,5,5,6][G.v],L=[];let g=0;
+// Trois mini-jeux séparés : un pour +, un pour −, un pour les doubles (x2 : 6 + 6, puis 30 + 30).
+...['+','−','x2'].map(op=>({id:{'+':'eclair','−':'eclairmoins',x2:'doubleclair'}[op],n:{'+':'Les additions éclair','−':'Les soustractions éclair',x2:'Les doubles éclair'}[op],v:'Ça fait combien ?',fam:'calcul',but:{'+':'Petites additions à savoir par cœur (6 + 3, 5 + 5)','−':'Petites soustractions à savoir par cœur (9 − 3, 10 − 5)',x2:'Doubles à savoir par cœur (6 + 6, 30 + 30)'}[op],plus:true,c:{'+':'#ffb01f','−':'#5fc9f8',x2:'#ff7ab8'}[op],m:[0,1,2,3],t:11,f(G){
+  const D=op==='x2',P=D||op==='+';G.bg(D?FOND.rayons('#ff7ab8','#ff8dc3',500,240):P?FOND.rayons('#ffb01f','#ffc341',500,240):FOND.rayons('#5fc9f8','#7fd6fb',500,240));const N=G.seul?1:G.demo?2:Math.min(D&&G.m===0?5:6,[4,5,5,6][G.v]),L=[];let g=0;
   while(L.length<N&&g++<400){let a,b;
-    if(P){
+    if(D)a=b=G.m===0?entre(1,5):G.m>1&&Math.random()<.35?entre(2,5)*10:Math.random()<.75?entre(3,10):entre(1,10);
+    else if(P){
       if(G.m===0){a=entre(1,9);b=entre(1,10-a)}
       else if(G.m===1){const r=Math.random();if(r<.55){a=entre(1,9);b=entre(1,10-a)}else if(r<.8){a=b=entre(3,9)}else{a=10;b=entre(1,9);if(Math.random()<.5)[a,b]=[b,a]}}
       else{a=entre(2,9);b=entre(2,9);if(a+b<8&&Math.random()<.7)continue}
@@ -157,19 +158,58 @@ const L=[
   // Les pièges habituels : un de trop ou de moins, les deux chiffres collés (6 + 3 = 63), ou + à la place de −.
   const piege=(a,b)=>P?(a<10&&b<10?a*10+b:null):a+b;
   const pose=()=>{i++;points();if(i>=N){its.forEach(o=>o.sp.tap=null);G.juste(carte);return}
-    const[a,b]=L[i];bon=calc(a,b);carte.html(pancarte(600,210)+T(a,-165,6,140)+T(op,0,2,104,P?ORANGE2:'#e8385a')+T(b,165,6,140));carte.set({s:.7});carte.va({s:1},150,'back');
-    const pr=mele([bon-1,bon+1,bon-2,bon+2].filter(x=>x>=(P?1:0))).slice(0,2),pg=piege(a,b);if(G.m&&pg!=null&&pg!==bon&&!pr.includes(pg)&&Math.random()<.3)pr[1]=pg;const o=mele([bon,...pr]);
+    const[a,b]=L[i];bon=calc(a,b);carte.html(pancarte(600,210)+T(a,-165,6,140)+T(D?'+':op,0,2,104,P?ORANGE2:'#e8385a')+T(b,165,6,140));carte.set({s:.7});carte.va({s:1},150,'back');
+    const pr=mele((a>10&&D?[bon-10,bon+10,a]:[bon-1,bon+1,bon-2,bon+2]).filter(x=>x>=(P?1:0))).slice(0,2),pg=piege(a,b);if(G.m&&pg!=null&&pg!==bon&&!pr.includes(pg)&&Math.random()<.3)pr[1]=pg;const o=mele([bon,...pr]);
     its.forEach((it,k)=>{it.v=o[k];it.ok=true;it.sp.html(R(-92,-58,184,116,30,'#fff')+T(o[k],0,4,84));it.sp.set({o:1,s:.8});it.sp.va({s:1},140,'back')})};
   its.forEach(it=>{it.sp.w=100;it.sp.tap=()=>{if(!it.ok||i>=N)return;const[a,b]=L[i];if(it.v===bon){FX.pose(i);it.sp.bond(1.15,120);pose()}else{it.ok=false;it.sp.va({o:.28},200);G.faux(it.v===piege(a,b)?(P?'chiffres collés':'plus pour moins'):'erreur',it.sp)}}});
   G.att(G.demo?500:250).then(pose);
   // Après une erreur : les quantités en billes, rangées par 5, puis le résultat. Pour −, les billes enlevées pâlissent.
   const aide=async()=>{if(i<0||i>=N)return;const[a,b]=L[i],l=[G.sp(pancarte(820,196),500,392)];
-    if(P){l.push(...G.tas(bille(22),a,300,420,{pas:50}),...G.tas(bille(22),b,700,420,{pas:50}));FX.tic(2);await G.att(900)}
+    if(a>10&&D){l.push(G.quantite(a,300,412,{ordre:'du',u:14}),G.quantite(b,700,412,{ordre:'du',u:14}));FX.tic(2);await G.att(900)}
+    else if(P){l.push(...G.tas(bille(22),a,300,420,{pas:50}),...G.tas(bille(22),b,700,420,{pas:50}));FX.tic(2);await G.att(900)}
     else{const t=G.tas(bille(a>10?17:22),a,500,420,{pas:a>10?40:50,col:10});l.push(...t);await G.att(600);for(let k=0;k<b;k++){t[a-1-k].va({o:.22},120);FX.tic(k);await G.att(110)}await G.att(300)}
     l.push(G.sp(T(P?`${a} et ${b} font ${a+b}`:`${a} moins ${b} font ${a-b}`,0,0,44),500,330));await G.att(1500);vide(l)};
   const b=()=>its.find(o=>o.v===bon&&o.ok)?.sp;
   return{dire:['eclair'],g:N,...(N===1?{t:4}:{}),next:()=>{const s=i>=0&&i<N&&b();return s?{x:s.x,y:s.y,sp:s}:null},aide,montre:async()=>{const s=b();if(s){G.halo(s,100);await G.att(900)}}};
 }})),
+// Doubles : une seule aile se voit, on ne peut donc pas tout compter. Plus tard, le total est donné et on cherche une aile (la moitié).
+{id:'papillon',n:'Le papillon',v:'Combien de points en tout ?',fam:'calcul',but:'Doubles et moitiés : deux ailes pareilles, une seule se voit',c:'#a9e5c4',m:[0,1,2,3],t:7,f(G){
+  G.bg(FOND.ciel('#a9e5f5','#c4eefa')+FOND.collines(560,'#6cc043'));
+  const moitie=G.m>=2&&Math.random()<.45,n=G.m===0?entre(1,5):entre(3,10),tot=2*n,b=moitie?n:tot,X=500,Y=290;
+  // Les points, par deux, comme sur un dé : la même place sur les deux ailes, en miroir.
+  const pl=i=>{const rg=Math.ceil(n/2),l=Math.floor(i/2),seul=n%2&&i===n-1;return[165+(seul?0:i%2?32:-32),(l-(rg-1)/2)*52]};
+  const aile=(d,c)=>`<g transform="scale(${d} 1)"><path d="M14 -20Q70 -190 220 -165Q320 -140 285 0Q320 130 215 160Q80 180 14 20Z" fill="${c}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/></g>`;
+  const pt=(d,i,c=ORANGE)=>{const[x,y]=pl(i);return G.sp(C(0,0,20,c,INK,4),X+d*x,Y+y)};
+  G.sp(aile(-1,'#fff3c4')+aile(1,moitie?'#fff3c4':'#ffd9ee'),X,Y);
+  G.sp(`<path d="M-8 -84Q-30 -150 -58 -160M8 -84Q30 -150 58 -160" stroke="${INK}" stroke-width="7" fill="none" stroke-linecap="round"/>`+E(0,0,24,96,'#8a4be0')+C(0,-88,28,'#a874f0')+oeil(-10,-92,6,0,1)+oeil(10,-92,6,0,1),X,Y);
+  const caches=[];if(moitie)G.sp(pancarte(230,96,'#ffd21f')+T(tot+' en tout',0,4,46),X,Y+186);else for(let i=0;i<n;i++)pt(-1,i);
+  for(const d of moitie?[-1,1]:[1])caches.push(G.sp(`<g class="pulse">${T('?',0,0,130,INK)}</g>`,X+d*165,Y));
+  const op=autour(b,3,{min:1,max:22,plus:moitie?mele([tot,n+1,n-1]):mele([n,n,tot+2,tot-2,tot+1,tot-1])});if(!op.includes(b))op[0]=b;
+  const its=rep(G,op,592,{w:180,h:110,z:78}),c=G.choix(its,b,{r:104,tag:v=>v===(moitie?tot:n)?'double oublié':'erreur'});
+  // Les points de l'autre aile apparaissent un par un, et on continue de compter.
+  const mo=async()=>{const l=[];caches.forEach(s=>s.set({o:0}));
+    if(moitie){for(let i=0;i<n;i++)for(const d of [-1,1]){l.push(pt(d,i));FX.tic(i*2+(d>0));await G.att(130)}await G.att(300);for(const d of [-1,1])l.push(G.sp(TO(n,0,0,100,'#ffd21f'),X+d*385,Y));l.push(G.sp(TO(`${n} et ${n} font ${tot}`,0,0,54),X,120))}
+    else{l.push(G.sp(TO(n,0,0,100),X-385,Y));FX.tic(2);await G.att(500);for(let i=0;i<n;i++){l.push(pt(1,i));const[x,y]=pl(i);l.push(G.sp(T(n+i+1,0,1,24,'#fff'),X+x,Y+y));FX.tic(n+i);await G.att(210)}l.push(G.sp(TO(`${n} et ${n} font ${tot}`,0,0,54,'#ffd21f'),X,120))}
+    await G.att(1500);vide(l);caches.forEach(s=>s.set({o:1}))};
+  return{...c,verbe:moitie?'Combien sur une aile ?':'Combien de points en tout ?',dire:[moitie?'papillon2':'papillon'],aide:mo,montre:async()=>{await mo();await c.montre()}};
+}},
+{id:'cles',n:'Les clés',v:'Ouvre les cadenas !',fam:'calcul',but:'Associer un nombre et son double',c:'#5b6fd6',m:[0,1,2,3],t:10,f(G){
+  G.bg(FOND.bandes('#5b6fd6','#6a7de0',110,45)+FOND.sol(430,'#8a5a34','#a87245'));
+  const k=G.v===0?2:3,L=[];let g=0;while(L.length<k&&g++<300){const a=G.m===0?entre(1,5):G.m>1&&Math.random()<.35?entre(2,5)*10:entre(2,10);if(!L.includes(a))L.push(a)}
+  // Un cadenas de trop, dès le début : le nombre d'une clé, ou un double presque juste. Il ne va avec aucune clé.
+  const D=L.map(a=>2*a),pr=mele([L[0],D[0]+1,D[1]-1,D[1]+2]).find(x=>x>0&&!D.includes(x)),V=mele([...D,pr]),xs=pas(k+1,k===2?230:160,k===2?770:840);
+  const cad=(v,ouvre,c='#ffd21f')=>`<path d="M-42 -30V-66A42 42 0 0 1 42 -66V${ouvre?-52:-30}" transform="${ouvre?'translate(0 -14)':''}" fill="none" stroke="${INK}" stroke-width="28" stroke-linecap="round"/><path d="M-42 -30V-66A42 42 0 0 1 42 -66V${ouvre?-52:-30}" transform="${ouvre?'translate(0 -14)':''}" fill="none" stroke="#cfd6e6" stroke-width="14" stroke-linecap="round"/>`+R(-80,-40,160,128,24,c)+T(v,0,28,80);
+  const ca=V.map((v,i)=>({v,x:xs[i],y:250,sp:G.sp(cad(v),xs[i],250)}));
+  const kx=pas(k,k===2?320:210,k===2?680:790),its=mele(L).map((a,i)=>({a,sp:G.sp(R(-84,-54,168,108,46,VIVES[i])+T(a,0,4,72,'#fff','stroke="'+INK+'" stroke-width="13" paint-order="stroke" stroke-linejoin="round"')+`<path d="M84 0H140M118 0V26M138 0V26" stroke="${INK}" stroke-width="24" stroke-linecap="round"/><path d="M84 0H140M118 0V26M138 0V26" stroke="${VIVES[i]}" stroke-width="11" stroke-linecap="round"/>`,kx[i]-20,560)}));let n=0;
+  const cib=o=>ca.find(c=>c.v===2*o.a),pro=()=>its.find(o=>!o.ok);
+  its.forEach(o=>G.glisse(o.sp,()=>ca.filter(c=>!c.ok).map(c=>({x:c.x,y:c.y+20,r:125,c})),({c})=>{if(c.v===2*o.a){c.ok=o.ok=true;o.sp.prise=null;o.sp.va({x:c.x-14,y:c.y+128,s:.62},180);c.sp.html(cad(c.v,true,'#8effa8'));c.sp.bond(1.12,220);FX.pose(++n*2);if(n===k){G.vif=false;FX.cloche();G.att(350).then(()=>G.juste({x:500,y:280}))}}else{o.sp.maison();G.faux(c.v===o.a?'double oublié':'erreur',c.sp)}}));
+  // Pour la clé qui reste : son nombre deux fois, puis le total.
+  const mo=async()=>{const o=pro();if(!o)return;const a=o.a,l=[G.sp(pancarte(780,250),500,395,.2)];l[0].va({s:1},180,'back');await G.att(200);
+    if(a>10)l.push(G.quantite(a,330,365,{ordre:'du',u:17}),G.quantite(a,670,365,{ordre:'du',u:17}));else l.push(...G.tas(bille(22),a,320,365,{pas:50}),...G.tas(bille(22),a,680,365,{pas:50}));
+    FX.tic(3);await G.att(800);l.push(G.sp(T(`${a} et ${a} font ${2*a}`,0,0,56),500,480));FX.tic(8);await G.att(1600);vide(l)};
+  return{dire:['cles'],next:()=>{const o=pro();return o?{de:[o.sp.x,o.sp.y],a:[cib(o).x,cib(o).y+20],sp:o.sp}:null},aide:mo,
+    montre:async()=>{let o;while(o=pro()){const c=cib(o);o.ok=c.ok=true;o.sp.devant();FX.tic(4);await o.sp.va({x:c.x-14,y:c.y+128,s:.62},320);c.sp.html(cad(c.v,true,'#8effa8'));await G.att(200)}await G.att(500)}};
+}},
 {id:'histoires',n:'Les histoires',v:'Écoute l’histoire !',fam:'problemes',but:'Problèmes lus : tout, partie, partage, deux étapes',c:'#ffcf6b',m:[0,1,2,3],t:9,f(G){
   G.bg(FOND.bandes('#ffcf6b','#ffd67f',80,50));const w=G.m===0||Math.random()<.75?G.m:G.m-1,l=HIST.map((h,i)=>({h,i})).filter(o=>o.h[0]===w&&(o.i!==G.constructor.der_));const o=un(l);G.constructor.der_=o.i;
   const[,ty,n,r,t,q,d]=o.h,p={ty,n,r};G.attend=true;
@@ -328,7 +368,7 @@ const L=[
     aide:async()=>{const i=H.findIndex((_,i)=>!fait.has(i));let n=0;const l=[];ob.forEach(o=>o.set({o:o.i===i?1:.2}));for(const o of ob)if(o.i===i){l.push(G.sp(TO(++n,0,0,50),o.x,o.y));FX.tic(n);await G.att(260)}await G.att(1000);vide(l);ob.forEach(o=>o.set({o:1}))},montre:async()=>{for(let i=0;i<K;i++){met(i,H[i],'#8effa8');FX.tic(H[i]);await G.att(300)}await G.att(500)}};
 }},
 ];
-L.forEach(j=>{if('crayons appoint regle geoplan code briques sondage rang20'.split(' ').includes(j.id))GESTES[j.id]=1});
+L.forEach(j=>{if('crayons appoint regle geoplan code briques sondage rang20 cles'.split(' ').includes(j.id))GESTES[j.id]=1});
 // Avant les deux boss, pour garder l'ordre des familles dans la page « Tous les jeux ».
 JEUX.splice(JEUX.findIndex(j=>j.boss),0,...L);JEUX.forEach((j,i)=>j.i=i);
 Object.assign(ERREURS,{'plus pour moins':'a additionné au lieu de soustraire','signe inversé':'signes < et > inversés','rang décalé':'s’est trompé d’un rang','a tout additionné':'a additionné tous les nombres du problème','centimètre et mètre':'centimètre et mètre','trop de pièces':'n’a pas pris le moins de pièces','grande et petite aiguille':'a lu la grande aiguille','faces cachées oubliées':'n’a pas compté les faces cachées'});

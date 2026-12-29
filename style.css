@@ -141,3 +141,12 @@ body:has(#pause:not([hidden])) #jeu{visibility:hidden}
 /* Un pseudo long passe à la ligne au lieu de recouvrir le score. */
 .lr div{overflow-wrap:anywhere}@media(max-width:560px){.lr{grid-template-columns:24px minmax(0,1fr) auto}.lr>span{display:none}}
 .note:empty{display:none}
+/* « Jouer », « Encore » et « Continuer » restent au bas de l'écran quand la page est plus haute que lui. */
+.page.mode .regl,.page.av,.fin{display:flex;flex-direction:column}.page.mode .regl>*,.page.av>*,.fin>*{flex:none}.fin{align-items:center;justify-content:center}
+.page.mode .jouer,.page.av .depart,.fin .bas_{position:sticky;bottom:4px;z-index:3}.fin .bas_{pointer-events:none}.fin .bas_>*{pointer-events:auto}
+@media(max-height:480px) and (orientation:landscape){#ecran{padding-top:calc(8px + var(--sa));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.page.mode{gap:6px}.page.mode .tete h1,.page.av .tete h1{font-size:28px}.tete .moyen{min-height:44px;padding:4px 16px}.page.mode .regl{gap:6px;padding:9px 16px 11px}.page.mode .regl h2{font-size:18px}.page.mode .tuile.niv .nv{min-height:0}.page.mode .tuile b{font-size:24px}.page.mode .expl{font-size:13px;line-height:1.2}.page.mode .recm{font-size:17px}.page.mode .recm b{font-size:21px}.page.mode .recm .et{width:26px!important;height:26px!important}.page.mode .jouer{font-size:28px;padding:5px}
+.page.av .depart{padding:6px 12px 8px 18px;font-size:18px}.page.av .depart .gros{font-size:24px;padding:5px 24px}
+.fin,.fin.avec{gap:6px}.fin .rob,.fin.avec .rob{width:13vh}.fin h1,.fin.avec h1{font-size:34px;-webkit-text-stroke-width:10px}.fin p,.fin.avec p{font-size:16px;padding:3px 16px;border-width:4px}.fin .sco,.fin.avec .sco{font-size:26px}.fin .ets svg,.fin.avec .ets svg{width:40px}.fin .gros{font-size:28px;padding:6px 30px}}
+@media(max-width:700px) and (orientation:portrait){.fin .revoir{order:1}}
+@media(max-height:480px) and (orientation:landscape){.page.mode .regl .tuile{margin-bottom:5px}.fin{padding-right:220px}.fin .bas_ .gros{padding:6px 12px}.fin .bas_{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;width:200px}}

@@ -80,7 +80,7 @@ let modeSel='partie';
 function pageMode(mo=modeSel){
   modeSel=mo;const inf=mo==='infini',L=niveau(),rec=recS(P.lv),et=P.et['n'+P.lv]||0;
   montre(fond(inf?'#6a4bd8':'#1f9d57',inf?'#7a5ce6':'#2bab64')+`<div class="page mode"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>${inf?'Survie':'Entraînement'}</h1></div><section class="regl"><h2>${adu()?'La difficulté':'Le niveau'}</h2><div class="tuiles ${adu()?'':'cinq'}">${tuilesN('n',inf)}</div><p class="expl">${EXPN[JO][P.lv]}</p>
-  <p class="expl">${inf?'Aucun cœur au départ : le premier mini-jeu perdu arrête tout. Un boss tous les six jeux. Le battre donne un cœur et fait accélérer le jeu.':(L.v?10:8)+' mini-jeux puis un boss, avec '+COEURS+' cœurs. Un mini-jeu perdu coûte un cœur.'+' Trois étoiles si aucun mini-jeu n’est perdu.'}</p>
+  <p class="expl">${inf?'Aucun cœur au départ : le premier mini-jeu perdu arrête tout. Un boss tous les six jeux : le battre donne un cœur et accélère le jeu.'+(adu()&&L.t>1?` Une erreur permise de moins au niveau 7${L.t>2?', puis au niveau 10':''}.`:''):(L.v?10:8)+' mini-jeux puis un boss, avec '+COEURS+' cœurs. Un mini-jeu perdu coûte un cœur.'+' Trois étoiles si aucun mini-jeu n’est perdu.'}</p>
   ${inf?`<p class="recm">${rec?'Record à battre : <b>'+fmt(rec)+'</b>':'Pas encore de record à ce niveau'}</p>`:`<p class="recm" role="img" aria-label="${et} étoiles sur 3">${etoiles3(et)}</p>`}
   <button class="gros jouer ${inf?'inf':'ent'}" data-a="go">Jouer</button></section></div>`);page='mode';
 }

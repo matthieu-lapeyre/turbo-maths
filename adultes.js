@@ -9,7 +9,8 @@ const force=G=>!nv(G)?(G.classe?Math.min(.1,.025*(G.dur||0)):0):G.classe?Math.mi
 // b : secondes qu'il faut à un adulte à l'aise pour lire, réfléchir et répondre. Le moteur en déduit le temps donné (MARGE, moteur.js) : même rythme à tous les niveaux,
 // et un calcul plus dur a droit à plus de temps. Si on change les nombres d'un jeu, revoir son b.
 // En Facile, les calculs restent simples : ce sont l'urgence et les pièges (signe, sens ou consigne qui change) qui font la difficulté.
-const piege=(G,p=.4)=>nv(G)===0&&Math.random()<p;
+// En Survie, les pièges deviennent un peu plus fréquents à chaque boss battu, sans dépasser un jeu sur deux ; les nombres, eux, ne grossissent pas.
+const piege=(G,p=.4)=>nv(G)===0&&Math.random()<Math.max(p,Math.min(.5,p+.02*(G.classe&&G.dur||0)));
 // Ce qui défile (flash, avion) accélère aussi avec la Survie, sans devenir illisible.
 const defile=G=>Math.max(.75,Math.min(1,(G.k||1)+.15));
 // Tirage en paquet : chaque valeur sort une fois avant de revenir, même d'une partie à l'autre, et jamais deux fois de suite.

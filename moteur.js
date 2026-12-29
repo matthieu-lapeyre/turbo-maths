@@ -197,7 +197,7 @@ class Partie extends Scene{
     // Le temps ne descend jamais sous ce qu'il faut pour lire, réfléchir et faire les gestes.
     // Deux repères : b, le temps qu'il faut à un humain (jeux adultes : dans le jeu ; jeux enfant : table BE), et NT, ce que l'animation impose.
     const lent=this.v<=1,b=1000*(d.b||BE[j.id]||2.5),plein=j.adulte?b*(j.boss?MARGE_BOSS:MARGE):Math.max(lent?0:b*1.6,Math.min(lent?Infinity:b*2.8*ry.f,(d.t||j.t)*ry.f*1000));
-    this.tmax=Math.max(plein*(this.k||1),Math.min(plein,Math.max(b*(j.adulte||!lent?.9:1.3),NT[j.id]?.[lent?0:1]||0)));this.acc=plein/this.tmax;
+    this.tmax=Math.max(plein*(this.k||1),Math.min(plein,Math.max(j.adulte?Math.max(2200,b*tempsMini(this.classe?this.dur||0:0)):b*(lent?1.3:.9),NT[j.id]?.[lent?0:1]||0)));this.acc=plein/this.tmax;
     this.hud();
     this.finP=new Promise(r=>this.resous=r);
   }
@@ -232,7 +232,7 @@ class Partie extends Scene{
     if(this.fini)return;this.fini={ok:true,parfait:this.tent===this.tentMax&&!this.tag,tag:this.tag,ms:Math.round(this.t),reste:this.chrono&&this.depart?Math.max(0,1-(this.tc||0)/this.tmax):this.chrono?1:0};this.vif=false;
     FX.juste();if(sp)this.etoiles(sp.x,sp.y);
     if(!this.demo)this.cri(un(['Oui !','Bravo !','Super !','Génial !']),'#ffd21f');
-    this.att(this.demo?700:this.v>=2?800:1100).then(()=>this.resous(this.fini));
+    this.att(this.demo?700:this.v>=2?Math.max(300,800*(this.e||1)):1100).then(()=>this.resous(this.fini));
   }
   // Mauvaise réponse. Rend vrai s'il reste une tentative.
   faux(tag='erreur',sp){
@@ -378,15 +378,19 @@ class Plateau extends Scene{
   titre(t,c='#ffd21f'){this.ti_?.oter();this.ti_=this.sp(TO(t,0,0,t.length>12?84:120,c),500,640,.3,-4);this.ti_.va({s:1},260,'back')}
   sansTitre(){this.ti_?.oter();this.ti_=null}
   // Zoom avant dans l'écran : la couleur de l'écran devient celle du jeu.
-  async entre(c){FX.whoosh();this.co?.forEach(x=>x.va({o:0},120));this.sansTitre();const r=this.rob.dans.querySelectorAll('rect')[2];r.setAttribute('fill',c);await this.rob.va({s:11,y:470},380,'in');this.boite.style.display='none';this.rob.set({s:1,y:372})}
-  async sort(){this.teinte();this.rob.set({s:11,y:470});this.boite.style.display='';await this.rob.va({s:1,y:372},380,'out');this.repeins()}
+  async entre(c,e=1){const d=Math.max(200,380*e);FX.whoosh();this.co?.forEach(x=>x.va({o:0},120));this.sansTitre();const r=this.rob.dans.querySelectorAll('rect')[2];r.setAttribute('fill',c);await this.rob.va({s:11,y:470},d,'in');this.boite.style.display='none';this.rob.set({s:1,y:372})}
+  async sort(e=1){this.teinte();this.rob.set({s:11,y:470});this.boite.style.display='';await this.rob.va({s:1,y:372},Math.max(200,380*e),'out');this.repeins()}
   // Après le grand zoom, certains navigateurs gardent des morceaux de l'image agrandie (robot coupé, chapeau géant).
   // Défaire puis refaire le calque oblige à tout redessiner, sans relancer les animations.
   repeins(){if(!iOS)return;for(const e of [this.sa,this.sf]){e.style.willChange='auto';void e.getBoundingClientRect();e.style.willChange=''}}
 }
 
-// Adulte : au départ, on a MARGE fois le temps b qu'il faut à un adulte à l'aise. La Survie le réduit jusqu'à 0,9 × b.
+// Adulte : au départ, on a MARGE fois le temps b qu'il faut à un adulte à l'aise. La Survie le réduit, jusqu'à tempsMini(d) × b.
 const MARGE=2,MARGE_BOSS=1.6;
+// Après le quatrième boss, la Survie adulte serre encore, doucement, puis s'arrête à 0,75 × b : très rapide, mais faisable. Aucun jeu ne descend sous 2,2 s, le temps de lire et de toucher. d : boss déjà battus.
+const tempsMini=d=>Math.max(.75,.9-.03*Math.max(0,d-4));
+// Plus loin encore, une erreur permise de moins après 6 boss, puis une autre après 9, sans jamais descendre sous un essai.
+const essaisLoin=(t,d)=>Math.max(1,t-(d>=6)-(d>=9));
 // Enfant : secondes qu'il faut à un bon joueur, avec les nombres les plus grands, pour lire, réfléchir et faire les gestes.
 // Aux vitesses rapides, le temps donné est d'au moins 1,6 fois ce repère, et d'au plus 2,8 fois en Extrême et 4 fois en Rapide ; en Survie il ne descend pas sous 0,9 fois (1,3 aux vitesses calmes).
 const BE={ballons:3,fusee:5.5,croco:2.2,train:4.5,grenouille:2.8,pluie:5,puzzle:3,flechettes:1.8,coffre:6,cartes:3.2,vrai:2.8,ascenseur:6.5,billes:4.5,monnaie:5.5,emballe:5.5,ninja:5,relie:5,frotte:4.5,oeufs:3,bulles:4,taupes:4,coccinelle:2.3,dixplus:4.5,biscuits:2,cachette:2.2,bus:1.8,voiture:3.2,course:2.4,serpents:1.8,chenille:2.3,formes:3.5,copie:5,quadrillage:4.5,chocolat:2.6,horloge:3.4,assiettes:2.6,solides:2.1,objets:2.3,faces:2.5,sommets:3,aligne:1.8,encastre:5.6,position:2,motif:2.5,cubes:3.2,balance:3,trait:3,bourse:3.5,rendu:4.2,tableau:2.8,graphique:2.6,mots:2.7,droite:2.6,moins:3.8,colonnes:7,partage:5.5,du:2.1,pareil:4.5,frise:4.8,machine:2.6,signe:2.8,rang20:4,entre:2.7,trou:2.8,eclair:1.9,eclairmoins:2,histoires:3.2,sachets:3.8,metre:2.2,crayons:4.6,appoint:5.5,portemonnaie:4.8,heure:2.1,moment:2.8,devine:2.4,regle:3,geoplan:3,code:7.5,plan:3,briques:6.2,sondage:7,volcan:9,meteores:11,geant:15};
@@ -396,7 +400,7 @@ const NT={pluie:[11000,6500],ascenseur:[12500,7500],ninja:[5000,6500],billes:[85
 let tour=0;
 const vivant=t=>t===tour;
 async function micro(j,o,t,pl){
-  const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,seul:o.seul,classe:o.classe,dur:o.dur||0,chrono:o.classe||P.opt.chrono||j.chronoForce};
+  const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,e:o.e,seul:o.seul,classe:o.classe,dur:o.dur||0,chrono:o.classe||P.opt.chrono||j.chronoForce};
   const demo=o.demo;
   if(demo){
     const D=new Partie(j,{...opt,v:0,demo:true,chrono:false});jeuCourant=D;pl.boite.style.display='';await pl.entre(j.c);if(!vivant(t))return;
@@ -404,13 +408,13 @@ async function micro(j,o,t,pl){
     dire('regarde',D.d.dire||[]);await D.att(900);D.vif=true;D.auto(true);await D.finP;$id('saute').hidden=true;
     if(!vivant(t))return;P.vu[j.id]=1;garde();pl.vis('content','À toi !');await pl.sort();D.tue();dire('atoi');await pl.att(passe?250:900);if(!vivant(t))return;
   }
-  const G=new Partie(j,opt);jeuCourant=G;pl.boite.style.display='';await pl.entre(j.c);if(!vivant(t))return;
+  const G=new Partie(j,opt);jeuCourant=G;pl.boite.style.display='';await pl.entre(j.c,o.e);if(!vivant(t))return;
   Musique.lance(j.i+1,RYTHMES[o.v].bpm/Math.max(.25,o.k||1)**.6,j.boss?'boss':'jeu');
   // La consigne reste dans le bandeau du haut : elle grossit un instant, sans rien cacher du jeu.
   G.ban.w=0;G.att(120).then(()=>G.ban.bond(1.12,420));
   G.vif=true;const parle=dire(...(G.d.dire||[]));
   // Aux deux rythmes faciles, le temps ne part qu'une fois la consigne dite.
-  if(o.v<=1)Promise.race([parle,G.att(4000)]).then(()=>G.depart=true);else G.att(500).then(()=>G.depart=true);
+  if(o.v<=1)Promise.race([parle,G.att(4000)]).then(()=>G.depart=true);else G.att(Math.max(250,500*(o.e||1))).then(()=>G.depart=true);
   if(TM.robot)G.auto(false);
   const r=await G.finP;if(!vivant(t))return;
   Musique.arrete();tais();
@@ -448,6 +452,9 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf}){
   const pl=new Plateau(),rec=[],revs=[],revoir=[];let nrev=0;const E=inf?0:mode==='solo'?Infinity:COEURS,compte=isFinite(E);let vies=E,fin=false,score=0,rates=0,n=0,k=1,neufs=0,battu=false;
   // Aventure : six jeux du chapitre, dans l'ordre de la liste.
   const liste=av?mele(C.j.map((x,i)=>i)).slice(0,6).sort((a,b)=>a-b).map(i=>C.j[i]):null,total=mode==='solo'?5:av?liste.length:v===0?8:10;let pointsJeu=0,serie=0,niv=1;
+  // Entre deux jeux : l'attente raccourcit avec le temps des jeux. Aux vitesses lentes (enfant), elle part entière et ne perd qu'un tiers.
+  // Un jeu perdu et les annonces (boss, cœur gagné, « plus vite ») gardent leur pause.
+  const souffle=()=>v>=2?Math.max(.31,.62*k):Math.max(.65,k);
   pl.rob.set({y:900});if(!inf)pl.coeurs(compte?vies:null,false,E);Coin.montre(compte?vies:null,pts?0:null);pl.rob.va({y:372},500,'back');
   pl.titre(mode==='solo'?'5 fois !':inf?'Survie !':av?'Chapitre '+(ch+1):'C’est parti !');dire('parti');Musique.lance(99,RYTHMES[v].bpm,'calme');
   await pl.att(inf?1200:1700);if(!vivant(t))return;
@@ -460,8 +467,8 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf}){
     const rv=!boss&&!av&&mode!=='solo'&&revs.length&&revs[0].a<=n?revs.shift():null,bosses=boss&&!av?JEUX.filter(j=>j.boss&&j.m.includes(m)):[];
     const j=rv?rv.j:mode==='solo'?jeu:boss?(av?JEUX.find(x=>x.id===C.boss[0]):bosses[(P.sk.nb=((P.sk.nb|0)+1))%bosses.length]):av?JEUX.find(x=>x.id===liste[n][0]):tire(m,rec,neufs,inf);rec.push(j.id);if(!boss&&!P.vu[j.id])neufs++;
     if(rv){pl.vis('vite');pl.titre('La revanche !');FX.vite();dire('revanche');await pl.att(1500);if(!vivant(t))return}
-    pl.vis('',av&&boss?'!':n+1);pl.sansTitre();await pl.att(v>=2?450:650);if(!vivant(t))return;
-    const q=await micro(j,{m:rv?rv.m:m,v,k,tent,seul:av||inf,classe:inf,dur:inf?niv-1:0,bs:av&&boss?C.boss[2]:null,demo:P.opt.demo&&!P.vu[j.id]},t,pl);if(!q||!vivant(t))return;
+    pl.vis('',av&&boss?'!':n+1);pl.sansTitre();await pl.att(v>=2?Math.max(140,450*souffle()):650*souffle());if(!vivant(t))return;
+    const q=await micro(j,{m:rv?rv.m:m,v,k,e:souffle(),tent:inf&&JO==='adulte'?essaisLoin(tent,niv-1):tent,seul:av||inf,classe:inf,dur:inf?niv-1:0,bs:av&&boss?C.boss[2]:null,demo:P.opt.demo&&!P.vu[j.id]},t,pl);if(!q||!vivant(t))return;
     n++;const{r,G}=q;
     const pt=r.parfait?(rv?3:2):1;if(!r.parfait&&!boss&&!rv&&!av&&mode!=='solo'&&nrev<(inf?99:2)){revs.push({j,m,a:n+2});nrev++}
     // Les points ne comptent qu'en Survie : 100 du premier coup, 50 sinon, jusqu'à 300 de plus selon le temps restant.
@@ -472,10 +479,10 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf}){
     const mul=Math.min(MUL_MAX,1+Math.floor(serie/3)),gain=pts&&r.ok?Math.round(((r.parfait?100:50)+300*r.reste)*G.acc/5)*5*(boss?3:1)*mul:0;pointsJeu+=gain;if(pts)enCours=[SAISON.cle,mr,L.v,pointsJeu];
     // Un mini-jeu perdu coûte un cœur. Sans cœur en réserve, il arrête la partie.
     const fautes=r.ok?0:1;if(r.ok){score++;if(mode==='partie'&&JO!=='adulte')P.pts+=pt}else rates++;if(compte){vies-=fautes;if(vies<0){fin=true;vies=0}}if(!r.parfait)revoir.push(j.id);
-    pl.vis(r.ok?(r.parfait?'super':'content'):'oups');pl.coeurs(compte&&(!inf||fautes&&!fin)?vies:null,compte&&fautes>0&&!fin,inf?vies:E);Coin.montre(compte?vies:null,pts?pointsJeu:null);await pl.sort();G.tue();jeuCourant=null;if(!vivant(t))return;
+    pl.vis(r.ok?(r.parfait?'super':'content'):'oups');pl.coeurs(compte&&(!inf||fautes&&!fin)?vies:null,compte&&fautes>0&&!fin,inf?vies:E);Coin.montre(compte?vies:null,pts?pointsJeu:null);await pl.sort(r.ok?souffle():1);G.tue();jeuCourant=null;if(!vivant(t))return;
     Musique.lance(99,RYTHMES[v].bpm/Math.max(.25,k)**.6,'calme');
     if(!r.ok){pl.titre(r.tag==='temps'?'Trop tard !':'Raté !','#fff');fin&&inf?tais():dire(fin?'perdu':un(['rate1','rate2','rate3']))}else pl.titre(pts?(r.parfait&&r.reste>.7?'Éclair ! +':'+')+fmt(gain):r.parfait?un(['Bravo !','Super !','Parfait !']):'Réussi !');if(pts)pl.score(mul);
-    await pl.att(v>=2?650:950);if(!vivant(t))return;
+    await pl.att((v>=2?650:950)*(r.ok&&!boss?souffle():1));if(!vivant(t))return;
     if(fin)break;
     if(boss&&mode==='partie')break;
     if(boss&&av){if(r.ok){battu=true;break}pl.titre('Le boss revient !','#fff');await pl.att(1300);if(!vivant(t))return}

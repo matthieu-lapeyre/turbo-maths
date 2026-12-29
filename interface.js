@@ -100,7 +100,7 @@ function pageAventure(de){
   const p=prochain(),tot=CHAPITRES.reduce((a,c,i)=>a+etAv(i),0);avSel=de!=null?de:p<0?CHAPITRES.length-1:p;if(!ouvert(avSel))avSel=p;
   montre(fond('#2fa38f','#3bb09c')+`<div class="page av"><div class="tete"><button class="moyen" data-a="aventure">Retour</button><h1>${esc(nomS(P.slot))}</h1><p class="cpt">${etoile(true)}${tot} sur ${CHAPITRES.length*3}</p></div><p class="note"><b>${AVD[x.d].n}.</b> ${AVD[x.d].e} Bats le boss d’un chapitre pour ouvrir le suivant.</p>${carte()}<div class="depart" id="depart">${depart()}</div></div>`);page='aventure';$id('heros').scrollIntoView?.({block:'center'});
   // Au retour d'un chapitre gagné, le robot marche jusqu'au suivant.
-  if(de!=null&&de<CHAPITRES.length-1&&ouvert(de+1))setTimeout(()=>{if(page==='aventure')choisis(de+1)},700);
+  if(de!=null&&de<CHAPITRES.length-1&&battu(de)){const s=ouvert(de+1)?de+1:prochain();setTimeout(()=>{if(page==='aventure')choisis(s)},700)}
 }
 function choisis(i){
   if(!ouvert(i)){FX.retire?.();return}avSel=i;const h=$id('heros'),pts=JSON.parse(h.dataset.p);h.style.transform=`translate(${pts[i][0]}px,${pts[i][1]-58}px)`;

@@ -7,7 +7,7 @@ function reveille(){
     if(malade){try{ac.close().catch(()=>{})}catch{}ac=null;malade=false;figes=essais=0}
     if(!ac){
       ac=new(window.AudioContext||window.webkitAudioContext)();
-      const c=ac.createDynamicsCompressor();c.threshold.value=-12;c.connect(ac.destination);
+      ac.addEventListener('statechange',interruption);const c=ac.createDynamicsCompressor();c.threshold.value=-12;c.connect(ac.destination);
       for(const [k,v] of [['bruits',2.4],['musique',.62],['voix',1.25]]){const g=ac.createGain();g.gain.value=v;g.connect(c);bus_[k]=g}
     }
     if(ac.state!=='running')ac.resume();
@@ -27,6 +27,10 @@ setInterval(()=>{
   const t=ac.currentTime;if(horloge<0){horloge=t;return}const arrete=ac.state!=='running'||t===horloge||navigator.audioSession?.state==='interrupted';horloge=t;
   if(!arrete){figes=0;essais=0;malade=false}else if(++figes>=2&&!malade)soigne();
 },400);
+// Notification ou appel : à la fin de l'interruption, on relance toujours, même si le contexte se croit en marche.
+let coupe=false;
+const interruption=()=>{const i=ac?.state==='interrupted'||navigator.audioSession?.state==='interrupted';if(coupe&&!i&&!pause&&!document.hidden){essais=0;setTimeout(soigne,150)}coupe=i};
+try{navigator.audioSession?.addEventListener?.('statechange',interruption)}catch{}
 addEventListener('pointerdown',reveille,true);addEventListener('pointerup',reveille,true);addEventListener('touchend',reveille,true);
 const actif=k=>ac&&ac.state==='running'&&!Son.muet&&Son[k];
 

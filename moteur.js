@@ -382,7 +382,7 @@ class Plateau extends Scene{
 
 // Nombre moyen de gestes par jeu, mesuré avec le robot de test (un glisser compte 1,6).
 // Plancher mesuré (ms), pour les jeux où l'animation impose son rythme : [vitesses calmes, vitesses rapides].
-const NT={pluie:[11000,6500],ascenseur:[6000,5000],ninja:[5000,6500],billes:[8500,4500],meteores:[10000,10000],geant:[8000,8000],a_boss:[8000,8000],a_ninja:[6000,6500],a_volcan:[7500,7500],a_meteores:[12000,12000],a_aire:[3000,3000]};
+const NT={pluie:[11000,6500],ascenseur:[6000,5000],ninja:[5000,6500],billes:[8500,4500],meteores:[10000,10000],geant:[8000,8000],a_boss:[8000,8000],a_ninja:[6000,6500],a_volcan:[7500,7500],a_meteores:[12000,12000],a_aire:[3000,3000],a_droite:[4500,4000]};
 const NG={ballons:2,fusee:11,croco:4,train:3,grenouille:3,pluie:7.5,puzzle:1.6,flechettes:3,coffre:6.8,cartes:3.2,vrai:3,ascenseur:2,monnaie:12.5,emballe:5.8,ninja:2,relie:10.6,frotte:4.2,oeufs:5.5,bulles:4,taupes:2,coccinelle:1.6,dixplus:3.7,cachette:7,bus:4,voiture:2,course:3,serpents:3,formes:2.7,copie:4,quadrillage:3.5,chocolat:3,horloge:3,objets:3,faces:7,sommets:3.5,aligne:5,encastre:6.4,motif:2,trait:3.2,rendu:4,tableau:2,moins:2,colonnes:2,partage:7.5,frise:3.2,machine:5,signe:2,entre:2.3,trou:2,crayons:3,appoint:4.3,regle:3.2,geoplan:2,code:7.5,plan:2,briques:10.8,sondage:3,volcan:8,geant:5,a_fois:2,a_moins:2,a_gros:2,a_signe:3,a_compte:3,a_vrai:3,a_multi:3.5,a_range:5,a_boss:6,a_ninja:3,a_code:2.5,a_cubes:2.5,a_tourne:2.5,a_aire:2.5,a_prix:2.5,a_rendu:2,a_jour:2.5,a_des:2.5,a_route:2,a_droite:2,a_rafale:8};
 // ---------- jouer un mini-jeu, avec démonstration la première fois ----------
 let tour=0;

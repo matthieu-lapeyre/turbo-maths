@@ -252,14 +252,17 @@ L.push(
   const c=G.choix(its,r,{r:120,gagne:async it=>{parti=true;FX.moteur();await V.va({x:it.sp.x,r:it.sp.x<500?-10:it.sp.x>500?10:0},180);await V.va({y:-160,r:0},320,'in')}});
   return{...c,t:au(G,6,9,12),dire:[],tick(dt){tr.y=(tr.y+dt*[260,320,420,560][G.v])%150;tr.maj();if(!parti)for(const o of its){o.sp.y=300+150*Math.min(1,(G.tc||0)/G.tmax);o.sp.maj()}}};
 }},
-{id:'a_droite',n:'L’atterrissage',v:'Vise juste !',fam:'nombres',but:'Placer un nombre sur une ligne sans graduations',geste:true,c:'#7fc7ff',t:7,f(G){
+{id:'a_droite',n:'L’atterrissage',v:'Vise juste !',fam:'nombres',but:'Placer un nombre sur une ligne presque sans repères',geste:true,c:'#7fc7ff',t:7,f(G){
   G.bg(FOND.ciel()+FOND.sol(455,'#4fc64f','#7ee07a'));const X=80,W=840,K=au(G,[[0,100],[0,200],[0,50]],[[0,1000],[-50,50],[100,300],[0,1]],[[0,2500],[-200,600],[0,1],[1,2]]),[a,b]=un(K);let v,x,t,g=0;
-  do{const f=.08+Math.random()*.84;if(b-a===1&&Math.random()<.6){const q=entre(3,9),p=entre(1,q-1);if(pgcd(p,q)>1){v=null;continue}v=a+p/q;t=a?(a*q+p)+'/'+q:p+'/'+q}else{v=b-a===1?Math.round((a+f)*100)/100:Math.round(a+f*(b-a));t=nf(v)}x=(v-a)/(b-a)}while((v==null||x<.08||x>.92||Math.abs(x-.5)<.03)&&g++<500);
-  const cx=X+x*W,tol=46;G.sp(`<path d="M${X} 470H${X+W}" stroke="${INK}" stroke-width="14" stroke-linecap="round"/><path d="M${X} 430V510M${X+W} 430V510" stroke="${INK}" stroke-width="12" stroke-linecap="round"/>`+T(nf(a),X,555,60)+T(nf(b),X+W,555,60),0,0);
+  do{const f=.08+Math.random()*.84;if(b-a===1&&Math.random()<.6){const q=entre(3,au(G,5,5,8)),p=entre(1,q-1);if(pgcd(p,q)>1){v=null;continue}v=a+p/q;t=a?(a*q+p)+'/'+q:p+'/'+q}else{v=b-a===1?Math.round((a+f)*100)/100:Math.round(a+f*(b-a));t=nf(v)}x=(v-a)/(b-a)}while((v==null||x<.08||x>.92||Math.abs(x-.5)<.03)&&g++<500);
+  const cx=X+x*W,tol=au(G,78,68,60);
+  // Repères : le milieu toujours, les quarts en Facile ou après une erreur.
+  const quarts=()=>G.sp(`<path d="M${X+W/4} 448V492M${X+W*.75} 448V492" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>`,0,0);if(nv(G)===0)quarts();
+  G.sp(`<path d="M${X+W/2} 440V500" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>`,0,0);G.sp(`<path d="M${X} 470H${X+W}" stroke="${INK}" stroke-width="14" stroke-linecap="round"/><path d="M${X} 430V510M${X+W} 430V510" stroke="${INK}" stroke-width="12" stroke-linecap="round"/>`+T(nf(a),X,555,60)+T(nf(b),X+W,555,60),0,0);
   const av=G.sp(`<path d="M-90 -40Q0 -150 90 -40Z" fill="#a06bff" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M-86 -40L-40 26M86 -40L40 26M0 -40V26" stroke="${INK}" stroke-width="4"/>`+R(-78,20,156,88,20,'#fff')+T(t,0,66,t.length>4?50:62),500,230);let u=0,fini=false;
   const cible=(co='#2bb84f')=>G.sp(`<path d="M0 -34V34" stroke="${co}" stroke-width="16" stroke-linecap="round"/>`,cx,470),pose=async xx=>{fini=true;await av.va({x:xx,y:352},240,'in');FX.pose(4)};
-  return{verbe:'Où est '+t+' ?',t:au(G,5,6,7),dire:[],tick(dt){u+=dt;if(!fini)av.set({x:500+Math.sin(u*1.1)*60,y:230+Math.sin(u*2.3)*10})},
-    bas(px,y){if(fini||y<300)return;if(Math.abs(px-cx)<=tol){G.vif=false;pose(px).then(()=>{cible();return G.att(250)}).then(()=>G.juste(av))}else{const z=G.sp(`<path d="M-20 -20L20 20M20 -20L-20 20" stroke="#e8385a" stroke-width="14" stroke-linecap="round"/>`,px,470);G.att(1200).then(()=>z.oter());G.faux('erreur')}},
+  return{verbe:'Où est '+t+' ?',t:au(G,7,8.5,9.5),dire:[],tick(dt){u+=dt;if(!fini)av.set({x:500+Math.sin(u*1.1)*60,y:230+Math.sin(u*2.3)*10})},
+    bas(px,y){if(fini||y<300)return;if(Math.abs(px-cx)<=tol){G.vif=false;pose(px).then(()=>{cible();return G.att(250)}).then(()=>G.juste(av))}else{const z=G.sp(`<path d="M-20 -20L20 20M20 -20L-20 20" stroke="#e8385a" stroke-width="14" stroke-linecap="round"/>`,px,470);G.att(1200).then(()=>z.oter());if(nv(G)>0)quarts();G.faux('erreur')}},
     next:()=>fini?null:{x:cx,y:480},montre:async()=>{cible();await pose(cx);await G.att(700)}};
 }},
 {id:'a_code',n:'Le robot perdu',v:'Où arrive-t-il ?',fam:'espace',but:'Suivre un chemin de tête, vu du robot',c:'#ffb01f',t:12,f(G){

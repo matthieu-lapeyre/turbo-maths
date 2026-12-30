@@ -1,7 +1,7 @@
 // Moteur : horloge, sprites, toucher, mini-jeu en cours, enchaînement façon « micro-jeux ».
 const NS='http://www.w3.org/2000/svg',$id=i=>document.getElementById(i),zone=$id('jeu'),svg=$id('repere');
 // Numéro affiché en bas de l'accueil : l'augmenter à chaque publication, ici et dans les « ?v= » d'index.html (site).
-const VERSION=8;
+const VERSION=9;
 const TM={rate:1};window.TM=TM; // rate : accélère l'horloge pour les tests
 const al=n=>Math.floor(Math.random()*n),entre=(a,b)=>a+al(b-a+1),mele=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=al(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},un=a=>a[al(a.length)];
 // Hors iPad et iPhone, les calques séparés font clignoter les transitions (Chrome) : tout est dessiné dans un seul calque, et le robot et les rayons sont animés ici, pas en CSS.
@@ -28,6 +28,8 @@ const MONDES=[
   {n:'Expert',ex:'17×6',max:99,c:'#ff5f8f'},
   {n:'Génie',ex:'24×15',max:99,c:'#2fb5e8'},
 ];
+// Certains chapitres s'arrêtent à un nombre qui n'est pas dans cette liste (59, 79) : PLAF, posé par le mini-jeu en cours, passe alors devant.
+let PLAF=0;const maxi=m=>PLAF||MONDES[m].max;
 // Deux choses distinctes. Le droit à l'erreur vaut DANS un mini-jeu : t essais avant qu'il soit perdu, x ce que les points valent en échange.
 // Les cœurs comptent les mini-jeux perdus : un cœur permet d'en perdre un. Partie : 3 cœurs. Sans fin : aucun au départ, un par boss battu.
 // Niveaux de chaque joueur. m : taille des nombres (un tirage par mini-jeu), v : vitesse, t : essais par mini-jeu (erreurs permises + 1).
@@ -38,41 +40,53 @@ const NIVEAUX={
   adulte:[{m:[4],v:1,t:3,n:'Facile'},{m:[5],v:2,t:2,n:'Moyen'},{m:[6],v:2,t:2,n:'Difficile'},{m:[6],v:3,t:1,n:'Hardcore'}].map(L=>({...L,a:2})),
 };
 const niveau=(lv=P.lv)=>NIVEAUX[JO][lv]||NIVEAUX[JO][0],mRef=L=>L.m[L.m.length-1];
-// L'aventure : douze chapitres dans l'ordre du programme. Les signes < > = viennent avant les centimètres.
-// k : numéro sous lequel les étoiles sont gardées. Il suit le chapitre quand l'ordre change, donc ne jamais le modifier (sans k : la place dans la liste). j : jeux du chapitre avec leur taille de nombres, boss : [jeu, taille, réglages].
+// L'aventure : quinze chapitres, trois pour chacune des cinq périodes de l'année. Un jeu arrive quand sa notion a pu être vue en classe, jamais avant.
+// k : numéro sous lequel les étoiles sont gardées. Il suit le chapitre quand l'ordre change, donc ne jamais le modifier ni réutiliser celui d'un autre (prochain libre : 15).
+// j : jeux du chapitre avec leur taille de nombres, puis un réglage après « : », un plafond (59) ou une sorte de calcul (dix). boss : [jeu, taille, réglages].
 const CHAPITRES=[
-  {n:'Compter jusqu’à 10',c:'#ff5f8f',j:'ballons0 frotte0 pluie0 croco0 ninja0 train0 grenouille0 frise0 mots0 course0',bn:'Le volcan',boss:['volcan',0,{}]},
-  {n:'Ajouter et enlever',c:'#4fc64f',j:'taupes0 biscuits0 moins0 eclair0 eclairmoins0 bus0 cachette0 machine0 vrai0 trou0 papillon0',bn:'Le glouton',boss:['geant',0,{types:['tas','plus','moinsp','plus','moinsp'],c:['#4fc64f','#c9f5b0'],f:'#1f5a3a',f2:'#266b45'}]},
-  {n:'Formes et positions',c:'#2fb5e8',j:'formes0 voiture0 position0 encastre0 motif0 aligne0 sommets0 copie0 regle0',bn:'Le monstre des formes',boss:['geant',0,{types:['cotes','sommets'],c:['#2fb5e8','#b5e8ff'],f:'#2b2a6b',f2:'#353480'}]},
-  {n:'Les dizaines',c:'#ff8a1f',j:'billes1 emballe1 ballons1 frotte1 fusee1 flechettes1 coffre2 cartes2 du2 pareil2 monnaie2',bn:'Le géant des dizaines',boss:['geant',2,{types:['barres','dit','sous','barres'],c:['#ff8a1f','#ffd09a'],f:'#6b2a14',f2:'#7d341b'}]},
-  {n:'Calculer jusqu’à 20',c:'#a06bff',j:'oeufs1 bulles1 coccinelle1 papillon1 doubleclair1 cles1 eclair1 eclairmoins1 dixplus1 trou1 trou2 taupes1 moins1',bn:'La pluie de météorites',boss:['meteores',1,{mode:'vingt',c:['#a06bff','#dcc8ff']}]},
-  {k:6,n:'Les nombres jusqu’à 100',c:'#ff5f8f',j:'croco3 signe3 ninja3 train3 entre3 droite3 frise3 grenouille3 puzzle3 mots3 ascenseur3 rang203',bn:'La grande montagne',boss:['volcan',3,{c:['#1f2f7a','#182560','#111a48']}]},
-  {k:5,n:'Longueurs',c:'#8fd44e',j:'serpents1 crayons1 chenille1 chenille3 trait2 metre2 balance1 regle1',bn:'Le géant mesureur',boss:['geant',1,{types:['cm','cm','long'],c:['#7ac23a','#d8f7b8'],f:'#24503a',f2:'#2c6046'}]},
-  {n:'Calculer avec les dizaines',c:'#2fb5e8',j:'machine2 puzzle2 ascenseur2 taupes2 taupes3 moins2 moins3 dixplus3 vrai3 trou3',bn:'La tempête de météorites',boss:['meteores',3,{mode:'diz',c:['#2fb5e8','#b5e8ff'],f:'#3a1456',f2:'#5a2a82'}]},
-  {n:'Solides et quadrillages',c:'#ffc928',j:'solides2 objets2 faces2 devine2 cubes2 briques2 quadrillage2 code2 plan2 geoplan2 copie2',bn:'Le monstre des solides',boss:['geant',2,{types:['solide','solide','cotes'],c:['#f2b619','#fff0b0'],f:'#5c3d0a',f2:'#6e4a10'}]},
-  {n:'Monnaie et heure',c:'#4fc64f',j:'monnaie2 bourse2 portemonnaie2 appoint2 rendu2 horloge3 heure2 moment2',bn:'Le géant pressé',boss:['geant',2,{types:['sous','heure'],c:['#2fa38f','#b0efe2'],f:'#123f4a',f2:'#184c59'}]},
-  {n:'Les problèmes',c:'#ff8a1f',j:'bus2 cachette2 histoires2 histoires3 partage2 sachets2 assiettes2 chocolat2 tableau2 graphique2 sondage2',bn:'Le géant gourmand',boss:['geant',2,{types:['fois','moitie','manque'],c:['#ff5f8f','#ffc2d6'],f:'#6b1f4a',f2:'#7d2858'}]},
-  {n:'Le grand final',c:'#a06bff',j:'colonnes3 taupes3 moins3 trou3 dixplus3 histoires3 eclair3 eclairmoins3 machine3 coffre3 signe3',bn:'Le roi des géants',boss:['geant',3,{types:['deuxr','deuxr','moins2','dit','deux','plusd'],N:7,c:['#5a3fd8','#ffd21f'],f:'#22143a',f2:'#2e1c4e'}]},
-].map((c,i)=>({k:i,...c,j:c.j.split(' ').map(x=>[x.slice(0,-1),+x.slice(-1)]),boss:[c.boss[0],c.boss[1],{...c.boss[2],ch:(i*5+2)%16}]}));
-// Chapitre ouvert : le premier, puis chacun quand le boss d'avant est battu.
+  // Période 1
+  {k:0,n:'Compter jusqu’à 10',c:'#ff5f8f',j:'ballons0:10 frotte0:10 pluie0 croco0 ninja0 train0 grenouille0:10 frise0:10 course0',bn:'Le volcan',boss:['volcan',0,{}]},
+  {k:1,n:'Ajouter, enlever, faire 10',c:'#4fc64f',j:'oeufs0 bulles0 taupes0 biscuits0 moins0:10 eclair0 eclairmoins0 trou0 bus0',bn:'Les petites météorites',boss:['meteores',0,{mode:'petit',c:['#4fc64f','#c9f5b0'],f:'#1f5a3a',f2:'#266b45'}]},
+  {k:12,n:'Premiers doubles et positions',c:'#2fb5e8',j:'coccinelle0 papillon0 cles0 doubleclair0 position1 voiture0 motif0',bn:'Le géant des doubles',boss:['geant',0,{types:['double','miroir'],c:['#2fb5e8','#b5e8ff'],f:'#2b2a6b',f2:'#353480'}]},
+  // Période 2
+  {k:3,n:'Les dizaines et la monnaie',c:'#ff8a1f',j:'billes1 emballe1 ballons2:59 fusee2:59 flechettes2:59 coffre2:59 cartes2:59 du2:59 pareil2:59 monnaie2:59 portemonnaie2:59',bn:'Le géant des dizaines',boss:['geant',2,{max:59,types:['barres','dit','sous','barres'],c:['#ff8a1f','#ffd09a'],f:'#6b2a14',f2:'#7d341b'}]},
+  {k:13,n:'Comparer : plus petit, plus grand',c:'#ffc928',j:'croco2:79 signe2:79 ninja2:79 train2:79 entre2:79 droite2:79 frise2:79 grenouille2:79',bn:'Le volcan d’automne',boss:['volcan',2,{max:79,c:['#6b3a0a','#5a2f08','#452405']}]},
+  {k:4,n:'Les doubles et les tables',c:'#a06bff',j:'coccinelle1 papillon1 cles1 doubleclair1 dixplus1 eclair1 eclairmoins1 trou2 taupes1:20',bn:'La pluie de météorites',boss:['meteores',1,{mode:'vingt',c:['#a06bff','#dcc8ff']}]},
+  // Période 3
+  {k:6,n:'Les nombres jusqu’à 100',c:'#ff5f8f',j:'puzzle3 ascenseur3 droite3 entre3 signe3 fusee3 coffre3 cartes3 machine3:dix',bn:'La grande montagne',boss:['volcan',3,{c:['#1f2f7a','#182560','#111a48']}]},
+  {k:5,n:'Longueurs et centimètres',c:'#8fd44e',j:'serpents1 crayons1 chenille1 chenille3 trait2 droite0',bn:'Le géant mesureur',boss:['geant',1,{types:['cm','cm','long'],c:['#7ac23a','#d8f7b8'],f:'#24503a',f2:'#2c6046'}]},
+  {k:8,n:'Solides et quadrillage',c:'#ffc928',j:'solides2 objets2 faces2 devine2 cubes2 briques2 plan2 copie2',bn:'Le monstre des solides',boss:['geant',2,{types:['solide'],c:['#f2b619','#fff0b0'],f:'#5c3d0a',f2:'#6e4a10'}]},
+  // Période 4
+  {k:7,n:'Calculer jusqu’à 100',c:'#2fb5e8',j:'colonnes3 machine3 taupes3 moins3 dixplus3 trou3 vrai3',bn:'La tempête de météorites',boss:['meteores',3,{mode:'diz',c:['#2fb5e8','#b5e8ff'],f:'#3a1456',f2:'#5a2a82'}]},
+  {k:2,n:'Formes, règle et mètre',c:'#ff8a1f',j:'formes2 encastre2 sommets2 aligne2 regle2 geoplan2 metre2',bn:'Le géant des formes',boss:['geant',2,{types:['cotes','sommets'],c:['#ff8a1f','#ffd09a'],f:'#2b2a6b',f2:'#353480'}]},
+  {k:14,n:'Partages, rangs et nombres en lettres',c:'#4fc64f',j:'assiettes2 sachets2 partage2 chocolat2 papillon2:moitie mots2:59 rang203',bn:'Le géant gourmand',boss:['geant',2,{types:['fois','moitie','manque'],c:['#ff5f8f','#ffc2d6'],f:'#6b1f4a',f2:'#7d2858'}]},
+  // Période 5
+  {k:9,n:'Heure, balance et monnaie',c:'#a06bff',j:'horloge3 heure3 moment2 balance2 bourse3 appoint3 rendu3',bn:'Le géant pressé',boss:['geant',2,{types:['sous','heure'],c:['#2fa38f','#b0efe2'],f:'#123f4a',f2:'#184c59'}]},
+  {k:10,n:'Problèmes, tableaux et robots',c:'#ff8a1f',j:'histoires2 histoires3 bus3:grand cachette3:grand tableau2 graphique2 sondage2 quadrillage2 code2',bn:'Le géant des problèmes',boss:['geant',3,{types:['tout','partie','partie','fois','manque'],c:['#8a4be0','#dcc8ff'],f:'#12405c',f2:'#184e6f'}]},
+  {k:11,n:'Le grand final',c:'#ff5f8f',j:'colonnes3 taupes3 moins3 trou3 dixplus3 histoires3 eclair3 eclairmoins3 doubleclair3 machine3 coffre3 signe3 heure3 trait2 code2',bn:'Le roi des géants',boss:['geant',3,{types:['deuxr','deuxr','moins2','dit','deux','plusd'],N:7,c:['#5a3fd8','#ffd21f'],f:'#22143a',f2:'#2e1c4e'}]},
+].map((c,i)=>({...c,j:c.j.split(' ').map(x=>{const[,id,m,rg]=x.match(/^(\w+)(\d)(?::(\w+))?$/);return[id,+m,rg]}),boss:[c.boss[0],c.boss[1],{...c.boss[2],ch:(i*5+2)%16}]}));
+// Les cinq périodes, pour l'Entraînement enfant : les jeux de leurs trois chapitres.
+const PERIODES=[0,1,2,3,4].map(p=>CHAPITRES.slice(p*3,p*3+3)),jeuxPeriode=p=>PERIODES[p].flatMap(c=>c.j);
 // Trois difficultés pour l'aventure : elles règlent la vitesse et le nombre d'essais par mini-jeu. Chacune a sa propre progression : ses chapitres ouverts et ses étoiles (clé « difficulté-chapitre »).
 const AVD=[{n:'Tranquille',v:0,t:3,e:'Tout le temps qu’il faut, 2 erreurs permises par mini-jeu.'},{n:'Normal',v:1,t:2,e:'Un peu moins de temps, 1 erreur permise par mini-jeu.'},{n:'Expert',v:2,t:1,e:'Il faut répondre vite, aucune erreur permise.'}];
 // Aventure : des sauvegardes (P.slots), une par enfant, chacune avec son nom, sa difficulté et ses étoiles par chapitre.
 const SLOTS=3,sauv=(k=P.slot)=>P.slots[k]||null,etAv=(i,k=P.slot)=>sauv(k)?.av[CHAPITRES[i].k]||0,battu=(i,k=P.slot)=>etAv(i,k)>0,
-  // Les chapitres 6 et 7 ont échangé leur place : ils s'ouvrent ensemble après le 5, et le 8 demande les deux. Ainsi, une ancienne sauvegarde ne perd aucun chapitre ouvert.
-  ouvert=(i,k=P.slot)=>i===0||(i===6?battu(4,k):i===7?battu(5,k)&&battu(6,k):battu(i-1,k));
+  // Ouvert : le premier, celui qui suit un boss battu, un chapitre déjà réussi, et ceux qu'une ancienne sauvegarde avait ouverts (o).
+  ouvert=(i,k=P.slot)=>i===0||battu(i,k)||battu(i-1,k)||!!sauv(k)?.o?.includes(CHAPITRES[i].k);
+// Sauvegarde d'avant les 15 chapitres : la liste des chapitres qu'elle avait ouverts, avec l'ancienne règle (6 et 7 ensemble après le 5, 8 après les deux).
+const anciensOuverts=av=>{const b=k=>av[k]>0,o=[0];for(let k=1;k<12;k++)if(k===5||k===6?b(4):k===7?b(5)&&b(6):b(k-1))o.push(k);return o};
 // Avant les difficultés, une étoile de chapitre valait pour « Tranquille ».
 // Ancienne progression (étoiles par « difficulté-chapitre ») : chaque difficulté commencée devient une sauvegarde.
 const rangeAv=()=>{if(!Array.isArray(P.slots))P.slots=[];for(const k in P.av)if(!k.includes('-')){P.av['0-'+k]=Math.max(P.av['0-'+k]||0,P.av[k]);delete P.av[k]}
   const ordre=[P.ad||0,0,1,2].filter((d,i,a)=>a.indexOf(d)===i);for(const d of ordre){const av={};for(const k in P.av){const[dd,ch]=k.split('-');if(+dd===d&&P.av[k]>0)av[ch]=P.av[k]}if(Object.keys(av).length){const j=P.slots.findIndex(x=>!x);const o={nom:'',d,av};if(j>=0)P.slots[j]=o;else if(P.slots.length<SLOTS)P.slots.push(o)}}
-  if(Object.keys(P.av).length){P.av={};P.avm=1}P.slots=P.slots.slice(0,SLOTS).map(x=>x&&AVD[x.d]?{nom:String(x.nom||'').slice(0,12),d:x.d,av:x.av||{}}:null);if(!(P.slot>=0&&P.slot<SLOTS))P.slot=0};
+  if(Object.keys(P.av).length){P.av={};P.avm=1}P.slots=P.slots.slice(0,SLOTS).map(x=>x&&AVD[x.d]?{nom:String(x.nom||'').slice(0,12),d:x.d,av:x.av||{},o:x.o||anciensOuverts(x.av||{})}:null);if(!(P.slot>=0&&P.slot<SLOTS))P.slot=0};
 const COEURS=3,COEURS_MAX=5;
 
 // ---------- mémoire ----------
 // Deux joueurs, deux mémoires séparées : les parties de l'adulte ne changent ni le suivi ni le tirage des jeux de l'enfant.
 const CLES={enfant:'turbomaths',adulte:'turbomaths-adulte'},DOCS={enfant:'etat/progression',adulte:'etat/adulte'};
 const lis=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
-const NEUF=()=>({pts:0,et:{},vu:{},sk:{},log:[],chap:-1,rec:{},sc:{},der:[],av:{},slots:[],slot:0,maj:0,opt:{bruits:true,musique:true,voix:true,v:'b',demo:true,chrono:true,non:{}}});
+const NEUF=()=>({pts:0,et:{},vu:{},sk:{},log:[],chap:-1,rec:{},sc:{},der:[],av:{},slots:[],slot:0,pe:0,pd:0,maj:0,opt:{bruits:true,musique:true,voix:true,v:'b',demo:true,chrono:true,non:{}}});
 let JO=lis('turbomaths-joueur')==='adulte'?'adulte':'enfant',P,base=null,doc=null;
 function charge(){
   const n=NEUF(),o=lis(CLES[JO]);if(JO==='adulte'){Object.assign(n.opt,lis(CLES.enfant)?.opt,{demo:false,non:{}})}
@@ -127,7 +141,7 @@ function fusion(o){
   if(P.gommeA&&P.gommeA>(o.maj||0))return; // effacé ici après la dernière sauvegarde
   P.pts=Math.max(P.pts,o.pts||0);P.nch=Math.max(P.nch||0,o.nch||0);if(!P.pseudo&&o.pseudo)P.pseudo=o.pseudo;
   for(const k in o.et||{})P.et[k]=Math.max(P.et[k]||0,o.et[k]);if(!P.avm)for(const k in o.av||{})P.av[k]=Math.max(P.av[k]||0,o.av[k]);
-  (o.slots||[]).forEach((x,k)=>{if(!x||k>=SLOTS)return;const y=P.slots[k];if(!y){if(!P.gommeS)P.slots[k]=x}else if(y.d===x.d&&y.nom===x.nom)for(const c in x.av||{})y.av[c]=Math.max(y.av[c]||0,x.av[c])});rangeAv();
+  (o.slots||[]).forEach((x,k)=>{if(!x||k>=SLOTS)return;const y=P.slots[k];if(!y){if(!P.gommeS)P.slots[k]=x}else if(y.d===x.d&&y.nom===x.nom){for(const c in x.av||{})y.av[c]=Math.max(y.av[c]||0,x.av[c]);y.o=[...new Set([...y.o||[],...x.o||anciensOuverts(x.av||{})])]}});rangeAv();
   const vd=new Set(P.der.map(x=>x.t));P.der=[...P.der,...(o.der||[]).filter(x=>!vd.has(x.t))].sort((a,b)=>b.t-a.t).slice(0,20);
   for(const k in o.sc||{})P.sc[k]=Math.max(P.sc[k]||0,o.sc[k]);
   for(const k in o.rec||{})P.rec[k]=Math.max(P.rec[k]||0,o.rec[k]);
@@ -198,7 +212,7 @@ zone.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});zone.a
 // ---------- un mini-jeu ----------
 class Partie extends Scene{
   constructor(j,o){
-    super();Object.assign(this,o);this.j=j;const ry=RYTHMES[this.v];this.v=ry.v??this.v;this.facile=this.v<=1;this.tent=this.demo?99:(o.tent||99);this.tentMax=this.tent;
+    super();Object.assign(this,o);this.j=j;const rg=this.rg??this.bs?.max;PLAF=+rg||0;this.op=PLAF?'':rg||'';const ry=RYTHMES[this.v];this.v=ry.v??this.v;this.facile=this.v<=1;this.tent=this.demo?99:(o.tent||99);this.tentMax=this.tent;
     this.vif=false;this.fini=null;this.gel=0;this.tag='';this.cibles=[];this.t=0;
     this.fond=this.sf;const g=this.racine=this.g;this.g=this.couche();
     this.d=j.f(this)||{};const d=this.d;
@@ -410,7 +424,7 @@ const NT={pluie:[11000,6500],ascenseur:[12500,7500],ninja:[5000,6500],billes:[85
 let tour=0;
 const vivant=t=>t===tour;
 async function micro(j,o,t,pl){
-  const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,e:o.e,seul:o.seul,classe:o.classe,dur:o.dur||0,chrono:o.classe||P.opt.chrono||j.chronoForce};
+  const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,e:o.e,seul:o.seul,rg:o.rg,classe:o.classe,dur:o.dur||0,chrono:o.classe||P.opt.chrono||j.chronoForce};
   const demo=o.demo;
   if(demo){
     const D=new Partie(j,{...opt,v:0,demo:true,chrono:false});jeuCourant=D;pl.boite.style.display='';await pl.entre(j.c);if(!vivant(t))return;
@@ -442,8 +456,9 @@ const dispo=(m,tous)=>JEUX.filter(j=>!j.boss&&j.m.includes(m)&&(tous||!P.opt.non
 // Tirage : jamais deux fois de suite, et ce qui est raté revient plus souvent.
 // La valeur des dizaines est la priorité ; six jeux nouveaux au plus par partie.
 const PRIORITE=['eclair','eclairmoins','ballons','emballe','frotte','du','pareil','frise','fusee','coffre','cartes','vrai','flechettes','monnaie'];
-function tire(m,recents,neufs=0,tous=false){
-  let l=dispo(m,tous);if(P.opt.demo&&neufs>=6){const c=l.filter(j=>P.vu[j.id]);if(c.length>3)l=c}const f=l.filter(j=>!recents.slice(-Math.min(7,l.length-1)).includes(j.id));if(f.length)l=f;
+// pool : à l'Entraînement enfant, les jeux de la période, [jeu, taille, réglage].
+function tire(m,recents,neufs=0,tous=false,pool=null){
+  let l=pool?JEUX.filter(j=>pool.some(x=>x[0]===j.id)):dispo(m,tous);if(pool){const c=l.filter(j=>!P.opt.non[j.fam]&&!(j.plus&&P.opt.non.plus));if(c.length)l=c}if(P.opt.demo&&neufs>=6){const c=l.filter(j=>P.vu[j.id]);if(c.length>3)l=c}const f=l.filter(j=>!recents.slice(-Math.min(7,l.length-1)).includes(j.id));if(f.length)l=f;
   // Le geste change le plus souvent possible : pas deux « touche la bonne réponse » de suite.
   const fder=JEUX.find(j=>j.id===recents[recents.length-1])?.fam;
   const der=recents.length&&!GESTES[recents[recents.length-1]];
@@ -456,9 +471,9 @@ let modeEnCours='',enCours=null;
 // Quatre sortes de partie. « partie » : l'entraînement, des jeux du niveau puis un boss, des étoiles et pas de points.
 // « aventure » : les jeux d'un chapitre puis son boss, à battre pour ouvrir le suivant. « infini » : la Survie, seule à compter des points.
 // « solo » : un seul jeu, cinq fois. Partout, un mini-jeu perdu coûte un cœur ; les essais valent dans un mini-jeu.
-async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf}){
+async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf,rg:rf,pe=P.pe||0,pd=P.pd||0,vd=null}){
   const t=++tour;modeEnCours=mode;enCours=null;[...scenes].forEach(s=>s.tue());document.body.dataset.ecran='jeu';reveille();
-  const av=mode==='aventure',inf=mode==='infini',pts=inf,L=niveau(lv),C=CHAPITRES[ch],v=av?AVD[dif].v:L.a??L.v,tent=av?AVD[dif].t:L.t,mr=av?C.boss[1]:mRef(L);
+  const av=mode==='aventure',inf=mode==='infini',pts=inf,L=niveau(lv),C=CHAPITRES[ch],tr=mode==='partie'&&JO==='enfant',AD=av?AVD[dif]:tr?AVD[pd]:mode==='solo'&&vd!=null?AVD[vd]:null,pool=tr?jeuxPeriode(pe):null,v=AD?AD.v:L.a??L.v,tent=AD?AD.t:L.t,mr=av?C.boss[1]:mRef(L);
   const pl=new Plateau(),rec=[],revs=[],revoir=[];let nrev=0;const E=inf?0:mode==='solo'?Infinity:COEURS,compte=isFinite(E);let vies=E,fin=false,score=0,rates=0,n=0,k=1,neufs=0,battu=false;
   // Aventure : six jeux du chapitre, dans l'ordre de la liste.
   const liste=av?mele(C.j.map((x,i)=>i)).slice(0,6).sort((a,b)=>a-b).map(i=>C.j[i]):null,total=mode==='solo'?5:av?liste.length:v===0?8:10;let pointsJeu=0,serie=0,niv=1;
@@ -471,16 +486,17 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf}){
   for(;;){
     const boss=mode==='partie'?n===total:av?n>=total:inf&&n%7===6;
     if(mode==='solo'&&n===total)break;
-    const m=mode==='solo'?(mf??mr):boss?mr:av?liste[n][1]:un(L.m);
+    let m=mode==='solo'?(mf??mr):boss?mr:av?liste[n][1]:un(L.m),rg=mode==='solo'?rf:av&&!boss?liste[n][2]:undefined,Bo=av?C.boss:null;
+    if(tr&&boss){const l=PERIODES[pe].map(c=>c.boss);Bo=l[(P.sk.nb=((P.sk.nb|0)+1))%l.length];m=Bo[1]}
     if(boss){pl.vis('vite');pl.titre(av?C.bn+' !':'Attention, boss !','#fff');FX.boss();dire('boss');await pl.att(1900);if(!vivant(t))return}
     // La revanche : un jeu raté revient deux jeux plus tard, avec une autre question.
-    const rv=!boss&&!av&&mode!=='solo'&&revs.length&&revs[0].a<=n?revs.shift():null,bosses=boss&&!av?JEUX.filter(j=>j.boss&&j.m.includes(m)):[];
-    const j=rv?rv.j:mode==='solo'?jeu:boss?(av?JEUX.find(x=>x.id===C.boss[0]):bosses[(P.sk.nb=((P.sk.nb|0)+1))%bosses.length]):av?JEUX.find(x=>x.id===liste[n][0]):tire(m,rec,neufs,inf);rec.push(j.id);if(!boss&&!P.vu[j.id])neufs++;
+    const rv=!boss&&!av&&mode!=='solo'&&revs.length&&revs[0].a<=n?revs.shift():null,bosses=boss&&!Bo?JEUX.filter(j=>j.boss&&j.m.includes(m)):[];
+    const j=rv?rv.j:mode==='solo'?jeu:boss?(Bo?JEUX.find(x=>x.id===Bo[0]):bosses[(P.sk.nb=((P.sk.nb|0)+1))%bosses.length]):av?JEUX.find(x=>x.id===liste[n][0]):tire(m,rec,neufs,inf,pool);if(pool&&!boss&&!rv)[,m,rg]=un(pool.filter(x=>x[0]===j.id));rec.push(j.id);if(!boss&&!P.vu[j.id])neufs++;
     if(rv){pl.vis('vite');pl.titre('La revanche !');FX.vite();dire('revanche');await pl.att(1500);if(!vivant(t))return}
     pl.vis('',av&&boss?'!':n+1);pl.sansTitre();await pl.att(v>=2?Math.max(140,450*souffle()):650*souffle());if(!vivant(t))return;
-    const q=await micro(j,{m:rv?rv.m:m,v,k,e:souffle(),tent:inf&&JO==='adulte'?essaisLoin(tent,niv-1):tent,seul:av||inf,classe:inf,dur:inf?niv-1:0,bs:av&&boss?C.boss[2]:null,demo:P.opt.demo&&!P.vu[j.id]},t,pl);if(!q||!vivant(t))return;
+    const q=await micro(j,{m:rv?rv.m:m,rg:rv?rv.rg:rg,v,k,e:souffle(),tent:inf&&JO==='adulte'?essaisLoin(tent,niv-1):tent,seul:av||inf,classe:inf,dur:inf?niv-1:0,bs:boss&&Bo?Bo[2]:null,demo:P.opt.demo&&!P.vu[j.id]},t,pl);if(!q||!vivant(t))return;
     n++;const{r,G}=q;
-    const pt=r.parfait?(rv?3:2):1;if(!r.parfait&&!boss&&!rv&&!av&&mode!=='solo'&&nrev<(inf?99:2)){revs.push({j,m,a:n+2});nrev++}
+    const pt=r.parfait?(rv?3:2):1;if(!r.parfait&&!boss&&!rv&&!av&&mode!=='solo'&&nrev<(inf?99:2)){revs.push({j,m,rg,a:n+2});nrev++}
     // Les points ne comptent qu'en Survie : 100 du premier coup, 50 sinon, jusqu'à 300 de plus selon le temps restant.
     // Le tout est multiplié par l'accélération réelle du jeu (G.acc : temps de départ / temps donné), par 3 pour un boss,
     // et par la série : trois jeux parfaits de suite × 2, six × 3, jusqu'à × MUL_MAX.
@@ -505,10 +521,10 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf}){
   Musique.arrete();
   const fini=mode==='solo'?score>=4:av?battu:mode==='partie'&&!fin;let et=0,mieux=false,avant=0,record=false;
   // Trois étoiles : aucun mini-jeu perdu. Deux : un seul. Une : terminé.
-  if(fini&&mode!=='solo'){et=rates===0?3:rates===1?2:1;const T_=av?sauv().av:P.et,c=av?C.k:'n'+lv;if(et>(T_[c]||0)){T_[c]=et;mieux=true}}
+  if(fini&&mode!=='solo'){et=rates===0?3:rates===1?2:1;const T_=av?sauv().av:P.et,c=av?C.k:tr?'p'+pe+'-'+pd:'n'+lv;if(et>(T_[c]||0)){T_[c]=et;mieux=true}}
   enCours=null;if(inf&&score>(P.rec['n'+lv]||0))P.rec['n'+lv]=score;if(pts)({avant,record}=noteScore(SAISON.cle,mr,L.v,pointsJeu));
   garde(true);
-  ecranFin({niv,pts,points:pointsJeu,avant,record,m:mf,lv,ch,dif,mode,jeu,score,total:n,et,fini,mieux,pl,t,revoir});
+  ecranFin({niv,pts,points:pointsJeu,avant,record,m:mf,rg:rf,pe,pd,vd,lv,ch,dif,mode,jeu,score,total:n,et,fini,mieux,pl,t,revoir});
 }
 // Partie arrêtée en route : le score déjà fait compte quand même.
 function quitte(){tour++;if(enCours){noteScore(...enCours);enCours=null}tais();Musique.arrete();pause=false;[...scenes].forEach(s=>s.tue());jeuCourant=null;document.body.dataset.ecran='accueil';$id('saute').hidden=true;$id('pause').hidden=true;garde(true);dessineAccueil();return modeEnCours}

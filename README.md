@@ -2,7 +2,7 @@
 
 ![Turbo Maths](apercu.jpg)
 
-Un jeu de maths pour les enfants de CP, avec un mode pour les adultes. Ce sont des mini-jeux de quelques secondes qui s’enchaînent : compter, comparer, additionner, lire l’heure, rendre la monnaie.
+Un jeu de maths pour les enfants de CP, avec un mode pour les adultes. Ce sont des mini-jeux de quelques secondes qui s’enchaînent : compter, comparer, additionner, lire l’heure, rendre la monnaie. Le côté enfant suit [le programme de maths du CP](#le-programme-de-cp).
 
 **Pour jouer : https://matthieu-lapeyre.github.io/turbo-maths/**
 
@@ -20,6 +20,40 @@ Côté enfant, les consignes sont lues à voix haute : mets le son, et pas besoi
 |:-:|:-:|:-:|
 | ![Un nombre en dizaines et unités, trois ballons à choisir](captures/ballons.jpg) | ![Un monstre qui demande 65 euros](captures/monnaie.jpg) | ![Une horloge à régler sur 12 heures](captures/horloge.jpg) |
 | ![Un robot à guider jusqu’à une étoile](captures/robot.jpg) | ![Une fusée à remplir avec 37](captures/fusee.jpg) | ![Une coccinelle dont il faut compter les points](captures/coccinelle.jpg) |
+
+## Le programme de CP
+
+Les jeux enfant sont construits à partir du [programme officiel de mathématiques du cycle 2](https://www.education.gouv.fr/sites/default/files/ensel135_annexe4.pdf), partie CP, en vigueur depuis la rentrée 2025. Ils couvrent ses grands domaines :
+
+| Domaine | Ce qu’on travaille dans le jeu |
+|---|---|
+| Nombres jusqu’à 100 | compter, grouper par 10, dizaines et unités, comparer, ranger, placer sur une ligne graduée |
+| Calcul | compléments à 10, tables d’addition, doubles et moitiés, additions et soustractions, addition posée |
+| Problèmes | chercher un tout ou une partie, partager, calculer en deux étapes |
+| Mesures | centimètre et mètre, comparer des masses, payer et rendre la monnaie, lire les heures entières |
+| Espace et géométrie | formes, solides, alignements, plan, déplacements sur un quadrillage |
+| Données | lire un tableau, lire et construire un diagramme en barres |
+
+L’Aventure et l’Entraînement avancent au rythme de l’année scolaire, qui compte cinq périodes entre les vacances. Un jeu arrive quand la notion a pu être vue en classe, et la taille des nombres suit :
+
+| Période | Chapitres de l’Aventure |
+|---|---|
+| 1 | Compter jusqu’à 10 · Ajouter, enlever, faire 10 · Premiers doubles et positions |
+| 2 | Les dizaines et la monnaie · Comparer · Les doubles et les tables |
+| 3 | Les nombres jusqu’à 100 · Longueurs et centimètres · Solides et quadrillage |
+| 4 | Calculer jusqu’à 100 · Formes, règle et mètre · Partages, rangs et nombres en lettres |
+| 5 | Heure, balance et monnaie · Problèmes, tableaux et robots · Le grand final |
+
+Le programme fixe surtout ce qu’il faut savoir en fin d’année. L’ordre des chapitres s’inspire d’un manuel de CP : chaque classe avance à sa façon, et la vôtre peut voir une notion plus tôt ou plus tard. La Survie, elle, ne suit pas les périodes.
+
+Le jeu entraîne, mais ne remplace pas la classe. Il ne fait pas travailler :
+
+- l’écriture à la main des chiffres et des nombres ;
+- la manipulation de vrais objets : soupeser, mesurer une table, tracer à la règle sur du papier ;
+- l’explication de sa démarche à l’oral ou à l’écrit ;
+- une vraie enquête menée auprès d’autres personnes.
+
+C’est un projet personnel, sans lien avec le ministère de l’Éducation nationale.
 
 ## Les modes
 

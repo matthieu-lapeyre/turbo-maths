@@ -27,7 +27,7 @@ Côté enfant, les consignes sont lues à voix haute : mets le son, et pas besoi
 
 ![La carte de l’Aventure](captures/aventure.jpg)
 
-Douze chapitres qui suivent le programme de CP, de « compter jusqu’à 10 » à « 23 + 59 ». Chaque chapitre a six mini-jeux et un boss. Il faut battre le boss pour ouvrir le chapitre suivant.
+Quinze chapitres, trois pour chaque période de l’année de CP, de « compter jusqu’à 10 » à « 23 + 59 ». Chaque chapitre a six mini-jeux et un boss. Il faut battre le boss pour ouvrir le chapitre suivant.
 
 On a 3 cœurs par chapitre, et un mini-jeu perdu en coûte un. Il y a trois difficultés :
 
@@ -41,7 +41,7 @@ Trois enfants peuvent jouer sur le même appareil, chacun avec sa sauvegarde.
 
 ### Entraînement
 
-Une partie courte : 8 ou 10 mini-jeux mélangés, puis un boss. On choisit son niveau et on a 3 cœurs. Côté enfant, on y gagne des chapeaux pour le robot.
+Une partie courte : 8 ou 10 mini-jeux mélangés, puis un boss, avec 3 cœurs. Côté enfant, on choisit une période de l’année de CP (1 à 5), puis Facile, Moyen ou Difficile : la période fixe les jeux et les nombres, la difficulté règle le temps et les erreurs permises. On y gagne des chapeaux pour le robot.
 
 Pour travailler un jeu précis, passe par « Tous les jeux » sur l’accueil.
 

@@ -1,7 +1,7 @@
 // Moteur : horloge, sprites, toucher, mini-jeu en cours, enchaînement façon « micro-jeux ».
 const NS='http://www.w3.org/2000/svg',$id=i=>document.getElementById(i),zone=$id('jeu'),svg=$id('repere');
 // Numéro affiché en bas de l'accueil : l'augmenter à chaque publication, ici et dans les « ?v= » d'index.html (site).
-const VERSION=9;
+const VERSION=10;
 const TM={rate:1};window.TM=TM; // rate : accélère l'horloge pour les tests
 const al=n=>Math.floor(Math.random()*n),entre=(a,b)=>a+al(b-a+1),mele=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=al(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},un=a=>a[al(a.length)];
 // Hors iPad et iPhone, les calques séparés font clignoter les transitions (Chrome) : tout est dessiné dans un seul calque, et le robot et les rayons sont animés ici, pas en CSS.
@@ -122,8 +122,8 @@ function noteScore(k,m,v,p){const c=k+'-'+m+'-'+v,avant=P.sc[c]||0;if(p>0)P.der=
 // Un tableau partagé par tous les joueurs, gardé dans un projet Supabase. Sans clé, ou sans réseau, le jeu s'en passe.
 // Seuls partent : le pseudo choisi, le joueur (enfant ou adulte), le mode, la difficulté et le score.
 const CLASSEMENT={url:'https://nqanzdvyvoqteajuvvcz.supabase.co',cle:'sb_publishable_CgItgc6UobMCgnqS2wCRUg_yy-QFBPt'}; // clé publique, faite pour être dans la page
-// Si la formule des points change, les anciens scores ne sont plus comparables : changer cle (records de l'appareil) et vider la table du classement.
-const SAISON={cle:'s',mode:'survie'},MUL_MAX=5,K_MIN=.08;
+// Si la formule des points change, les anciens scores ne sont plus comparables : changer cle (s2, s3… : les records de l'appareil repartent de zéro, le reste ne bouge pas) et vider la table du classement.
+const SAISON={cle:'s2',mode:'survie'},MUL_MAX=5,K_MIN=.08;
 const Monde={
   actif:()=>!!CLASSEMENT.cle,
   propre:t=>String(t||'').replace(/[^\p{L}\p{N} _-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14),

@@ -155,7 +155,7 @@ async function publie(b){
 }
 function pageRecords(){
   if(!NIVEAUX[clJo])clJo=JO;if(clNiv==null||!NIVEAUX[clJo][clNiv])clNiv=clJo===JO?P.lv:0;
-  const moi=clJo===JO?Object.entries(P.sc).filter(([c])=>c[0]===SAISON.cle).sort((a,b)=>b[1]-a[1])[0]?.[1]||0:0,act=Monde.actif();
+  const moi=clJo===JO?Object.entries(P.sc).filter(([c])=>c.startsWith(SAISON.cle+'-')).sort((a,b)=>b[1]-a[1])[0]?.[1]||0:0,act=Monde.actif();
   montre(fond('#ff8a1f','#ff9a3a')+`<div class="page"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>${act?'Classement':'Scores'}</h1></div>
   <section class="pan" id="monde"><h2>Survie${act?' : tous les joueurs':''}</h2>${act?`<div class="joueurs sc" role="group" aria-label="Quel classement ?">${[['enfant','Enfants'],['adulte','Adultes']].map(([k,l])=>`<button data-vn="${k}" aria-pressed="${clJo===k}">${l}</button>`).join('')}</div>
   <div class="opts">${NIVEAUX[clJo].map((L,i)=>`<button data-cn="${i}" aria-pressed="${clNiv===i}">${clJo==='adulte'?L.n:'Niveau '+(i+1)}<small></small></button>`).join('')}</div><div id="liste"><p>Chargement…</p></div>`:''}

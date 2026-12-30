@@ -26,7 +26,7 @@ function cree(){
 }
 // geste : vrai à la fin d'un toucher, seul moment où l'iPhone accepte de démarrer un contexte neuf.
 function reveille(geste){
-  if(pause&&ac)return;
+  if((pause||document.hidden)&&ac)return;
   try{
     // Sur iPhone et iPad, une panne muette ne se voit pas toujours : on renouvelle aussi le contexte de temps en temps, hors d'une phrase.
     const age=performance.now()-ne;if(!ac||geste===true&&(malade&&age>3000||iOS&&!parle&&age>40000))cree();
@@ -52,7 +52,22 @@ let coupe=false;
 const interruption=()=>{const i=ac?.state==='interrupted'||navigator.audioSession?.state==='interrupted';if(coupe&&!i&&!pause&&!document.hidden){essais=0;setTimeout(soigne,150)}if(i!==coupe)noteSon(i?'interrompu':'fin d’interruption');if(i)malade=true;coupe=i};
 try{navigator.audioSession?.addEventListener?.('statechange',interruption)}catch{}
 try{navigator.mediaDevices?.addEventListener?.('devicechange',()=>malade=true)}catch{}
-addEventListener('pageshow',e=>{if(e.persisted)malade=true});document.addEventListener('visibilitychange',()=>{if(ac)malade=true});
+// Page cachée (écran verrouillé, autre application) : on coupe tout et on rend la session audio, sinon iOS croit que la page joue encore
+// et affiche son lecteur sur l'écran verrouillé. Au retour : session reprise, son relancé (sauf en pause), et le prochain toucher recrée tout.
+let cachee=false;
+function pageCachee(){
+  if(cachee||!ac)return;cachee=malade=true;noteSon('page cachée');tais();
+  try{ac.suspend().catch(()=>{})}catch{}
+  try{muet_?.pause()}catch{}
+  try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}
+}
+function pageRevenue(){
+  if(!cachee)return;cachee=false;malade=true;essais=0;noteSon('page revenue');
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  reveille();
+}
+document.addEventListener('visibilitychange',()=>document.hidden?pageCachee():pageRevenue());
+addEventListener('pagehide',pageCachee);addEventListener('pageshow',e=>{if(e.persisted)malade=true;if(!document.hidden)pageRevenue()});
 addEventListener('pointerdown',()=>reveille(),true);addEventListener('pointerup',()=>reveille(true),true);addEventListener('touchend',()=>reveille(true),true);
 const actif=k=>ac&&ac.state==='running'&&!Son.muet&&Son[k];
 

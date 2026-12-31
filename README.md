@@ -87,6 +87,8 @@ Pour travailler un jeu précis, passe par « Tous les jeux » sur l’accueil.
 
 On joue jusqu’à perdre. Il n’y a aucun cœur au départ, donc le premier mini-jeu perdu arrête la partie. Un boss arrive tous les six jeux : le battre donne un cœur, et le jeu accélère.
 
+Côté enfant, quatre difficultés. Tranquille, Normal et Expert ont le temps et les erreurs de l’Aventure ; les nombres vont jusqu’à 20 au départ, 69 après un boss, 100 après deux. Extrême va jusqu’à 100 dès le premier jeu, très vite et sans erreur permise : les calculs restent simples, et les adultes s’y amusent aussi.
+
 C’est le seul mode avec des points. À la fin, on peut publier son score dans le classement en ligne.
 
 ## Le mode adulte

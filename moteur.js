@@ -42,6 +42,14 @@ const NIVEAUX={
     // La frappe est comprise dans le temps de Hardcore, mais une réponse à taper garde toujours au moins 4 s. Les jeux qui se gagnaient trop au hasard ont leur version (G.ultra, adultes.js).
     {m:[6],v:4,t:1,s:true,n:'Ultra hardcore'}].map(L=>({...L,a:2})),
 };
+// Survie enfant : les trois difficultés de l'Aventure, plus « Extrême ». Les nombres grandissent à chaque boss battu (VAGUES : taille des jeux, plafond), le temps baisse de 20 %.
+// d : la vague de départ. Extrême commence aux grands nombres, très vite, avec des calculs qui restent simples : même un adulte s'y amuse.
+// sans : les jeux dont la taille va déjà plus haut attendent la vague suivante.
+const VAGUES=[{m:1,rg:20,n:20,sans:'puzzle ascenseur ouvre emballe relie droite histoires machine'.split(' ')},{m:2,rg:69,n:69,sans:['cles']},{m:3,n:100}];
+const SURVIE=[{n:'Tranquille',v:0,t:3,d:0},{n:'Normal',v:1,t:2,d:0},{n:'Expert',v:2,t:1,d:0},{n:'Extrême',v:3,t:1,d:2}];
+const vague=(L,niv)=>VAGUES[Math.min(VAGUES.length-1,L.d+niv-1)];
+// Les niveaux de la Survie, leur choix et la clé de leur record, pour les deux joueurs.
+const niveauxS=(jo=JO)=>jo==='enfant'?SURVIE:NIVEAUX.adulte,lvS=()=>JO==='enfant'?(SURVIE[P.sv]?P.sv:0):P.lv,cleS=lv=>{const L=niveauxS()[lv];return JO==='enfant'?[SAISON.enfant,3,L.v]:[SAISON.cle,mRef(L),L.v]};
 const niveau=(lv=P.lv)=>NIVEAUX[JO][lv]||NIVEAUX[JO][0],mRef=L=>L.m[L.m.length-1];
 // L'aventure : quinze chapitres, trois pour chacune des cinq périodes de l'année. Un jeu arrive quand sa notion a pu être vue en classe, jamais avant.
 // k : numéro sous lequel les étoiles sont gardées. Il suit le chapitre quand l'ordre change, donc ne jamais le modifier ni réutiliser celui d'un autre (prochain libre : 15).
@@ -128,7 +136,8 @@ function noteScore(k,m,v,p){const c=k+'-'+m+'-'+v,avant=P.sc[c]||0;if(p>0)P.der=
 // Seuls partent : le pseudo choisi, le joueur (enfant ou adulte), le mode, la difficulté et le score.
 const CLASSEMENT={url:'https://nqanzdvyvoqteajuvvcz.supabase.co',cle:'sb_publishable_CgItgc6UobMCgnqS2wCRUg_yy-QFBPt'}; // clé publique, faite pour être dans la page
 // Si la formule des points change, les anciens scores ne sont plus comparables : changer cle (s2, s3… : les records de l'appareil repartent de zéro, le reste ne bouge pas) et vider la table du classement.
-const SAISON={cle:'s2',mode:'survie'},MUL_MAX=5,K_MIN=.08;
+// enfant : les records de la Survie enfant à quatre difficultés. depuis : le classement ne montre que les scores publiés après cette date (à régler le jour de la mise en ligne) ; les plus anciens restent dans la base.
+const SAISON={cle:'s2',enfant:'s3',depuis:{enfant:'2026-12-31T18:00:00Z'},mode:'survie'},MUL_MAX=5,K_MIN=.08;
 const Monde={
   actif:()=>!!CLASSEMENT.cle,
   propre:t=>String(t||'').replace(/[^\p{L}\p{N} _-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14),
@@ -139,7 +148,7 @@ const Monde={
     try{return await this.appel('rpc/envoie_score',{...c,p_partie:partie})}catch(e){if(e.code!==404)throw e;return this.appel('rpc/envoie_score',c)}},
   numero(){const o=crypto.getRandomValues(new Uint8Array(16));o[6]=o[6]&15|64;o[8]=o[8]&63|128;return[...o].map((x,i)=>([4,6,8,10].includes(i)?'-':'')+x.toString(16).padStart(2,'0')).join('')},
   // Tous les niveaux d'un coup : on sait ainsi où il y a des scores.
-  lis(jo=JO){return this.appel(`scores?select=pseudo,points,niveau&joueur=eq.${jo}&mode=eq.${SAISON.mode}&order=points.desc&limit=1000`)},
+  lis(jo=JO){return this.appel(`scores?select=pseudo,points,niveau&joueur=eq.${jo}&mode=eq.${SAISON.mode}${SAISON.depuis[jo]?'&maj=gte.'+SAISON.depuis[jo]:''}&order=points.desc&limit=1000`)},
 };
 function changeJoueur(j){if(j===JO)return;garde(true);JO=j;try{localStorage.setItem('turbomaths-joueur',JSON.stringify(j))}catch{}charge();relie()}
 function fusion(o){
@@ -229,10 +238,10 @@ class Partie extends Scene{
     super();Object.assign(this,o);this.j=j;const rg=this.rg??this.bs?.max;PLAF=+rg||(rg==='vingt'?20:0);this.op=+rg?'':rg||'';const ry=RYTHMES[this.v];this.v=ry.v??this.v;this.facile=this.v<=1;this.tent=this.demo?99:(o.tent||99);this.tentMax=this.tent;
     this.vif=false;this.fini=null;this.gel=0;this.tag='';this.cibles=[];this.t=0;
     this.fond=this.sf;const g=this.racine=this.g;this.g=this.couche();
-    const av=this.classe&&!j.adulte;this.d=(av&&SURVIE[j.id]||j.f)(this)||{};const d=this.d;
+    this.d=j.f(this)||{};const d=this.d;
     // Le temps ne descend jamais sous ce qu'il faut pour lire, réfléchir et faire les gestes.
     // Deux repères : b, le temps qu'il faut à un humain (jeux adultes : dans le jeu ; jeux enfant : table BE), et NT, ce que l'animation impose.
-    const lent=this.v<=1,b=1000*(d.b||av&&BE_SURVIE[j.id]||BE[j.id]||2.5),plein=j.adulte?b*(j.boss?MARGE_BOSS:MARGE):Math.max(lent?0:b*1.6,Math.min(lent?Infinity:b*2.8*ry.f,(d.t||j.t)*ry.f*1000));
+    const lent=this.v<=1,b=1000*(d.b||BE[j.id]||2.5),plein=j.adulte?b*(j.boss?MARGE_BOSS:MARGE):Math.max(lent?0:b*1.6,Math.min(lent?Infinity:b*2.8*ry.f,(d.t||j.t)*ry.f*1000));
     this.tmax=Math.max(plein*(this.k||1),Math.min(plein,Math.max(j.adulte?Math.max(this.saisie?4000:2200,b*tempsMini(this.classe?this.dur||0:0)):b*(lent?1.3:.9),NT[j.id]?.[lent?0:1]||0)));this.acc=plein/this.tmax;
     this.hud();
     this.finP=new Promise(r=>this.resous=r);
@@ -348,8 +357,8 @@ class Partie extends Scene{
   }
 
   // ---------- aides pour écrire les mini-jeux ----------
-  // Enfant, Aventure et Entraînement : toujours un essai de moins que de réponses, pour qu'on ne gagne pas en les touchant toutes. La Survie garde ses règles (survie.js).
-  borne(n){if(!this.j.adulte&&!this.demo&&!this.classe&&this.tent===this.tentMax)this.tent=this.tentMax=Math.max(1,Math.min(this.tent,n-1))}
+  // Enfant : toujours un essai de moins que de réponses, pour qu'on ne gagne pas en les touchant toutes.
+  borne(n){if(!this.j.adulte&&!this.demo&&this.tent===this.tentMax)this.tent=this.tentMax=Math.max(1,Math.min(this.tent,n-1))}
   // Bouton pour dire qu'on a fini : le jeu ne valide jamais tout seul une quantité juste.
   bouton(x,y,k=1){const s=this.sp(R(-150,-46,300,92,42,'#2bb84f')+T('C’est bon !',-22,4,42,'#fff','class="cri"')+`<path d="M94 2L108 18L132 -16" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,x,y,k);s.w=60*k;return s}
   // Réponses à toucher : une seule est bonne.
@@ -519,7 +528,7 @@ function note_(j,o,r){
 const GESTES=Object.fromEntries('fusee train pluie puzzle coffre cartes ascenseur ouvre monnaie bulles taupes coccinelle dixplus voiture formes copie quadrillage chocolat horloge emballe ninja relie frotte sommets encastre memepart rendu trait droite colonnes frise'.split(' ').map(k=>[k,1]));
 // tous : en Survie, les familles retirées dans les réglages reviennent, pour que chacun joue aux mêmes jeux.
 // Ultra hardcore garde tous les jeux de Hardcore, et ceux marqués « seul » n'existent que là.
-const auNiveau=(j,L)=>!!L.s||j.saisie!=='seul';
+const auNiveau=(j,L)=>(!!L.s||j.saisie!=='seul')&&!L.sans?.includes(j.id);
 const dispo=(m,tous,L={})=>JEUX.filter(j=>!j.boss&&j.m.includes(m)&&auNiveau(j,L)&&(tous||!P.opt.non[j.fam]&&!(j.plus&&P.opt.non.plus))&&!(j.voix&&!(P.opt.voix)));
 // Tirage : jamais deux fois de suite, et ce qui est raté revient plus souvent.
 // La valeur des dizaines est la priorité ; six jeux nouveaux au plus par partie.
@@ -539,9 +548,9 @@ let modeEnCours='',enCours=null;
 // Quatre sortes de partie. « partie » : l'entraînement, des jeux du niveau puis un boss, des étoiles et pas de points.
 // « aventure » : les jeux d'un chapitre puis son boss, à battre pour ouvrir le suivant. « infini » : la Survie, seule à compter des points.
 // « solo » : un seul jeu, cinq fois. Partout, un mini-jeu perdu coûte un cœur ; les essais valent dans un mini-jeu.
-async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf,rg:rf,pe=P.pe||0,pd=P.pd||0,vd=null}){
+async function partie({mode='partie',lv=mode==='infini'?lvS():P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf,rg:rf,pe=P.pe||0,pd=P.pd||0,vd=null}){
   const t=++tour;modeEnCours=mode;enCours=null;[...scenes].forEach(s=>s.tue());document.body.dataset.ecran='jeu';reveille();
-  const av=mode==='aventure',inf=mode==='infini',pts=inf,L=niveau(lv),C=CHAPITRES[ch],tr=mode==='partie'&&JO==='enfant',AD=av?AVD[dif]:tr?AVD[pd]:mode==='solo'&&vd!=null?AVD[vd]:null,pool=tr?jeuxPeriode(pe):null,v=AD?AD.v:L.a??L.v,tent=AD?AD.t:L.t,mr=av?C.boss[1]:mRef(L);
+  const av=mode==='aventure',inf=mode==='infini',pts=inf,enf=inf&&JO==='enfant',L=inf?niveauxS()[lv]:niveau(lv),C=CHAPITRES[ch],tr=mode==='partie'&&JO==='enfant',AD=av?AVD[dif]:tr?AVD[pd]:mode==='solo'&&vd!=null?AVD[vd]:null,pool=tr?jeuxPeriode(pe):null,v=AD?AD.v:L.a??L.v,tent=AD?AD.t:L.t,mr=av?C.boss[1]:enf?0:mRef(L);
   const pl=new Plateau(),rec=[],revs=[],revoir=[];let nrev=0;const E=inf?0:mode==='solo'?Infinity:COEURS,compte=isFinite(E);let vies=E,fin=false,score=0,rates=0,n=0,k=1,neufs=0,battu=false;
   // Aventure : six jeux du chapitre, dans l'ordre de la liste.
   const liste=av?mele(C.j.map((x,i)=>i)).slice(0,6).sort((a,b)=>a-b).map(i=>C.j[i]):null,total=mode==='solo'?5:av?liste.length:v===0?8:10;let pointsJeu=0,serie=0,niv=1;
@@ -554,12 +563,12 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf,rg:r
   for(;;){
     const boss=mode==='partie'?n===total:av?n>=total:inf&&n%7===6;
     if(mode==='solo'&&n===total)break;
-    let m=mode==='solo'?(mf??mr):boss?mr:av?liste[n][1]:un(L.m),rg=mode==='solo'?rf:av&&!boss?liste[n][2]:undefined,Bo=av?C.boss:null;
+    const V=enf?vague(L,niv):null;let m=V?V.m:mode==='solo'?(mf??mr):boss?mr:av?liste[n][1]:un(L.m),rg=V?V.rg:mode==='solo'?rf:av&&!boss?liste[n][2]:undefined,Bo=av?C.boss:null;
     if(tr&&boss){const l=PERIODES[pe].map(c=>c.boss);Bo=l[(P.sk.nb=((P.sk.nb|0)+1))%l.length];m=Bo[1]}
     if(boss){pl.vis('vite');pl.titre(av?C.bn+' !':'Attention, boss !','#fff');FX.boss();dire('boss');await pl.att(1900);if(!vivant(t))return}
     // La revanche : un jeu raté revient deux jeux plus tard, avec une autre question.
     const rv=!boss&&!av&&mode!=='solo'&&revs.length&&revs[0].a<=n?revs.shift():null,bosses=boss&&!Bo?JEUX.filter(j=>j.boss&&j.m.includes(m)&&auNiveau(j,L)):[];
-    const j=rv?rv.j:mode==='solo'?jeu:boss?(Bo?JEUX.find(x=>x.id===Bo[0]):bosses[(P.sk.nb=((P.sk.nb|0)+1))%bosses.length]):av?JEUX.find(x=>x.id===liste[n][0]):tire(m,rec,neufs,inf,pool,L);if(pool&&!boss&&!rv)[,m,rg]=un(pool.filter(x=>x[0]===j.id));rec.push(j.id);if(!boss&&!P.vu[j.id])neufs++;
+    const j=rv?rv.j:mode==='solo'?jeu:boss?(Bo?JEUX.find(x=>x.id===Bo[0]):bosses[(P.sk.nb=((P.sk.nb|0)+1))%bosses.length]):av?JEUX.find(x=>x.id===liste[n][0]):tire(m,rec,neufs,inf,pool,V||L);if(pool&&!boss&&!rv)[,m,rg]=un(pool.filter(x=>x[0]===j.id));rec.push(j.id);if(!boss&&!P.vu[j.id])neufs++;
     if(rv){pl.vis('vite');pl.titre('La revanche !');FX.vite();dire('revanche');await pl.att(1500);if(!vivant(t))return}
     pl.vis('',av&&boss?'!':n+1);pl.sansTitre();await pl.att(v>=2?Math.max(140,450*souffle()):650*souffle());if(!vivant(t))return;
     const q=await micro(j,{m:rv?rv.m:m,rg:rv?rv.rg:rg,v,k,e:souffle(),tent:inf&&JO==='adulte'?essaisLoin(tent,niv-1):tent,seul:av||inf,saisie:j.saisie==='seul'||!!(L.s&&j.saisie),ultra:!!L.s,classe:inf,dur:inf?niv-1:0,bs:boss&&Bo?Bo[2]:null,demo:P.opt.demo&&!P.vu[j.id]},t,pl);if(!q||!vivant(t))return;
@@ -570,7 +579,7 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf,rg:r
     // et par la série : trois jeux parfaits de suite × 2, six × 3, jusqu'à × MUL_MAX.
     // Changer cette formule rend les anciens scores incomparables : voir SAISON.
     serie=r.parfait?serie+1:0;
-    const mul=Math.min(MUL_MAX,1+Math.floor(serie/3)),gain=pts&&r.ok?Math.round(((r.parfait?100:50)+300*r.reste)*G.acc/5)*5*(boss?3:1)*mul:0;pointsJeu+=gain;if(pts)enCours=[SAISON.cle,mr,L.v,pointsJeu];
+    const mul=Math.min(MUL_MAX,1+Math.floor(serie/3)),gain=pts&&r.ok?Math.round(((r.parfait?100:50)+300*r.reste)*G.acc/5)*5*(boss?3:1)*mul:0;pointsJeu+=gain;if(pts)enCours=[...cleS(lv),pointsJeu];
     // Un mini-jeu perdu coûte un cœur. Sans cœur en réserve, il arrête la partie.
     const fautes=r.ok?0:1;if(r.ok){score++;if(mode==='partie'&&JO!=='adulte')P.pts+=pt}else rates++;if(compte){vies-=fautes;if(vies<0){fin=true;vies=0}}if(!r.parfait)revoir.push(j.id);
     pl.vis(r.ok?(r.parfait?'super':'content'):'oups');pl.coeurs(compte&&(!inf||fautes&&!fin)?vies:null,compte&&fautes>0&&!fin,inf?vies:E);Coin.montre(compte?vies:null,pts?pointsJeu:null);await pl.sort(r.ok?souffle():1);G.tue();jeuCourant=null;if(!vivant(t))return;
@@ -582,15 +591,15 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf,rg:r
     if(boss&&av){if(r.ok){battu=true;break}pl.titre('Le boss revient !','#fff');await pl.att(1300);if(!vivant(t))return}
     if(inf&&boss&&r.ok&&vies<COEURS_MAX){vies++;pl.coeurs(vies);Coin.montre(vies,pointsJeu);pl.titre('Un cœur de plus !','#ff9ec4');FX.cloche();await pl.att(900);if(!vivant(t))return}
     const vite=mode==='partie'?v>0&&(n===4||n===7):false;
-    // Survie : un boss tous les six jeux, et chaque boss battu fait monter d'un niveau, plus rapide (davantage aux vitesses calmes, où il y a de la marge).
+    // Survie : un boss tous les six jeux, et chaque boss battu fait monter d'un niveau, plus rapide. Côté enfant, on dit « vague », et les nombres grandissent aussi (VAGUES).
     const monte=inf&&boss&&r.ok;if(monte)niv++;
-    if(vite&&!boss||monte){k=Math.max(monte?K_MIN:.7,k*(monte?(JO==='adulte'?PALIER:v<=1?.72:.8):.86));pl.vis('vite');pl.titre(monte?'Niveau '+niv+' : plus vite !':'Plus vite !');FX.vite();dire('vite');Musique.lance(99,RYTHMES[v].bpm/Math.max(.25,k)**.6,'calme');await pl.att(1500);if(!vivant(t))return}
+    if(vite&&!boss||monte){k=Math.max(monte?K_MIN:.7,k*(monte?(JO==='adulte'?PALIER:.8):.86));pl.vis('vite');pl.titre(!monte?'Plus vite !':!enf?'Niveau '+niv+' : plus vite !':'Vague '+niv+(vague(L,niv)!==V?' : jusqu’à '+vague(L,niv).n+' !':' : plus vite !'));FX.vite();dire('vite');Musique.lance(99,RYTHMES[v].bpm/Math.max(.25,k)**.6,'calme');await pl.att(1500);if(!vivant(t))return}
   }
   Musique.arrete();
   const fini=mode==='solo'?score>=4:av?battu:mode==='partie'&&!fin;let et=0,mieux=false,avant=0,record=false;
   // Trois étoiles : aucun mini-jeu perdu. Deux : un seul. Une : terminé.
   if(fini&&mode!=='solo'){et=rates===0?3:rates===1?2:1;const T_=av?sauv().av:P.et,c=av?C.k:tr?'p'+pe+'-'+pd:'n'+lv;if(et>(T_[c]||0)){T_[c]=et;mieux=true}}
-  enCours=null;if(inf&&score>(P.rec['n'+lv]||0))P.rec['n'+lv]=score;if(pts)({avant,record}=noteScore(SAISON.cle,mr,L.v,pointsJeu));
+  enCours=null;const cr=(enf?'v':'n')+lv;if(inf&&score>(P.rec[cr]||0))P.rec[cr]=score;if(pts)({avant,record}=noteScore(...cleS(lv),pointsJeu));
   garde(true);
   ecranFin({niv,pts,points:pointsJeu,avant,record,m:mf,rg:rf,pe,pd,vd,lv,ch,dif,mode,jeu,score,total:n,et,fini,mieux,pl,t,revoir});
 }

@@ -7,8 +7,8 @@ function nb(m,min,max){
   for(let i=0;i<60;i++){const n=entre(min,max),d=Math.floor(n/10),u=n%10;if(m>0){if((u===0||u===d)&&Math.random()<.75)continue;if(d>u&&Math.random()<.45)continue}return n}
   return entre(min,max);
 }
-// Difficulté de l'Aventure et de l'Entraînement : 0 Tranquille, 1 Normal, 2 Expert. En Survie toujours 0, pour que les scores d'un niveau restent comparables.
-const dur=G=>G.classe||G.demo?0:Math.min(2,G.v);
+// Difficulté enfant : 0 Tranquille, 1 Normal, 2 Expert et Extrême.
+const dur=G=>G.demo||G.j.adulte?0:Math.min(2,G.v);
 // Un tirage entre 0 et 1, qui tombe plus souvent vers 1 en Normal et en Expert : les sortes de calcul sont rangées de la plus simple à la plus dure.
 const tir=G=>Math.random()**(1/(1+.6*dur(G)));
 // Calculs jusqu'à 20 sans changer de dizaine : 6 + 3, puis 10 + 4, puis 13 + 2. z : la sorte de calcul.
@@ -184,7 +184,7 @@ const JEUX=[
 }},
 {id:'croco',n:'Le croco et la souris',v:'Le plus grand !',fam:'nombres',but:'Comparer',c:'#ffe066',m:[0,1,2,3],t:5,f(G){
   const petit=Math.random()<(G.v?.4:.25);G.bg(petit?FOND.pois('#ffd0e4','#ffb3d1',20,110):FOND.bandes('#7fe0c3','#5fd0b0',160,20));
-  const k=G.v>=2||G.m>=2||G.m&&!G.classe?3:2;let L=[];
+  const k=G.v>=2||G.m?3:2;let L=[];
   if(G.m===0){while(L.length<k){const x=entre(1,10);if(!L.includes(x))L.push(x)}}
   else if(k===2||Math.random()<.5){do{const a=nb(G.m);L=[a];const b=un([inv(a),a+10-entre(3,9),a-10+entre(3,9)]);if(b>=10&&b<=maxi(3)&&b!==a)L.push(b);while(L.length<k){const c=nb(G.m);if(!L.includes(c))L.push(c)}}while(new Set(L).size<k)}
   else{const u=entre(1,2);while(L.length<k){const x=nb(G.m);if(!L.includes(x))L.push(x)}void u}
@@ -230,7 +230,7 @@ const JEUX=[
   const n=G.m===0?entre(1,10):nb(G.m),pa=G.sp(panier,500,575);
   const h=G.sp(`<g class="pulse">${R(-46,-42,92,84,26,'#ffd21f')}<path d="M-22 -10V10H-10L6 24V-24L-10 -10ZM16 -12Q26 0 16 12" fill="${INK}" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`,80,560);h.w=50;h.tap=()=>dire('n'+n);
   let ob=[],t=.2,suite=[],pris=false;const leurres=autour(n,5,{plus:[n>=70?n-10:n>=60?n+10:null]}).filter(v=>v!==n);const vit=[95,125,170,215][G.v];
-  const lache=()=>{if(!suite.length)suite=mele(G.classe?[n,n,...leurres.slice(0,3)]:[n,...leurres.slice(0,3)]);const v=suite.pop();let x=0,e=0;do x=entre(150,850);while(e++<30&&ob.some(o=>o.y<230&&Math.abs(o.x-x)<170));const s=G.sp(C(0,0,58,VIVES[v%6])+T(v,0,4,66,'#fff','stroke="'+INK+'" stroke-width="12" paint-order="stroke" stroke-linejoin="round"'),x,30);s.v=v;s.vit=vit*(.9+Math.random()*.25);ob.push(s)};
+  const lache=()=>{if(!suite.length)suite=mele([n,...leurres.slice(0,3)]);const v=suite.pop();let x=0,e=0;do x=entre(150,850);while(e++<30&&ob.some(o=>o.y<230&&Math.abs(o.x-x)<170));const s=G.sp(C(0,0,58,VIVES[v%6])+T(v,0,4,66,'#fff','stroke="'+INK+'" stroke-width="12" paint-order="stroke" stroke-linejoin="round"'),x,30);s.v=v;s.vit=vit*(.9+Math.random()*.25);ob.push(s)};
   const vise=x=>pa.set({x:Math.max(110,Math.min(890,x))});let cible=500;
   return{verbe:'Attrape '+(G.facile&&!Son.voix?n:'!'),dire:['attrape','n'+n,'n'+n],bas:(x,y,s)=>{if(s!==h)cible=x},bouge:x=>cible=x,
     tick(dt){
@@ -852,7 +852,7 @@ const JEUX=[
 // ===== Mesures, monnaie, tableaux =====
 {id:'balance',n:'La balance',v:'Le plus lourd !',fam:'mesures',but:'Comparer des masses',c:'#a9d8ff',m:[0,1,2,3],t:6,f(G){
   G.bg(FOND.bandes('#a9d8ff','#b8e0ff',100,0)+FOND.sol(480,'#6d5cae','#8574c8'));
-  const leg=Math.random()<.4,trois=G.m>=1&&(G.classe?G.v>=1&&Math.random()<.6:G.m>1||G.v>0),N=trois?3:2,co=mele(VIVES),ordre=mele([...Array(N).keys()]); // ordre[p] : poids croissant
+  const leg=Math.random()<.4,trois=G.m>=1&&(G.m>1||G.v>0),N=trois?3:2,co=mele(VIVES),ordre=mele([...Array(N).keys()]); // ordre[p] : poids croissant
   const cad=i=>`<g transform="scale(.8)">${SOL.cube(co[i])}<path d="M-30 -32H-14V56H-30Z" fill="#fff" stroke="${INK}" stroke-width="4"/></g>`,P4=ordre.map((o,i)=>i),poids=i=>ordre[i],B=[];
   const bal=(x,a,b,s)=>{const f=G.sp(`<path d="M0 0V170M-70 172H70" stroke="${INK}" stroke-width="18" stroke-linecap="round"/>`,x,300,s),fl=G.sp(`<path d="M-150 0H150" stroke="#e8385a" stroke-width="16" stroke-linecap="round"/>${C(0,0,15,'#ffd21f')}`,x,300,s);const pl=[a,b].map((i,k)=>G.sp(`<path d="M-74 0Q0 34 74 0Z" fill="#ffd21f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><g transform="translate(0 -46)">${cad(i)}</g>`,x+(k?150:-150)*s,300,s));void f;B.push({fl,pl,x,s,sens:poids(b)>poids(a)?1:-1})};
   if(trois){const[p,q,r]=[0,1,2].map(w=>ordre.indexOf(w));bal(265,...mele([p,q]),.95);bal(735,...mele([q,r]),.95)}else bal(500,0,1,1.45);
@@ -1099,7 +1099,7 @@ const JEUX=[
   const B=G.bs||{},[c1,c2]=B.c||['#8a4be0','#c79bff'];G.bg(plein(B.f||'#1b2456')+FOND.pois(B.f||'#1b2456','#ffffff22',5,130)+FOND.collines(640,B.f2||'#3a2a6e'));
   const N=B.N||5,mode=B.mode||(G.m===0?'petit':G.m===1?'vingt':'diz');let i=0,fini=false,its=[],dern=0,nid=0;
   // La cible, et des calculs qui la font ou qui la ratent de peu.
-  const Tg=B.Tg?B.Tg:mode==='petit'?entre(5,9):mode==='sans'?(tir(G)<.2?entre(7,9):entre(13,17)):mode==='vingt'?un([10,10,11,12,13,14,15,16]):entre(3,8)*10+entre(1,8);
+  const Tg=B.Tg?B.Tg:mode==='petit'?entre(5,9):mode==='sans'?(tir(G)<.2?entre(7,9):entre(13,17)):mode==='vingt'?un([10,10,11,12,13,14,15,16]):entre(3,PLAF===69?6:8)*10+entre(1,8);
   const fait=t=>{const l=[];if(mode==='diz'){const d=Math.floor(t/10)*10,u=t%10;l.push(t-10+' + 10',t+10+' − 10',d+' + '+u);if(t>30)l.push(t-20+' + 20');if(u>1)l.push(t-1+' + 1')}
     else if(mode==='sans'&&t>10){if(t>11)l.push('10 + '+(t-10));for(let c=1;c<=4;c++){if(t-c>10)l.push(t-c+' + '+c);if(t+c<20)l.push(t+c+' − '+c)}}
     else{for(let a=Math.max(1,t-9);a<=Math.min(9,t-1);a++)l.push(a+' + '+(t-a));if(mode!=='vingt')for(let a=t+1;a<=10;a++)l.push(a+' − '+(a-t))}return l};

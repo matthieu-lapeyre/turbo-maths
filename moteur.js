@@ -109,7 +109,7 @@ function charge(){
   if(JO==='adulte'&&P.nv!==2){if(o&&o.nv!==2&&o.lv!=null)P.lv=[0,0,1,2,3][P.lv]??0;P.nv=2}
   // Les étoiles du cinquième niveau adulte d'avant (disparu depuis) ne valent pas pour Ultra hardcore.
   if(JO==='adulte'&&!P.u){delete P.et.n4;delete P.rec.n4;P.u=1}
-  if(!NIVEAUX[JO][P.lv])P.lv=0;P.av=P.av||{};rangeAv();
+  if(!NIVEAUX[JO][P.lv])P.lv=0;P.av=P.av||{};P.hs=P.hs||[];rangeAv();
 }
 charge();
 const garde=(loin)=>{P.maj=Date.now();try{localStorage.setItem(CLES[JO],JSON.stringify(P))}catch{}if(loin&&doc)doc.set(JSON.parse(JSON.stringify(P))).catch(()=>{})};
@@ -531,11 +531,12 @@ const GESTES=Object.fromEntries('fusee train pluie puzzle coffre cartes ascenseu
 const auNiveau=(j,L)=>(!!L.s||j.saisie!=='seul')&&!L.sans?.includes(j.id);
 const dispo=(m,tous,L={})=>JEUX.filter(j=>!j.boss&&j.m.includes(m)&&auNiveau(j,L)&&(tous||!P.opt.non[j.fam]&&!(j.plus&&P.opt.non.plus))&&!(j.voix&&!(P.opt.voix)));
 // Tirage : jamais deux fois de suite, et ce qui est raté revient plus souvent.
-// La valeur des dizaines est la priorité ; six jeux nouveaux au plus par partie.
+// La valeur des dizaines est la priorité ; hors Survie enfant, six jeux nouveaux au plus par partie.
 const PRIORITE=['eclair','eclairmoins','ballons','ouvre','emballe','frotte','du','pareil','frise','fusee','coffre','cartes','vrai','flechettes','monnaie'];
 // pool : à l'Entraînement enfant, les jeux de la période, [jeu, taille, réglage].
-function tire(m,recents,neufs=0,tous=false,pool=null,L={}){
-  let l=pool?JEUX.filter(j=>pool.some(x=>x[0]===j.id)):dispo(m,tous,L);if(pool){const c=l.filter(j=>!P.opt.non[j.fam]&&!(j.plus&&P.opt.non.plus));if(c.length)l=c}if(P.opt.demo&&neufs>=6){const c=l.filter(j=>P.vu[j.id]);if(c.length>3)l=c}const f=l.filter(j=>!recents.slice(-Math.min(7,l.length-1)).includes(j.id));if(f.length)l=f;
+// anciens : Survie enfant, les jeux déjà sortis, d'une partie à l'autre. On tire parmi ceux qui ne sont pas venus depuis le plus longtemps, et les nouveaux ne sont pas limités.
+function tire(m,recents,neufs=0,tous=false,pool=null,L={},anciens=null){
+  let l=pool?JEUX.filter(j=>pool.some(x=>x[0]===j.id)):dispo(m,tous,L);if(pool){const c=l.filter(j=>!P.opt.non[j.fam]&&!(j.plus&&P.opt.non.plus));if(c.length)l=c}if(anciens){const d=new Map(l.map(j=>[j,anciens.lastIndexOf(j.id)])),s=[...d.values()].sort((a,b)=>a-b)[Math.ceil(l.length*.4)-1];l=l.filter(j=>d.get(j)<=s)}else if(P.opt.demo&&neufs>=6){const c=l.filter(j=>P.vu[j.id]);if(c.length>3)l=c}const f=l.filter(j=>!recents.slice(-Math.min(7,l.length-1)).includes(j.id));if(f.length)l=f;
   // Le geste change le plus souvent possible : pas deux « touche la bonne réponse » de suite.
   const fder=JEUX.find(j=>j.id===recents[recents.length-1])?.fam;
   const der=recents.length&&!GESTES[recents[recents.length-1]];
@@ -568,7 +569,7 @@ async function partie({mode='partie',lv=mode==='infini'?lvS():P.lv,jeu,ch=0,dif=
     if(boss){pl.vis('vite');pl.titre(av?C.bn+' !':'Attention, boss !','#fff');FX.boss();dire('boss');await pl.att(1900);if(!vivant(t))return}
     // La revanche : un jeu raté revient deux jeux plus tard, avec une autre question.
     const rv=!boss&&!av&&mode!=='solo'&&revs.length&&revs[0].a<=n?revs.shift():null,bosses=boss&&!Bo?JEUX.filter(j=>j.boss&&j.m.includes(m)&&auNiveau(j,L)):[];
-    const j=rv?rv.j:mode==='solo'?jeu:boss?(Bo?JEUX.find(x=>x.id===Bo[0]):bosses[(P.sk.nb=((P.sk.nb|0)+1))%bosses.length]):av?JEUX.find(x=>x.id===liste[n][0]):tire(m,rec,neufs,inf,pool,V||L);if(pool&&!boss&&!rv)[,m,rg]=un(pool.filter(x=>x[0]===j.id));rec.push(j.id);if(!boss&&!P.vu[j.id])neufs++;
+    const j=rv?rv.j:mode==='solo'?jeu:boss?(Bo?JEUX.find(x=>x.id===Bo[0]):bosses[(P.sk.nb=((P.sk.nb|0)+1))%bosses.length]):av?JEUX.find(x=>x.id===liste[n][0]):tire(m,rec,neufs,inf,pool,V||L,enf?P.hs:null);if(pool&&!boss&&!rv)[,m,rg]=un(pool.filter(x=>x[0]===j.id));rec.push(j.id);if(enf&&!boss)P.hs=[...P.hs,j.id].slice(-200);if(!boss&&!P.vu[j.id])neufs++;
     if(rv){pl.vis('vite');pl.titre('La revanche !');FX.vite();dire('revanche');await pl.att(1500);if(!vivant(t))return}
     pl.vis('',av&&boss?'!':n+1);pl.sansTitre();await pl.att(v>=2?Math.max(140,450*souffle()):650*souffle());if(!vivant(t))return;
     const q=await micro(j,{m:rv?rv.m:m,rg:rv?rv.rg:rg,v,k,e:souffle(),tent:inf&&JO==='adulte'?essaisLoin(tent,niv-1):tent,seul:av||inf,saisie:j.saisie==='seul'||!!(L.s&&j.saisie),ultra:!!L.s,classe:inf,dur:inf?niv-1:0,bs:boss&&Bo?Bo[2]:null,demo:P.opt.demo&&!P.vu[j.id]},t,pl);if(!q||!vivant(t))return;

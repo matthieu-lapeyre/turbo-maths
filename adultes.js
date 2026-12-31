@@ -21,7 +21,34 @@ const pgcd=(a,b)=>b?pgcd(b,a%b):a;
 const propose=(n,pieges=[],k=4)=>{const r=[n],aj=x=>{if(x!=null&&Number.isInteger(x)&&!r.includes(x)&&(n<0||x>=0)&&r.length<k)r.push(x)};mele(pieges).slice(0,2).forEach(aj);
   const v=n>=1000?[100,-100,10,-10,200]:n>=100?[10,-10,20,-20,2,-2,100]:n>=20?[10,-10,2,-2,1,-1]:[1,-1,2,-2,3];mele(v).forEach(d=>aj(n+d));let i=1;while(r.length<k)aj(n+i++);return mele(r)};
 const touches=(G,l,{y=570,f=nf,c='#fff',w=214}={})=>l.map((v,i)=>{const t=f(v),s=G.sp(R(-w/2,-60,w,120,30,c)+T(t,0,4,t.length>6?46:t.length>4?58:74),pas(l.length,l.length===3?210:140,l.length===3?790:860)[i],y+160);s.va({y},240+i*50,'back');return{v,sp:s}});
-const reponse=(G,n,pieges,o)=>{const its=touches(G,propose(n,pieges),o);return G.choix(its,n,{r:112,...o})};
+// ---------- réponse à taper (Ultra hardcore) ----------
+// Aucune proposition : un clavier, et le nombre exact. Rien n'indique la longueur de la réponse, et seul OK la valide.
+// ext : la touche en plus (virgule, signe moins ou « h »). bon : appelé à chaque bonne réponse quand plusieurs calculs se suivent ; question(n) passe alors au suivant.
+const clavier=(G,n,{f=nf,ext=',',gagne,bon}={})=>{
+  let buf='',but=n,occ=false;const heure=ext==='h',u=heure?'':f(1).replace(/[\d,]+/,''),touches_={};
+  const lit=()=>{if(heure){const m=buf.match(/^(\d{1,2})h(\d{1,2})$/)||buf.match(/^(\d{0,2}?)(\d{1,2})$/);return m&&+m[2]<60?+m[1]*60+ +m[2]:NaN}return/\d/.test(buf)?parseFloat(buf.replace('−','-').replace(',','.')):NaN};
+  const vers=()=>heure?f(but).replace(/ /g,''):String(Math.round(but*1e4)/1e4).replace('-','−').replace('.',',');
+  const joli=b=>heure?b.replace('h',' h '):b.replace(/^(−?)(\d+)/,(_,s,d)=>s+d.replace(/\B(?=(\d{3})+$)/g,' '));
+  let L_=300,H_=160;const ecran=G.sp('',0,0);
+  const montre=(t,c='#fffdf5',co=INK)=>ecran.html(R(-L_/2,-H_/2,L_,H_,26,c,INK,8)+(t?T(t,0,4,Math.min(96,H_*.62,(L_-36)/(t.length*.56)),co):`<path class="pulse" d="M0 ${-H_*.25}V${H_*.25}" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>`));
+  const maj=()=>montre(buf?joli(buf)+u:'');
+  const presse=k=>{if(occ||G.fini||!G.vif)return;const s=touches_[k];if(!s)return;s.set({s:.88});s.va({s:1},110);
+    if(k==='OK'){if(!/\d/.test(buf))return;const v=lit();if(Math.abs(v-but)<1e-6){occ=true;montre(joli(buf)+u,'#8effa8');if(bon)bon();else{G.vif=false;Promise.resolve(gagne?.()).then(()=>G.juste(ecran))}}
+      else{montre(joli(buf)+u,'#ffb3c4');G.faux('erreur',ecran);if(!G.fini){buf='';G.att(400).then(()=>{if(!buf&&!G.fini)maj()})}}return}
+    FX.clic();if(k==='⌫')buf=buf.slice(0,-1);else if(k==='−')buf=buf[0]==='−'?buf.slice(1):'−'+buf;else if(k===','){if(!buf.includes(','))buf=(buf||'0')+','}else if(k==='h'){if(/^\d{1,2}$/.test(buf))buf+='h'}else if(buf.replace(/\D/g,'').length<7)buf+=k;maj()};
+  // En hauteur (téléphone debout), un vrai pavé sous le jeu. Sinon deux rangées en bas du jeu, l'écran à gauche.
+  const place=()=>{if(G.mort){removeEventListener('resize',place);return}const z=zone.getBoundingClientRect(),[x0]=point({clientX:z.left,clientY:0}),[x1,y1]=point({clientX:z.right,clientY:z.bottom-22}),h=Math.min(170,(y1-722)/4),pos={};let w,hh;
+    if(h>=88){const c=250;w=c-14;hh=h-14;[['1','2','3','⌫'],['4','5','6',ext],['7','8','9','OK'],[null,'0']].forEach((l,j)=>l.forEach((k,i)=>{if(k)pos[k]=[125+i*c,722+h*(j+.5),w,hh]}));pos['0']=[375,722+h*3.5,c*3-14,hh];pos.OK=[875,722+h*3,w,2*h-14];L_=520;H_=124;ecran.set({x:500,y:562})}
+    else{const g=Math.max(-130,x0+22),d=Math.min(1130,x1-22),W=d-g;L_=W*.27;H_=160;const c=(W-L_-6)/7,X=g+L_+6;w=c-8;hh=76;['1','2','3','4','5',ext,'⌫'].forEach((k,i)=>pos[k]=[X+c*(i+.5),524,w,hh]);['6','7','8','9','0'].forEach((k,i)=>pos[k]=[X+c*(i+.5),608,w,hh]);pos.OK=[X+c*6,608,c*2-8,hh];ecran.set({x:g+L_/2,y:566})}
+    for(const k in pos){const[x,y,a,b]=pos[k],s=touches_[k]=touches_[k]||G.sp('',0,0);s.html(R(-a/2,-b/2,a,b,20,k==='OK'?'#2bb84f':k==='⌫'?'#ffc2cf':k===ext?'#ffe58a':'#fff')+T(k,0,4,Math.min(b*.72,k==='OK'?64:78),k==='OK'?'#fff':INK));s.set({x,y});s.w=Math.min(a,b)/2;s.tap=()=>presse(k)}
+    maj()};
+  place();addEventListener('resize',place);G.touche=presse;
+  return{presse,question(m){but=m;buf='';occ=false;maj()},
+    next:()=>{if(occ)return null;const v=vers(),k=buf===v?'OK':v.startsWith(buf)?v[buf.length]:'⌫',s=touches_[k];return{x:s.x,y:s.y,sp:s,vite:true}},
+    montre:async()=>{montre(f(but),'#8effa8');FX.pose(4);ecran.set({s:1});ecran.va({s:1.12},160,'back');await G.att(900)}}};
+// Réponses écrites d'avance (heures, unités, monnaie) : proposées, ou à taper.
+const parmi=(G,l,n,o={})=>G.saisie?clavier(G,n,o):G.choix(touches(G,l,o),n,{r:112});
+const reponse=(G,n,pieges,o)=>{if(G.saisie)return clavier(G,n,o);const its=touches(G,propose(n,pieges),o);return G.choix(its,n,{r:112,...o})};
 const op=(G,texte,y=280,c='#fff7e3',w=700,h=240)=>G.sp(pancarte(w,h,c)+T(texte,0,6,texte.length>15?72:texte.length>11?90:texte.length>8?112:140),500,y,.3);
 const entree=s=>{s.va({s:1},220,'back');return s};
 
@@ -143,7 +170,7 @@ const L=[
   const du=d<60?d+' min':Math.floor(d/60)+' h '+String(d%60).padStart(2,'0');
   G.sp(R(-330,-90,660,180,26,'#0a0e1a',INK,8)+T(f(h),0,4,130,'#ffb01f'),500,200);const z=G.sp(pancarte(440,120,moins?'#ffb3c4':'#b9ffde')+T((moins?'− ':'+ ')+du,0,4,76),500,385,.2);z.va({s:1},260,'back');
   const op=nv(G)?[n]:[n,((h+(moins?d:-d))%1440+1440)%1440];for(const e of mele([60,-60,10,-10,40,-40,20])){const x=((n+e)%1440+1440)%1440;if(op.length<4&&!op.includes(x))op.push(x)};
-  const c=G.choix(touches(G,mele(op),{f,w:226}),n,{r:112});// L'explication passe par les heures entières, puis par l'heure pile.
+  const c=parmi(G,mele(op),n,{f,w:226,ext:'h'});// L'explication passe par les heures entières, puis par l'heure pile.
   const exp=()=>{const s=moins?-1:1,o=moins?'−':'+',l=[];let x=h;const va=(m,t)=>{l.push(`${f(x)} ${o} ${t} = ${f(x+s*m)}`);x+=s*m},H=Math.floor(d/60),M=d%60;if(H)va(H*60,H+' h');if(M){const mm=(x%60+60)%60,c=moins?mm:60-mm;if(c&&c<M){va(c,c+' min');va(M-c,M-c+' min')}else va(M,M+' min')}l.push([l.pop()]);return l};
   return{...c,exp,b:au(G,4,7.5,10),dire:[]};
 }},
@@ -193,14 +220,14 @@ const L=[
   const[a,b,k]=un(U),x=k===60||k===24?un(nv(G)?[1.5,2,2.5,3,.5,.25,4]:[.5,1.5,2,3]):au(G,entre(1,9)/un([1,1,2]),entre(11,99)/10,entre(3,499)/100),n=Math.round(x*k*1000)/1000,envers=nv(G)>0&&k!==60&&k!==24&&Math.random()<.4;
   const q=envers?n:x,r=envers?x:n,l=[r];for(const m of k===60||k===24?mele([.5,2,1.5,.75,100/k]):mele([10,.1,100,.01])){const y=Math.round(r*m*1e4)/1e4;if(l.length<4&&!l.includes(y)&&y>0)l.push(y)}
   G.sp(pancarte(800,220),500,280,.3).va({s:1},200,'back');const t=nf(q)+' '+(envers?b:a)+' = ? '+(envers?a:b);G.sp(T(t,0,4,t.length>14?82:104),500,284);
-  const c=G.choix(touches(G,mele(l),{w:220}),r,{r:112});return{...c,exp:()=>[`1 ${a} = ${nf(k)} ${b}`,[envers?`${nf(n)} ${b} = ${nf(n)} ÷ ${nf(k)} = ${nf(x)} ${a}`:`${nf(x)} ${a} = ${nf(x)} × ${nf(k)} = ${nf(n)} ${b}`]],b:au(G,3.8,5,5.8),dire:[]};
+  const c=parmi(G,mele(l),r,{w:220});return{...c,exp:()=>[`1 ${a} = ${nf(k)} ${b}`,[envers?`${nf(n)} ${b} = ${nf(n)} ÷ ${nf(k)} = ${nf(x)} ${a}`:`${nf(x)} ${a} = ${nf(x)} × ${nf(k)} = ${nf(n)} ${b}`]],b:au(G,3.8,5,5.8),dire:[]};
 }},
 {id:'a_x',n:'Le x mystère',v:'Trouve x !',fam:'calcul',but:'Résoudre une petite équation',c:'#2b2540',t:9,f(G){
   G.bg(FOND.bandes('#2b2540','#322b4b',70,30));const x=au(G,entre(2,10),entre(3,15),entre(-9,18)),a=au(G,entre(2,5),entre(3,9),entre(4,12)),b=entre(2,au(G,12,30,60));let t;const q=nv(G)?al(3):0;let pas_=[],k=a;
   if(q===0&&nv(G)===0){if(Math.random()<.5){t=`x + ${b} = ${x+b}`;k=1;pas_=[`On retire ${b} des deux côtés.`,[`x = ${x+b} − ${b} = ${x}`]]}else t=`${a}x = ${a*x}`}
   else if(q<2){const o=q?'−':'+',c=q?a*x-b:a*x+b;t=`${a}x ${o} ${b} = ${nf(c)}`;pas_=[`${a}x = ${nf(c)} ${q?'+':'−'} ${b} = ${nf(a*x)}`]}else{const c=entre(2,a-1),d=(a-c)*x-b,kx=(a-c===1?'':a-c)+'x';k=a-c;pas_=[`On retire ${c}x des deux côtés : ${kx} − ${b} = ${nf(d)}`,k===1?[`x = ${nf(d)} + ${b} = ${nf(x)}`]:`${kx} = ${nf(d)} + ${b} = ${nf(k*x)}`];t=c===1?`${a}x = x + ${nf((a-1)*x)}`:`${a}x − ${b} = ${c}x ${(a-c)*x-b<0?'−':'+'} ${Math.abs((a-c)*x-b)}`}
   const p=op(G,t,270,'#fff7e3',860,220);entree(p);
-  const c=reponse(G,x,[x+1,x-1,x+2,-x].filter(v=>x<0||v>0));return{...c,exp:()=>k===1?pas_:[...pas_,[`x = ${nf(k*x)} ÷ ${k} = ${nf(x)}`]],b:au(G,3,6.5,9),dire:[]};
+  const c=reponse(G,x,[x+1,x-1,x+2,-x].filter(v=>x<0||v>0),{ext:'−'});return{...c,exp:()=>k===1?pas_:[...pas_,[`x = ${nf(k*x)} ÷ ${k} = ${nf(x)}`]],b:au(G,3,6.5,9),dire:[]};
 }},
 {id:'a_avion',n:'L’avion',v:'Combien à bord ?',fam:'problemes',but:'Suivre les passagers d’escale en escale',c:'#6cc3f5',t:5,f(G){
   G.bg(FOND.ciel('#6cc3f5')+FOND.sol(455,'#5a6472','#8a95a5')+`<path d="M-900 505H1900" stroke="#fff" stroke-width="10" stroke-dasharray="70 50"/>`);
@@ -221,21 +248,23 @@ const L=[
     expy:365,exp:()=>{let x=dep;const l=ev.map(e=>{const a=x;x+=e.s;return(e.f?e.s<0?`${a} ÷ 2`:`${a} ${e.t}`.replace(/(\d+) rangées de/,'$1 ×'):`${a} ${e.t}`)+` = ${x}`}),r=l.length>3?[l[0]+', puis '+l[1],l[2]+', puis '+l[3]]:l;return[...r.slice(0,-1),[r[r.length-1]]]},montre:async()=>{while(!pret)await G.att(80);await c.montre()}};
 }},
 {id:'a_boss',n:'Le grand cerveau',v:'Enchaîne !',fam:'calcul',but:'Garder un résultat en tête',boss:true,c:'#5a1230',t:26,f(G){
-  G.bg(FOND.rayons('#5a1230','#681a3b',500,220));const N=6;let i=0,val=entre(3,12),its=[],b,occ=true,quest=null;
+  G.bg(FOND.rayons('#5a1230','#681a3b',500,220));const N=6;let i=0,val=entre(3,12),its=[],b,occ=true,quest=null,K=null;
   const ce=G.sp('',500,235,.95);const tete=()=>ce.html(`<g class="flotte">${monstre('#e35fa0','#ffb3d6')}${gueule(.5)}</g>`);tete();
   const vie=G.sp('',500,100);const pv=()=>vie.html(R(-210,-14,420,28,14,'#22143a',INK,5)+`<rect x="-204" y="-8" width="${408*(N-i)/N}" height="16" rx="8" fill="#ffd21f"/>`);pv();
-  const bu=G.sp('',500,430);
+  const bu=G.sp('',500,G.saisie?398:430);
   // Le résultat précédent reste affiché, sauf avec les calculs de génie, où il faut le retenir.
   const ask=()=>{its.forEach(o=>o.sp.oter());const l=[];const p=tire2(G,[2,8,14],[9,29,59]);l.push(['+ '+p,val+p,p]);if(val>p+2)l.push(['− '+p,val-p,p]);const f_=force(G),m=f_<.5?2:f_<1.5?un([2,3,4]):un([3,4,5,6]);if(val*m<ip(G,[40,160,420]))l.push(['× '+m,val*m,m],['× '+m,val*m,m]);const d=(nv(G)?[2,3,4,5,6,7,8,9]:[2,3,4,5]).filter(k=>val%k===0&&val/k>2);if(d.length){const k=un(d);l.push(['÷ '+k,val/k,k],['÷ '+k,val/k,k])}
     const[t,r,y]=un(l);b=r;quest=[val,t[0],y];const cache=(nv(G)===2||force(G)>=2.5)&&i>0;const s=(cache?'…':val)+' '+t;bu.html(pancarte(460,150,'#ffd21f')+T(s,0,4,104));bu.set({s:.6});bu.va({s:1},180,'back');
+    if(G.saisie){if(K)K.question(r);else K=clavier(G,r,{bon:()=>touche()});occ=false;return}
     its=touches(G,propose(r,[r+10,r-10]));its.forEach(o=>{o.sp.w=90;o.sp.tap=()=>jette(o)});occ=false};
-  const jette=async o=>{if(occ)return;if(o.v!==b){o.sp.tap=null;o.sp.va({o:.25},150);G.faux('erreur',ce);return}occ=true;FX.whoosh();o.sp.devant();await o.sp.va({x:500,y:230,s:.5},200);FX.frappe();val=b;i++;pv();G.etoiles(500,230,7);ce.bond(1.15,180);await G.att(120);
+  const jette=async o=>{if(occ)return;if(o.v!==b){o.sp.tap=null;o.sp.va({o:.25},150);G.faux('erreur',ce);return}occ=true;FX.whoosh();o.sp.devant();await o.sp.va({x:500,y:230,s:.5},200);await touche()};
+  const touche=async()=>{occ=true;FX.frappe();val=b;i++;pv();G.etoiles(500,230,7);ce.bond(1.15,180);await G.att(120);
     if(i===N){G.vif=false;FX.boum();await ce.va({y:-300,r:400,s:.2},600,'in');G.juste({x:500,y:250});return}ask()};
   const init=async()=>{const c=G.sp(pancarte(330,190)+T(val,0,4,140),500,430,.2);await c.va({s:1},200,'back');await G.att(G.demo?900:750);c.oter();ask()};init();
-  return{exp:()=>quest&&[`Tu en étais à ${nf(quest[0])}.`,...det(...quest)],b:ip(G,[14,24,36]),dire:[],next:()=>{const o=its.find(o=>o.v===b);return occ||!o?null:{x:o.sp.x,y:o.sp.y,sp:o.sp}},montre:async()=>{if(its.length){bu.html(pancarte(460,150,'#8effa8')+T('= '+nf(b),0,4,104));const o=its.find(o=>o.v===b);if(o&&!occ)G.halo(o.sp,96)}await G.att(1100)}};
+  return{exp:()=>quest&&[`Tu en étais à ${nf(quest[0])}.`,...det(...quest)],b:ip(G,[14,24,36]),dire:[],next:()=>{if(K)return occ?null:K.next();const o=its.find(o=>o.v===b);return occ||!o?null:{x:o.sp.x,y:o.sp.y,sp:o.sp}},montre:async()=>{if(K)return K.montre();if(its.length){bu.html(pancarte(460,150,'#8effa8')+T('= '+nf(b),0,4,104));const o=its.find(o=>o.v===b);if(o&&!occ)G.halo(o.sp,96)}await G.att(1100)}};
 }},
 {id:'a_rafale',n:'La rafale',v:'Vrai ou faux ? Vite !',fam:'calcul',but:'Huit calculs vrais ou faux à la suite',boss:true,c:'#0d4f63',t:18,f(G){
-  G.bg(FOND.rayons('#0d4f63','#11607a',500,300));const N=8;let i=0,vrai,occ=true,r,quest,af;
+  G.bg(FOND.rayons('#0d4f63','#11607a',500,300));const N=8;let i=0,vrai,occ=true,r,quest,af,K=null;
   const vie=G.sp('',500,112),pv=()=>vie.html([...Array(N)].map((_,k)=>C((k-(N-1)/2)*52,0,18,k<i?'#8effa8':'#22143a',INK,5)).join(''));pv();
   const ca=G.sp('',500,300);
   const ask=()=>{let a,b,t;const q=al(4);
@@ -243,13 +272,15 @@ const L=[
     else if(q===1){a=tire2(G,[11,40,150],[29,190,900]);b=tire2(G,[2,25,85],[9,99,600]);r=a+b;t=a+' + '+b;quest=[a,'+',b]}
     else if(q===2){a=tire2(G,[12,90,300],[29,250,999]);b=tire2(G,[2,25,85],[9,85,290]);r=a-b;t=a+' − '+b;quest=[a,'−',b]}
     else{b=tire2(G,[2,3,6],[5,9,15]);r=tire2(G,[2,5,8],[9,15,25]);t=b*r+' ÷ '+b;quest=[b*r,'÷',b]}
-    vrai=Math.random()<.5;af=vrai?r:propose(r,[r+10,r-10]).find(x=>x!==r);const s=t+' = '+af;
+    vrai=Math.random()<.5;af=vrai?r:propose(r,[r+10,r-10]).find(x=>x!==r);const s=t+' = '+(G.saisie?'?':af);if(K)K.question(r);
     ca.html(pancarte(840,220)+T(s,0,4,s.length>16?74:s.length>14?88:112));ca.set({x:1300,o:1});ca.va({x:500},150,'out').then(()=>occ=false)};
-  const its=[{v:true,sp:G.sp(buzzer('#2bb84f',coche),300,540)},{v:false,sp:G.sp(buzzer('#e8385a',croix),700,540)}];
+  const its=G.saisie?[]:[{v:true,sp:G.sp(buzzer('#2bb84f',coche),300,540)},{v:false,sp:G.sp(buzzer('#e8385a',croix),700,540)}];
   its.forEach(o=>{o.sp.w=110;o.sp.tap=async()=>{if(occ)return;o.sp.bond(1.08,110);
     if(o.v!==vrai){FX.frappe();G.faux('erreur',ca);if(!G.fini){occ=true;await ca.va({x:-400},160,'in');ask()}return}
     occ=true;i++;pv();FX.pose(i*2);if(i===N){G.vif=false;FX.boum();await ca.va({s:1.3,o:0},220);G.juste({x:500,y:300});return}await ca.va({x:-400},130,'in');ask()}});
   ask();
+  if(G.saisie){K=clavier(G,r,{bon:async()=>{i++;pv();FX.pose(i*2);if(i===N){G.vif=false;FX.boum();await ca.va({s:1.3,o:0},220);G.juste({x:500,y:300});return}await ca.va({x:-400},130,'in');ask()}});
+    return{verbe:'Huit calculs, vite !',b:ip(G,[15,24,38]),dire:[],next:()=>K.next(),montre:()=>K.montre(),exp:()=>det(...quest)}}
   return{b:ip(G,[15,24,38]),dire:['vrai'],next:()=>{if(occ)return null;const o=its.find(o=>o.v===vrai);return{x:o.sp.x,y:o.sp.y,sp:o.sp}},exp:()=>vraiFaux(vrai,af,det(...quest)),montre:async()=>{G.halo(its.find(o=>o.v===vrai).sp,120);await G.att(700)}};
 }},
 ];
@@ -283,11 +314,11 @@ L.push(
 }},
 {id:'a_route',n:'La bonne sortie',v:'Prends la bonne voie !',fam:'calcul',but:'Calculer avant d’arriver aux panneaux',c:'#6cc043',t:8,f(G){
   G.bg(plein('#6cc043')+`<rect x="140" y="${B0}" width="720" height="${BW}" fill="#5b5570"/><path d="M140 ${B0}v${BW}M860 ${B0}v${BW}" stroke="${INK}" stroke-width="8"/><path d="M168 ${B0}v${BW}M832 ${B0}v${BW}" stroke="#fff" stroke-width="8"/>`);
-  const tr=G.sp(`<path d="M380 -800V1600M620 -800V1600" stroke="#fff" stroke-width="14" stroke-dasharray="80 70"/>`,0,0),{t,r,e}=calc(G),X=[262,500,738],op=propose(r,[r+10,r-10],3);
-  const V=G.sp(voiture(),500,600,.85),its=op.map((v,i)=>({v,sp:G.sp(R(-108,-54,216,108,20,'#2f6fe0','#fff',8)+T(nf(v),0,4,nf(v).length>4?58:74,'#fff'),X[i],300)}));
+  const tr=G.sp(`<path d="M380 -800V1600M620 -800V1600" stroke="#fff" stroke-width="14" stroke-dasharray="80 70"/>`,0,0),{t,r,e}=calc(G),X=[262,500,738],op=G.saisie?[]:propose(r,[r+10,r-10],3);
+  const V=G.sp(voiture(),500,G.saisie?390:600,G.saisie?.62:.85),its=op.map((v,i)=>({v,sp:G.sp(R(-108,-54,216,108,20,'#2f6fe0','#fff',8)+T(nf(v),0,4,nf(v).length>4?58:74,'#fff'),X[i],300)}));
   G.sp(pancarte(520,120)+T(t,0,4,82),500,155);let parti=false;
-  const c=G.choix(its,r,{r:120,gagne:async it=>{parti=true;FX.moteur();await V.va({x:it.sp.x,r:it.sp.x<500?-10:it.sp.x>500?10:0},180);await V.va({y:-160,r:0},320,'in')}});
-  return{...c,exp:()=>e,b:au(G,3,6,9),dire:[],tick(dt){tr.y=(tr.y+dt*[260,320,420,560][G.v])%150;tr.maj();if(!parti)for(const o of its){o.sp.y=300+150*Math.min(1,(G.tc||0)/G.tmax);o.sp.maj()}}};
+  const c=G.saisie?clavier(G,r,{gagne:async()=>{parti=true;FX.moteur();await V.va({y:-160},380,'in')}}):G.choix(its,r,{r:120,gagne:async it=>{parti=true;FX.moteur();await V.va({x:it.sp.x,r:it.sp.x<500?-10:it.sp.x>500?10:0},180);await V.va({y:-160,r:0},320,'in')}});
+  return{...c,exp:()=>e,verbe:G.saisie?'Combien ?':undefined,b:au(G,3,6,9),dire:[],tick(dt){tr.y=(tr.y+dt*[260,320,420,560][G.v])%150;tr.maj();if(!parti)for(const o of its){o.sp.y=300+150*Math.min(1,(G.tc||0)/G.tmax);o.sp.maj()}}};
 }},
 {id:'a_droite',n:'L’atterrissage',v:'Vise juste !',fam:'nombres',but:'Placer un nombre sur une ligne presque sans repères',geste:true,c:'#7fc7ff',t:7,f(G){
   G.bg(FOND.ciel()+FOND.sol(455,'#4fc64f','#7ee07a'));const X=80,W=840,K=au(G,[[0,100],[0,200],[0,50]],[[0,1000],[-50,50],[100,300],[0,1]],[[0,2500],[-200,600],[0,1],[1,2]]),[a,b]=un(K);let v,x,t,g=0;
@@ -311,7 +342,7 @@ L.push(
   do{H=[...Array(K)].map(()=>Array(K).fill(0));for(let i=0;i<K;i++)for(let j=0;j<K;j++){const h=Math.min(i?H[i-1][j]:mx,j?H[i][j-1]:mx);H[i][j]=Math.max(0,h-(Math.random()<.45?entre(0,2):0))}n=H.flat().reduce((a,b)=>a+b,0)}while(n<au(G,6,13,22)||n>au(G,14,27,46)||H.flat().every(h=>h===H[0][0]));
   const u=K>3?46:54,A=u*.87,Bv=u*.5,pt=(i,j,h)=>[(j-i)*A,(i+j)*Bv-h*u],P=(l,f)=>`<path d="M${l.map(p=>p.map(z=>z.toFixed(1)).join(' ')).join('L')}Z" fill="${f}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`;let m='';const tops=[];
   for(let i=0;i<K;i++)for(let j=0;j<K;j++)for(let h=0;h<H[i][j];h++){m+=P([pt(i+1,j,h),pt(i+1,j+1,h),pt(i+1,j+1,h+1),pt(i+1,j,h+1)],'#2f8fe8')+P([pt(i,j+1,h),pt(i+1,j+1,h),pt(i+1,j+1,h+1),pt(i,j+1,h+1)],'#1f6bb8')+P([pt(i,j,h+1),pt(i+1,j,h+1),pt(i+1,j+1,h+1),pt(i,j+1,h+1)],'#8fd0ff');if(h===H[i][j]-1){const[x,y]=pt(i+.5,j+.5,h+1);tops.push([x,y,h+1])}}
-  const oy=300-(K*Bv-mx*u/2)+K*Bv/4;G.sp(m,500,oy);
+  const oy=(G.saisie?276:300)-(K*Bv-mx*u/2)+K*Bv/4;G.sp(m,500,oy);
   const c=reponse(G,n,[n+1,n-1,n+2,n-2]);return{...c,b:au(G,5,8,12),dire:[],montre:async()=>{for(const[x,y,h]of tops)G.sp(TO(h,x,y,40),500,oy,1,0,G.H);await G.att(500);await c.montre()},exp:()=>{const e=[...Array(mx)].map((_,h)=>H.flat().filter(x=>x>h).length).filter(Boolean);return['Compte étage par étage, en partant du bas.',[(e.length>1?e.join(' + ')+' = ':'')+n+' cubes']]}};
 }},
 {id:'a_rendu',n:'La caisse',v:'Combien je rends ?',fam:'mesures',but:'Rendre la monnaie de tête',c:'#1c7a4a',t:9,f(G){
@@ -319,7 +350,7 @@ L.push(
   G.sp(`<path d="M-190 -110H190V120L150 96L110 120L70 96L30 120L-10 96L-50 120L-90 96L-130 120L-190 96Z" fill="#fff" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>`+T('À payer',0,-62,40,INK,'opacity=".7"')+T(eu(p),0,18,82),270,275,1,-3);
   G.sp(R(-170,-92,340,184,18,b===10?'#f08a72':b===20?'#5aa2f5':b===50?'#ffb067':b===100?'#7fd08a':'#ffd94d')+R(-148,-70,296,140,10,'none','#ffffffaa',5)+T(b+' €',0,4,100),720,280,.2,4).va({s:1},260,'back');
   const op=[n];for(const x of[Math.round((n+1)*100)/100,...mele([n-1,n+.1,n-.1,n+.5,n+10])].map(x=>Math.round(x*100)/100))if(op.length<4&&x>0&&!op.includes(x))op.push(x);
-  const c=G.choix(touches(G,mele(op),{f:eu,w:224}),n,{r:112});const ro=Math.ceil(p);return{...c,exp:()=>ro===p?[[`${b} − ${p} = ${n} €`]]:[`${eu(p)} + ${eu(ro-p)} = ${ro} €`,`${ro} € + ${b-ro} € = ${b} €`,[`${eu(ro-p)} + ${b-ro} € = ${eu(n)}`]],b:au(G,3.5,5,7),dire:[]};
+  const c=parmi(G,mele(op),n,{f:eu,w:224});const ro=Math.ceil(p);return{...c,exp:()=>ro===p?[[`${b} − ${p} = ${n} €`]]:[`${eu(p)} + ${eu(ro-p)} = ${ro} €`,`${ro} € + ${b-ro} € = ${b} €`,[`${eu(ro-p)} + ${b-ro} € = ${eu(n)}`]],b:au(G,3.5,5,7),dire:[]};
 }},
 {id:'a_des',n:'Le lancer de dés',v:'Quel total ?',fam:'calcul',but:'Additionner en regroupant',c:'#8a1f3d',t:7,f(G){
   G.bg(FOND.pois('#8a1f3d','#982a4a',20,110));const N=au(G,4,7,9),l=[...Array(N)].map(()=>entre(1,6)),n=l.reduce((a,b)=>a+b,0),PT={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
@@ -335,7 +366,7 @@ L.push(
 {id:'a_aire',n:'Le terrain',v:'Quelle aire ?',fam:'espace',but:'Aire et périmètre d’une figure',c:'#8fd44e',t:10,f(G){
   G.bg(FOND.bandes('#8fd44e','#99dc5a',90,45));const W=entre(au(G,5,7,11),au(G,9,14,25)),H=entre(au(G,4,5,8),au(G,7,10,16)),w=nv(G)?entre(2,W-2):0,h=nv(G)?entre(2,H-2):0,aire=Math.random()<.6,n=aire?W*H-w*h:2*(W+H),k=Math.min(560/W,250/H),x0=-W*k/2,y0=-H*k/2;
   // En Facile, un simple rectangle. Sinon, coin enlevé en haut à droite. Le périmètre reste celui du grand rectangle.
-  G.sp(`<path d="M${x0} ${y0}H${x0+(W-w)*k}V${y0+h*k}H${-x0}V${-y0}H${x0}Z" fill="${aire?'#ffd21f':'#fff7e3'}" stroke="${aire?INK:'#e8385a'}" stroke-width="${aire?8:14}" stroke-linejoin="round"/>`+TO(W+' m',0,-y0+36,44)+TO(H+' m',x0-62,0,44)+(w?`<path d="M${x0+(W-w)*k} ${y0}H${-x0}V${y0+h*k}" fill="none" stroke="${INK}" stroke-width="5" stroke-dasharray="14 12"/>`+TO(w+' m',x0+(W-w/2)*k,y0-28,40)+TO(h+' m',-x0+62,y0+h*k/2,40):''),500,300);
+  G.sp(`<path d="M${x0} ${y0}H${x0+(W-w)*k}V${y0+h*k}H${-x0}V${-y0}H${x0}Z" fill="${aire?'#ffd21f':'#fff7e3'}" stroke="${aire?INK:'#e8385a'}" stroke-width="${aire?8:14}" stroke-linejoin="round"/>`+TO(W+' m',0,-y0+36,44)+TO(H+' m',x0-62,0,44)+(w?`<path d="M${x0+(W-w)*k} ${y0}H${-x0}V${y0+h*k}" fill="none" stroke="${INK}" stroke-width="5" stroke-dasharray="14 12"/>`+TO(w+' m',x0+(W-w/2)*k,y0-28,40)+TO(h+' m',-x0+62,y0+h*k/2,40):''),500,G.saisie?272:300);
   const c=reponse(G,n,aire?[W*H,2*(W+H),W*H-w*h+w]:[W*H-w*h,2*(W+H)-w-h,2*(W+H)+w].filter(x=>x>0&&x!==n),{f:v=>nf(v)+(aire?' m²':' m')});
   return{...c,exp:()=>aire?w?[`Grand rectangle : ${W} × ${H} = ${W*H}`,`Coin enlevé : ${w} × ${h} = ${w*h}`,[`${W*H} − ${w*h} = ${n} m²`]]:['L’aire, c’est la longueur fois la largeur.',[`${W} × ${H} = ${n} m²`]]:[w?'Le coin enlevé ne change pas la longueur du tour.':'Le périmètre, c’est tout le tour.',[`2 × (${W} + ${H}) = 2 × ${W+H} = ${n} m`]],verbe:aire?'Quelle aire ?':'Quel périmètre ?',b:au(G,4.5,9,12),dire:[]};
 }},
@@ -374,5 +405,17 @@ L.push(
   const exp=()=>{const e=G.rate?.e,[a,o,b]=e?e.split(' '):[],v=[...new Set([...d.vus(),...mele(bons)])].slice(0,3);return[...(e?[`${e} = ${OPS[o](+a,+b)}, pas ${Tg}.`]:[]),[`Font ${Tg} : ${v.join(', ')}`]]};
   return{...d,exp,dire:[],b:ip(G,[13,20,28])};
 }});
-L.forEach(j=>{j.m=A;j.adulte=true;if(j.geste)GESTES[j.id]=1;JEUX.push(j)});JEUX.forEach((j,i)=>j.i=i);
+// Seulement en Ultra hardcore : la réponse se tape toujours. Rangé en dernier : le numéro des autres jeux (leur musique) ne bouge pas.
+L.push({id:'a_trou',n:'Le nombre caché',v:'Quel nombre ?',fam:'calcul',but:'Retrouver le nombre qui manque dans un calcul',saisie:'seul',c:'#2f6fe0',t:9,f(G){
+  G.bg(FOND.pois('#2f6fe0','#3f7dea',18,90));const o=un(['+','−','×','÷']);let a,b;
+  if(o==='×'){a=entre(6,29);b=entre(6,19)}else if(o==='÷'){b=entre(4,19);a=b*entre(6,29)}else{a=entre(230,900);b=entre(125,o==='−'?a-60:890)}
+  const r=OPS[o](a,b),g=Math.random()<.5,n=g?a:b,t=[g?'?':nf(a),o,g?nf(b):'?','=',nf(r)].join(' ');
+  // Le calcul qui donne le nombre caché.
+  const inv=g?{'+':[r,'−',b],'−':[r,'+',b],'×':[r,'÷',b],'÷':[r,'×',b]}[o]:{'+':[r,'−',a],'−':[a,'−',r],'×':[r,'÷',a],'÷':[a,'÷',r]}[o];
+  entree(op(G,t,280,'#fff7e3',860,230));const c=clavier(G,n);
+  return{...c,b:9,dire:[],exp:()=>[`Le nombre caché, c’est ${inv.map(x=>typeof x==='number'?nf(x):x).join(' ')}.`,...det(...inv)]};
+}});
+// Jeux dont la réponse est un nombre : les seuls d'Ultra hardcore. Les autres demandent de choisir, viser ou ranger.
+const SAISIE=new Set('fois moins flash soldes suite heure unites x avion route cubes rendu des aire boss rafale'.split(' ').map(x=>'a_'+x));
+L.forEach(j=>{j.m=j.saisie==='seul'?[6]:A;if(SAISIE.has(j.id))j.saisie=true;j.adulte=true;if(j.geste)GESTES[j.id]=1;JEUX.push(j)});JEUX.forEach((j,i)=>j.i=i);
 }

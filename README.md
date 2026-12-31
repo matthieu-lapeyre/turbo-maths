@@ -61,7 +61,7 @@ C’est un projet personnel, sans lien avec le ministère de l’Éducation nati
 
 ![La carte de l’Aventure](captures/aventure.jpg)
 
-Quinze chapitres, trois pour chaque période de l’année de CP, de « compter jusqu’à 20 » à « 23 + 59 ». Chaque chapitre a six mini-jeux et un boss. Il faut battre le boss pour ouvrir le chapitre suivant.
+Quinze chapitres, trois pour chaque période de l’année de CP, de « compter jusqu’à 20 » à « 23 + 59 ». Chaque chapitre a six mini-jeux et un boss. Il faut battre le boss pour ouvrir le chapitre suivant. Quatre épreuves demandent de poser soi-même les signes + − < = > : trois mini-jeux, et le boss « Le voleur de signes ».
 
 On a 3 cœurs par chapitre, et un mini-jeu perdu en coûte un. Il y a trois difficultés :
 

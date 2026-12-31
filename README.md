@@ -28,7 +28,7 @@ Les jeux enfant sont construits à partir du [programme officiel de mathématiqu
 | Domaine | Ce qu’on travaille dans le jeu |
 |---|---|
 | Nombres jusqu’à 100 | compter, grouper par 10, dizaines et unités, comparer, ranger, placer sur une ligne graduée |
-| Calcul | compléments à 10, tables d’addition, doubles et moitiés, additions et soustractions, addition posée |
+| Calcul | compléments à 10, tables d’addition, doubles et moitiés, partage en deux ou trois, additions et soustractions, addition posée |
 | Problèmes | chercher un tout ou une partie, partager, calculer en deux étapes |
 | Mesures | centimètre et mètre, comparer des masses, payer et rendre la monnaie, lire les heures entières |
 | Espace et géométrie | formes, solides, alignements, plan, déplacements sur un quadrillage |

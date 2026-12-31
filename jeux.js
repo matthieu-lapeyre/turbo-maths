@@ -590,20 +590,30 @@ const JEUX=[
   const route=()=>{const V=new Map([[q.join(),null]]),F=[q];while(F.length){const c=F.shift();if(c.join()===b.join())break;for(const k in D){const n=[c[0]+D[k][0],c[1]+D[k][1]],s=n.join();if(n[0]<0||n[1]<0||n[0]>=K||n[1]>=L||ro.has(s)||V.has(s))continue;V.set(s,[c,k]);F.push(n)}}let r=[],c=b.join();while(V.get(c)){r.unshift(V.get(c)[1]);c=V.get(c)[0].join()}return r};
   return{dire:['etoile'],next:()=>{if(occ)return null;const k=route()[0];return k?{x:B[k].x,y:B[k].y,sp:B[k],vite:true}:null},montre:async()=>{for(const k of route()){q=[q[0]+D[k][0],q[1]+D[k][1]];const[x,y]=p(...q);FX.tic(3);await ro_.va({x,y},190)}}};
 }},
-{id:'chocolat',n:'Le chocolat',v:'La moitié !',fam:'calcul',but:'Moitiés',c:'#ffcf9e',m:[2,3],t:7,f(G){
+{id:'chocolat',n:'Le chocolat',v:'La moitié !',fam:'calcul',but:'Moitiés, puis partage en trois parts égales',c:'#ffcf9e',m:[2,3],t:7,f(G){
   G.bg(FOND.bandes('#ffcf9e','#ffc48a',90,45));
-  const h=entre(2,G.facile?4:5),L=2*h,z=G.v?Math.min(100,740/L):Math.min(100,740/L),X=500-L*z/2;
+  // Deux parts, un couteau. Avec les grands nombres ou en vitesse rapide, souvent trois parts : deux couteaux à placer.
+  const k=(G.m===3||G.v>=2)&&(G.demo||Math.random()<.6)?3:2,trois=k===3;
+  const h=entre(2,trois?(G.facile?3:4):G.facile?4:5),L=k*h,z=Math.min(100,740/L),X=500-L*z/2;
   const car=`${R(3,3,z-6,z-6,10,'#7a4522',INK,4)}<rect x="18" y="18" width="${z-36}" height="${z-36}" rx="6" fill="#92582f"/>`;
   const sq=[];for(let i=0;i<L;i++)for(let j=0;j<2;j++)sq.push(Object.assign(G.sp(car,X+i*z,268+j*z),{i}));
-  const co=G.sp(`<path d="M0 -40V${2*z+20}" stroke="#fff" stroke-width="8" stroke-dasharray="18 14"/><path d="M-20 -132H20V-70H-20Z" fill="#e8385a" stroke="${INK}" stroke-width="6"/><path d="M-20 -70H20V10L-6 40Q-20 20 -20 -70Z" fill="#e6ebf5" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,X+z*(Math.random()<.5?1:L-1),268);co.w=60;let pos=Math.round((co.x-X)/z);
-  const ok=G.sp(R(-150,-46,300,92,40,'#e8385a')+T('Couper',0,4,52,'#fff','class="cri"'),500,570);ok.w=70;
-  G.sp(perso(0),60,340,1.1);G.sp(perso(3),940,340,1.1);
-  const mv=x=>{const n=Math.max(1,Math.min(L-1,Math.round((x-X)/z)));if(n!==pos){pos=n;FX.tic(n)}co.set({x:X+pos*z})};
-  let tient=false;
-  const coupe=async()=>{FX.croc();sq.forEach(s=>s.va({x:s.x+(s.i<pos?-40:40)},220));await G.att(450)};
-  ok.tap=()=>{ok.bond(1.06,120);if(pos===h){G.vif=false;coupe().then(()=>G.juste({x:500,y:320}))}else G.faux('erreur',co)};
-  return{verbe:'La même part pour les deux !',dire:['moitie'],bas:(x,y,s)=>{if(s!==ok&&y>150&&y<515){tient=true;mv(x)}},bouge:x=>{if(tient)mv(x)},haut:()=>tient=false,next:()=>pos!==h?{x:X+h*z,y:330}:{x:ok.x,y:ok.y,sp:ok},
-    montre:async()=>{pos=h;await co.va({x:X+h*z},350);await coupe()}};
+  const pos=trois?[1,L-1]:[Math.random()<.5?1:L-1],but=pos.map((_,i)=>(i+1)*h);
+  const co=pos.map(p=>{const s=G.sp(`<path d="M0 -40V${2*z+20}" stroke="#fff" stroke-width="8" stroke-dasharray="18 14"/><path d="M-20 -132H20V-70H-20Z" fill="#e8385a" stroke="${INK}" stroke-width="6"/><path d="M-20 -70H20V10L-6 40Q-20 20 -20 -70Z" fill="#e6ebf5" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,X+z*p,268);s.w=60;return s});
+  const ok=G.sp(R(-150,-46,300,92,40,'#e8385a')+T('Couper',0,4,52,'#fff','class="cri"'),trois?780:500,570);ok.w=70;
+  G.sp(perso(0),60,340,1.1);G.sp(perso(3),940,340,1.1);if(trois)G.sp(perso(2),500,572,1.1);
+  // Le couteau tenu est le plus proche du doigt ; deux couteaux ne se croisent jamais.
+  let tenu=-1;
+  const mv=x=>{const i=tenu,n=Math.max(i?pos[i-1]+1:1,Math.min(i<k-2?pos[i+1]-1:L-1,Math.round((x-X)/z)));if(n!==pos[i]){pos[i]=n;FX.tic(n)}co[i].set({x:X+pos[i]*z})};
+  const part=i=>pos.filter(p=>i>=p).length,juste=()=>pos.every((p,i)=>p===but[i]);
+  const coupe=async()=>{FX.croc();sq.forEach(s=>s.va({x:s.x+(part(s.i)-(k-1)/2)*(trois?40:80)},220));await G.att(450)};
+  ok.tap=()=>{ok.bond(1.06,120);if(juste()){G.vif=false;coupe().then(()=>G.juste({x:500,y:320}))}else G.faux(trois?'parts inégales':'erreur',co.find((_,i)=>pos[i]!==but[i]))};
+  // Trois parts : le nombre de carrés de chaque part, la plus grande en rouge.
+  const compte=(d=0)=>[...Array(k)].map((_,i)=>{const a=i?pos[i-1]:0,b=i<k-1?pos[i]:L,n=2*(b-a),mx=2*Math.max(...[...pos,L].map((p,q)=>p-(q?pos[q-1]:0)));FX.tic(i*3);return G.sp(TO(n,0,0,84,!juste()&&n===mx?'#ffb3b3':'#8effa8'),X+(a+b)/2*z+(i-1)*d,268+z)});
+  return{verbe:trois?'La même part pour les trois !':'La même part pour les deux !',dire:[trois?'partage':'moitie'],b:trois?5:0,t:trois?11:0,
+    bas:(x,y,s)=>{if(s!==ok&&y>150&&y<515){const d=co.map(c=>Math.abs(c.x-x));tenu=d.indexOf(Math.min(...d));mv(x)}},bouge:x=>{if(tenu>=0)mv(x)},haut:()=>tenu=-1,
+    next:()=>{const i=pos.findIndex((p,i)=>p!==but[i]);return i<0?{x:ok.x,y:ok.y,sp:ok}:trois?{de:[co[i].x,330],a:[X+but[i]*z,330],sp:co[i]}:{x:X+h*z,y:330}},
+    aide:trois?async()=>{const l=compte();await G.att(1800);l.forEach(s=>s.oter())}:undefined,
+    montre:async()=>{tenu=-1;await Promise.all(co.map((c,i)=>{pos[i]=but[i];return c.va({x:X+but[i]*z},350)}));await coupe();if(trois){compte(40);await G.att(900)}}};
 }},
 {id:'horloge',n:'L’horloge',v:'Règle l’heure !',fam:'mesures',but:'Lire l’heure',c:'#7fd4ff',m:[2,3],t:8,f(G){
   G.bg(FOND.rayons('#ffb35c','#ffc077',360,350));

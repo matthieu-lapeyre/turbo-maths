@@ -17,12 +17,14 @@ const defile=G=>Math.max(.75,Math.min(1,(G.k||1)+.15));
 const PQ=lis('turbomaths-paquets')||{},paquet=(cle,l)=>{let p=PQ[cle]?.p,der=PQ[cle]?.der;if(!Array.isArray(p)||!p.length||p.some(x=>!l.includes(x))){p=mele(l);if(p[p.length-1]===der)p.reverse()}const x=p.pop();PQ[cle]={p,der:x};try{localStorage.setItem('turbomaths-paquets',JSON.stringify(PQ))}catch{}return x};
 const nf=n=>{const[s,d]=String(Math.abs(n)).split('.');return(n<0?'−':'')+s.replace(/\B(?=(\d{3})+$)/g,' ')+(d?','+d:'')};
 const pgcd=(a,b)=>b?pgcd(b,a%b):a;
+// Ultra hardcore, réponses qu'on ne peut qu'estimer : six propositions au lieu de quatre, sur une ligne.
+const six=(G,l,f=nf)=>l.map((v,i)=>{const t=f(v),s=G.sp(R(-68,-60,136,120,26,'#fff')+T(t,0,4,t.length>3?50:62),pas(6,140,860)[i],730);s.va({y:570},240+i*40,'back');return{v,sp:s}});
 // Quatre propositions : les pièges donnés d'abord, puis des erreurs de calcul plausibles (même dernier chiffre, une dizaine ou une unité d'écart).
 const propose=(n,pieges=[],k=4)=>{const r=[n],aj=x=>{if(x!=null&&Number.isInteger(x)&&!r.includes(x)&&(n<0||x>=0)&&r.length<k)r.push(x)};mele(pieges).slice(0,2).forEach(aj);
   const v=n>=1000?[100,-100,10,-10,200]:n>=100?[10,-10,20,-20,2,-2,100]:n>=20?[10,-10,2,-2,1,-1]:[1,-1,2,-2,3];mele(v).forEach(d=>aj(n+d));let i=1;while(r.length<k)aj(n+i++);return mele(r)};
 const touches=(G,l,{y=570,f=nf,c='#fff',w=214}={})=>l.map((v,i)=>{const t=f(v),s=G.sp(R(-w/2,-60,w,120,30,c)+T(t,0,4,t.length>6?46:t.length>4?58:74),pas(l.length,l.length===3?210:140,l.length===3?790:860)[i],y+160);s.va({y},240+i*50,'back');return{v,sp:s}});
 // ---------- réponse à taper (Ultra hardcore) ----------
-// Aucune proposition : un clavier, et le nombre exact « Coup d'œil » et « Le compas dans l'œil » gardent leurs propositions : une estimation ne se tape pas. Rien n'indique la longueur de la réponse, et seul OK la valide.
+// Aucune proposition : un clavier, et le nombre exact. « Coup d'œil » et « Le compas dans l'œil » gardent leurs propositions : une estimation ne se tape pas. Rien n'indique la longueur de la réponse, et seul OK la valide.
 // ext : la touche en plus (virgule, signe moins ou « h »). bon : appelé à chaque bonne réponse quand plusieurs calculs se suivent ; question(n) passe alors au suivant.
 const clavier=(G,n,{f=nf,ext=',',gagne,bon}={})=>{
   let buf='',but=n,occ=false;const heure=ext==='h',u=heure?'':f(1).replace(/[\d,]+/,''),touches_={};
@@ -112,6 +114,12 @@ const L=[
   const fr=(a,b)=>({x:a/b,t:`${a}/${b} ${Number.isInteger(a/b*100)?'=':'≈'} ${nf(Math.round(a/b*100)/100)}`,m:T(a,0,-52,100)+`<path d="M-56 4H56" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>`+T(b,0,62,100)}),de=x=>({x,t:nf(x),m:T(nf(x),0,4,88)}),pc=x=>({x:x/100,t:`${x} % = ${nf(x/100)}`,m:T(x+' %',0,4,84)});
   const tire1=()=>{const q=Math.random();if(nv(G)===0){return q<.5?fr(...un([[1,2],[1,4],[3,4],[1,5],[1,10]])):de(entre(1,9)/10)}
     if(q<.45){const b=entre(3,nv(G)===1?9:13);return fr(entre(1,b-1),b)}return q<.75?de(entre(11,95)/100):pc(entre(11,95))};
+  // Ultra hardcore : les deux plus grands parmi six (une chance sur quinze au hasard, au lieu d'une sur trois).
+  if(G.ultra){let l,s,g=0;do{l=[...Array(6)].map(tire1);s=[...l].sort((a,b)=>b.x-a.x);g++}while(g<3000&&(s[1].x-s[2].x<.03||s[1].x-s[2].x>.2||s.some((o,i)=>i&&s[i-1].x-o.x<.004)));
+    const bons=s.slice(0,2),its=l.map((o,i)=>({o,sp:G.sp(`<g transform="scale(.72)">${R(-150,-135,300,270,34,VIVES[i%6])+R(-125,-110,250,220,24,'#fff')+o.m}</g>`,200+(i%3)*300,215+(i>2?215:0),.3)}));
+    its.forEach((c,i)=>{c.sp.va({s:1},200+i*40,'back');c.sp.w=95;c.sp.tap=()=>{c.sp.tap=null;if(bons.includes(c.o)){c.pris=true;FX.frappe();G.halo(c.sp,95);if(its.filter(z=>z.pris).length===2){G.vif=false;G.att(200).then(()=>G.juste(c.sp))}}else{c.sp.va({o:.3},200);G.faux('erreur',c.sp)}}});
+    const reste=()=>its.filter(c=>bons.includes(c.o)&&!c.pris);
+    return{verbe:'Les DEUX plus grands !',b:9.5,dire:[],expy:600,next:()=>{const c=reste()[0];return c?{x:c.sp.x,y:c.sp.y,sp:c.sp}:null},montre:async()=>{reste().forEach(c=>G.halo(c.sp,95));await G.att(900)},exp:()=>['Les suivants : '+s.slice(2,4).map(o=>o.t).join(', '),[bons.map(o=>o.t).join(', ')]]}}
   let l,g=0;const ec=au(G,.12,.05,.03);do{l=[tire1(),tire1(),tire1()];g++}while(g<900&&(()=>{const s=l.map(o=>o.x).sort((a,b)=>b-a);return s[0]-s[1]<ec||s[1]-s[2]<ec||(nv(G)&&s[0]-s[1]>.22)})());
   const petit=piege(G,.4),mx=(petit?Math.min:Math.max)(...l.map(o=>o.x)),its=l.map((o,i)=>{const s=G.sp(R(-125,-150,250,300,34,VIVES[i+(i>1?1:0)])+R(-100,-125,200,250,24,'#fff')+o.m,190+i*310,350,.3);s.va({s:1},220+i*70,'back');return{v:o.x,sp:s}});
   const c=G.choix(its,mx,{r:140,gagne:async it=>{FX.frappe();await it.sp.va({y:it.sp.y-60,s:1.15},200,'back')}});
@@ -130,7 +138,18 @@ const L=[
   return{...c,exp:()=>[g.regle,[`${g.fin(s[N-1],s[N-2],N)} = ${nf(n)}`]],b:au(G,4,7,10),dire:[]};
 }},
 {id:'a_signe',n:'Le signe caché',v:'Quel signe ?',fam:'calcul',but:'Retrouver l’opération',c:'#2f6fe0',t:6,f(G){
-  G.bg(FOND.pois('#2f6fe0','#3f7dea',18,90));const S={'+':(a,b)=>a+b,'−':(a,b)=>a-b,'×':(a,b)=>a*b,'÷':(a,b)=>a/b};let a,b,c0,s,txt;
+  G.bg(FOND.pois('#2f6fe0','#3f7dea',18,90));const S={'+':(a,b)=>a+b,'−':(a,b)=>a-b,'×':(a,b)=>a*b,'÷':(a,b)=>a/b};
+  // Ultra hardcore : deux signes à trouver, × et ÷ passant avant + et − (une chance sur seize au hasard).
+  if(G.ultra){const K=Object.keys(S),fort=o=>o==='×'||o==='÷',ev=(a,o,b,q,c)=>fort(q)&&!fort(o)?S[o](a,S[q](b,c)):S[q](S[o](a,b),c);let a,b,c,o,q,r,g=0;
+    do{o=un(K);q=un(K);a=entre(4,40);b=entre(2,12);c=entre(2,9);r=ev(a,o,b,q,c)}while(g++<5000&&(o===q||r<0||r>400||!Number.isInteger(r)||!Number.isInteger(fort(q)&&!fort(o)?S[q](b,c):S[o](a,b))||K.flatMap(x=>K.map(y=>ev(a,x,b,y,c))).filter(z=>Math.abs(z-r)<1e-6).length!==1));
+    G.sp(pancarte(920,200),500,270);[[a,130],[b,370],[c,610],['= '+r,800]].forEach(([t,x])=>G.sp(T(t,0,4,86),x,270));const bon=[o,q],mis=[];
+    const cs=[250,490].map(x=>G.sp('',x,270)),peins=(co='#ffd21f',l=mis)=>cs.forEach((z,i)=>z.html(R(-46,-52,92,104,18,l[i]?co:i===l.length?'#ffd21f':'#ffe99a',INK,6)+T(l[i]||'?',0,4,74)));peins();
+    // Toucher le premier signe posé l'enlève.
+    cs[0].w=44;cs[0].tap=()=>{if(mis.length===1){mis.pop();FX.retire();peins()}};
+    const its=K.map((k,i)=>({k,sp:G.sp(C(0,0,82,VIVES[i])+T(k,0,2,124,'#fff','stroke="'+INK+'" stroke-width="14" paint-order="stroke"'),155+i*230,540)}));
+    its.forEach(t=>{t.sp.w=76;t.sp.tap=()=>{if(mis.length>1)return;mis.push(t.k);t.sp.set({s:.9});t.sp.va({s:1},120);FX.pose(mis.length*3);peins();if(mis.length<2)return;if(mis[0]===o&&mis[1]===q){G.vif=false;peins('#8effa8');FX.cloche();G.att(220).then(()=>G.juste(cs[1]))}else{peins('#ffb3c4');G.faux('erreur',cs[1]);if(!G.fini){mis.length=0;peins()}}}});
+    const p=fort(q)&&!fort(o),m=p?S[q](b,c):S[o](a,b);
+    return{verbe:'Quels signes ?',b:12,dire:[],next:()=>{if(mis.length>1)return null;const t=its.find(t=>t.k===bon[mis.length]);return{x:t.sp.x,y:t.sp.y,sp:t.sp}},montre:async()=>{peins('#8effa8',bon);await G.att(1100)},exp:()=>[...(p?['× et ÷ passent avant + et −.']:[]),p?`${b} ${q} ${c} = ${m}`:`${a} ${o} ${b} = ${m}`,[p?`${a} ${o} ${m} = ${r}`:`${m} ${q} ${c} = ${r}`]]}}let a,b,c0,s,txt;
   const bon=()=>Object.keys(S).filter(k=>S[k](a,b)===c0);
   do{s=un(Object.keys(S));b=au(G,entre(2,6),entre(2,12),entre(3,19));a=s==='÷'?b*au(G,entre(2,9),entre(3,15),entre(4,24)):au(G,entre(3,12),entre(11,60),entre(15,90));c0=S[s](a,b)}while(bon().length!==1||c0<0||!Number.isInteger(c0));
   // Au niveau Génie, une seconde opération s'ajoute.
@@ -154,7 +173,14 @@ const L=[
   return{expy:185,exp:()=>{const u=sol.map(x=>x%10),t=u.reduce((a,b)=>a+b,0);return[`Unités : ${u.join(' + ')} = ${t}, ça finit par ${n%10}.`,[`${sol.join(' + ')} = ${n}`]]},verbe:'Fais '+n+' !',b:au(G,3.5,7.5,12),dire:[],next:()=>{const m=its.find(o=>o.on&&!sol.includes(o.v))||bon();return m?{x:m.sp.x,y:m.sp.y,sp:m.sp}:null},montre:async()=>{its.forEach(o=>{o.on=sol.includes(o.v);o.sp.html(pe(o.v,o.on))});maj();await G.att(1200)}};
 }},
 {id:'a_vrai',n:'Le détecteur',v:'Vrai ou faux ?',fam:'calcul',but:'Repérer un calcul faux d’un coup d’œil',c:'#1c7a4a',t:6,f(G){
-  G.bg(FOND.rayons('#1c7a4a','#228655',500,260));let a,b,r,t;const q=al(3);
+  G.bg(FOND.rayons('#1c7a4a','#228655',500,260));
+  // Ultra hardcore : deux calculs faux à repérer parmi six (une chance sur quinze au hasard, au lieu d'une sur deux).
+  if(G.ultra){const vus=new Set(),l=mele([0,0,1,1,1,1]).map(ok=>{let a,o,b,r;do{o=un(['×','×','+','−','÷']);if(o==='×'){a=entre(6,19);b=entre(4,9)}else if(o==='÷'){b=entre(4,9);a=b*entre(6,19)}else{a=entre(120,390);b=entre(35,o==='−'?a-40:190)}r=OPS[o](a,b)}while(vus.has(r));vus.add(r);
+      const af=ok?r:un(o==='×'?[r+10,r-10,r+b,r-b]:o==='÷'?[r+1,r-1,r+2]:[r+10,r-10,r+1,r-1]);return{ok,a,o,b,r,af}});
+    const its=l.map((o,i)=>{const t=`${o.a} ${o.o} ${o.b} = ${o.af}`,s=G.sp(R(-215,-62,430,124,28,'#fff7e3')+T(t,0,4,t.length>13?52:60),i%2?730:270,185+(i>>1)*148,.3);s.va({s:1},180+i*40,'back');s.w=60;return{o,sp:s}}),reste=()=>its.filter(z=>!z.o.ok&&!z.pris);
+    its.forEach(z=>z.sp.tap=()=>{z.sp.tap=null;if(!z.o.ok){z.pris=true;FX.frappe();G.sp(`<g transform="scale(.62)">${buzzer('#e8385a',croix)}</g>`,z.sp.x+185,z.sp.y-34);if(!reste().length){G.vif=false;G.att(200).then(()=>G.juste(z.sp))}}else{z.sp.va({o:.35},200);G.faux('erreur',z.sp)}});
+    return{verbe:'Trouve les 2 calculs FAUX !',b:14,dire:[],expy:610,next:()=>{const z=reste()[0];return z?{x:z.sp.x,y:z.sp.y,sp:z.sp}:null},montre:async()=>{reste().forEach(z=>G.sp(R(-223,-70,446,140,34,'none','#2bb84f',14),z.sp.x,z.sp.y));await G.att(1000)},exp:()=>['Les deux faux, corrigés :',[l.filter(o=>!o.ok).map(o=>`${o.a} ${o.o} ${o.b} = ${o.r}`).join(', ')]]}}
+  let a,b,r,t;const q=al(3);
   if(q===0){a=au(G,entre(2,6),entre(6,19),entre(13,29));b=au(G,entre(2,9),entre(4,9),entre(11,19));r=a*b;t=a+' × '+b}
   else if(q===1){a=au(G,entre(11,29),entre(60,300),entre(300,1900));b=au(G,entre(2,9),entre(35,190),entre(150,900));r=a+b;t=nf(a)+' + '+nf(b)}
   else{b=au(G,entre(2,5),entre(4,12),entre(6,18));r=au(G,entre(2,9),entre(6,19),entre(11,29));t=nf(b*r)+' ÷ '+b}
@@ -186,7 +212,7 @@ const L=[
   const its=mele(l).map((v,i)=>({v,sp:G.sp(`<g class="flotte" style="animation-delay:${-i*.4}s"><circle r="80" fill="#dff6ff" stroke="${INK}" stroke-width="6"/><path d="M-52 -34Q-40 -58 -16 -62" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/>${T(v,0,4,String(v).length>2?64:78)}</g>`,220+(i%3)*280,185+Math.floor(i/3)*180,.2)}));
   its.forEach((o,i)=>{o.sp.va({s:1},180+i*30,'back');o.sp.w=84;o.sp.tap=()=>{o.sp.tap=null;if(ok(o.v)){FX.pop();o.pris=true;o.sp.va({s:1.5,o:0},180);if(its.every(x=>!ok(x.v)||x.pris)){G.vif=false;G.att(150).then(()=>G.juste(o.sp))}}else{G.rate=o.v;o.sp.va({o:.3},200);G.faux('erreur',o.sp)}}});
   const r=()=>its.filter(o=>ok(o.v)&&!o.pris);
-  return{exp:()=>{const x=G.rate,q=Math.floor(x/k),b=its.filter(o=>ok(o.v)).map(o=>o.v).sort((a,b)=>a-b);return prem?[x?`${compose(x)}, donc il n’est pas premier.`:'Un nombre premier ne se divise que par 1 et lui-même.',['Premiers : '+b.join(', ')]]:[...(U?[`${U[0]} = ${U[2]?U[2]+' = ':''}${k}`]:[]),...(x?[`${x} n’en est pas un : ${k} × ${q} = ${k*q}, il reste ${x-k*q}.`]:[]),...deux(b.map(v=>`${k} × ${v/k} = ${v}`))]},verbe:prem?'Les nombres premiers !':'Les multiples de '+(U?U[0]:k)+' !',b:au(G,4.5,7,8.5),dire:[],next:()=>{const o=r()[0];return o?{x:o.sp.x,y:o.sp.y,sp:o.sp,vite:true}:null},montre:async()=>{for(const o of r()){G.halo(o.sp,88);FX.tic(3);await G.att(160)}await G.att(900)}};
+  return{exp:()=>{const x=G.rate,q=Math.floor(x/k),b=its.filter(o=>ok(o.v)).map(o=>o.v).sort((a,b)=>a-b);return prem?[x?`${compose(x)}, donc il n’est pas premier.`:'Un nombre premier ne se divise que par 1 et lui-même.',['Premiers : '+b.join(', ')]]:[...(U?[`${U[0]} = ${U[2]?U[2]+' = ':''}${k}`]:[]),...(x?[`${x} n’en est pas un : ${k} × ${q} = ${k*q}, il reste ${x-k*q}.`]:[]),...deux(b.map(v=>`${k} × ${v/k} = ${v}`))]},verbe:prem?'Les nombres premiers !':'Les multiples de '+(U?U[0]:k)+' !',b:U?10.5:au(G,4.5,7,8.5),dire:[],next:()=>{const o=r()[0];return o?{x:o.sp.x,y:o.sp.y,sp:o.sp,vite:true}:null},montre:async()=>{for(const o of r()){G.halo(o.sp,88);FX.tic(3);await G.att(160)}await G.att(900)}};
 }},
 {id:'a_oeil',n:'Coup d’œil',v:'Combien, à peu près ?',fam:'nombres',but:'Estimer une quantité',c:'#ffc928',t:5,f(G){
   G.bg(FOND.rayons('#ffc928','#ffd556',500,290));const n=au(G,entre(12,30),entre(25,70),entre(50,140)),W=640,H=350;
@@ -194,19 +220,20 @@ const L=[
   const r=au(G,14,11,7.5),l=[];let g=0;while(l.length<n&&g++<60000){const x=(Math.random()-.5)*(W-60),y=(Math.random()-.5)*(H-50);if(l.every(p=>(p[0]-x)**2+(p[1]-y)**2>(2.35*r)**2))l.push([x,y])}
   const N=l.length,co=un(['#e8385a','#2f6fe0','#1c7a4a']);G.sp(R(-W/2,-H/2,W,H,34,'#fff',INK,8),500,280);const pt=G.sp(l.map(([x,y])=>`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r}" fill="${co}"/>`).join(''),500,280);
   // Les points restent visibles et les réponses sont très écartées : on gagne en estimant bien, pas au hasard.
-  const q=au(G,1.7,1.6,1.5),k=al(4),op=[...Array(4)].map((_,i)=>i===k?N:Math.round(N*q**(i-k)));
-  const c=G.choix(touches(G,op),N,{r:112});// L'astuce : compter un quart du cadre (celui qui tombe le plus juste), puis multiplier par 4.
+  // Ultra hardcore : six réponses un peu plus serrées, jamais tout au bord, et le temps de compter un quart.
+  const q=G.ultra?1.4:au(G,1.7,1.6,1.5),k=G.ultra?entre(1,4):al(4),op=[...Array(G.ultra?6:4)].map((_,i)=>i===k?N:Math.round(N*q**(i-k)));
+  const c=G.choix(G.ultra?six(G,op):touches(G,op),N,{r:G.ultra?72:112});// L'astuce : compter un quart du cadre (celui qui tombe le plus juste), puis multiplier par 4.
   const quart=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([sx,sy])=>({sx,sy,n:l.filter(([x,y])=>(x<0?-1:1)===sx&&(y<0?-1:1)===sy).length})).sort((a,b)=>Math.abs(a.n*4-N)-Math.abs(b.n*4-N))[0];
-  return{...c,b:au(G,3.2,3.4,4),dire:['combien'],exp:()=>[`Compte un quart, le cadre vert : ${quart.n} points.`,[`4 × ${quart.n} = ${4*quart.n}`+(4*quart.n===N?', le compte est exact.':` ; il y en avait ${N}.`)]],
+  return{...c,b:G.ultra?5.5:au(G,3.2,3.4,4),dire:['combien'],exp:()=>[`Compte un quart, le cadre vert : ${quart.n} points.`,[`4 × ${quart.n} = ${4*quart.n}`+(4*quart.n===N?', le compte est exact.':` ; il y en avait ${N}.`)]],
     montre:async()=>{G.sp(R(quart.sx<0?-W/2:0,quart.sy<0?-H/2:0,W/2,H/2,20,'#2bd46a33','#2bb84f',10),500,280);await c.montre()}};
 }},
 {id:'a_angle',n:'Le compas dans l’œil',v:'Quel angle ?',fam:'espace',but:'Estimer un angle',c:'#c7e8f7',t:5,f(G){
   G.bg(plein('#c7e8f7')+`<path d="${[...Array(60)].map((_,i)=>`M${-1000+i*50} -900V1700`).join('')}${[...Array(52)].map((_,i)=>`M-1000 ${-900+i*50}H2000`).join('')}" stroke="#a9d4e8" stroke-width="3"/>`);
-  const e=au(G,40,30,20),a=au(G,un([20,45,60,90,120,150,170]),entre(3,34)*5,entre(12,172)),ro=entre(0,359),r=215,P=t=>{const u=(t-0)*TAU/360;return[r*Math.cos(u),-r*Math.sin(u)]},mi=ro+a/2,cx=500-90*Math.cos(mi*TAU/360),cy=285+80*Math.sin(mi*TAU/360),q=90,[x1,y1]=P(ro),[x2,y2]=P(ro+a);
+  const e=G.ultra?15:au(G,40,30,20),a=au(G,un([20,45,60,90,120,150,170]),entre(3,34)*5,entre(12,172)),ro=entre(0,359),r=215,P=t=>{const u=(t-0)*TAU/360;return[r*Math.cos(u),-r*Math.sin(u)]},mi=ro+a/2,cx=500-90*Math.cos(mi*TAU/360),cy=285+80*Math.sin(mi*TAU/360),q=90,[x1,y1]=P(ro),[x2,y2]=P(ro+a);
   G.sp(`<path d="M0 0L${x1*q/r} ${y1*q/r}A${q} ${q} 0 0 0 ${x2*q/r} ${y2*q/r}Z" fill="#ffd21f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M${x1} ${y1}L0 0L${x2} ${y2}" fill="none" stroke="#e8385a" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>`,cx,cy,.4).va({s:1},220,'back');
-  let k,op;do{k=al(4);op=[...Array(4)].map((_,i)=>a+(i-k)*e)}while(op[0]<5||op[3]>179);
-  const c=G.choix(touches(G,op,{f:v=>v+'°'}),a,{r:112});// Repère en pointillés : l'angle droit, ou l'angle plat s'il est plus proche.
-  const ref=a>135?180:90;return{...c,b:au(G,3.2,3.6,4.2),dire:[],exp:()=>a===90?[['C’est un angle droit, comme le coin d’une feuille : 90°']]:[`En pointillés, un angle ${ref===90?'droit : 90°':'plat : 180°'}`,[`Ici, ${Math.abs(a-ref)}° de ${a<ref?'moins':'plus'} : ${a}°`]],
+  let k,op;do{k=al(G.ultra?6:4);op=[...Array(G.ultra?6:4)].map((_,i)=>a+(i-k)*e)}while(op[0]<5||op[op.length-1]>179);
+  const c=G.choix(G.ultra?six(G,op,v=>v+'°'):touches(G,op,{f:v=>v+'°'}),a,{r:G.ultra?72:112});// Repère en pointillés : l'angle droit, ou l'angle plat s'il est plus proche.
+  const ref=a>135?180:90;return{...c,b:G.ultra?5:au(G,3.2,3.6,4.2),dire:[],exp:()=>a===90?[['C’est un angle droit, comme le coin d’une feuille : 90°']]:[`En pointillés, un angle ${ref===90?'droit : 90°':'plat : 180°'}`,[`Ici, ${Math.abs(a-ref)}° de ${a<ref?'moins':'plus'} : ${a}°`]],
     montre:async()=>{if(a!==90){const[x,y]=P(ro+ref);G.sp(`<path d="M0 0L${x} ${y}" stroke="${INK}" stroke-width="9" stroke-linecap="round" stroke-dasharray="4 20"/>`,cx,cy)}await c.montre()}};
 }},
 {id:'a_range',n:'Le podium',v:'Du plus petit au plus grand !',fam:'nombres',but:'Ranger négatifs, décimaux et fractions',geste:true,c:'#5a3fd0',t:8,f(G){
@@ -218,7 +245,7 @@ const L=[
   const w=900/N-14,its=mele(l).map((o,i)=>({...o,sp:G.sp(R(-w/2,-80,w,160,28,'#fff')+T(o.t||nf(o.x),0,4,o.c?Math.min(58,268/o.t.length):w<180?58:74),500+(i-(N-1)/2)*(w+14),260,.2)}));let k=0;
   its.forEach((o,i)=>{o.sp.va({s:1},170+i*40,'back');o.sp.w=w/2.2;o.sp.tap=()=>{if(o.x===s[k].x){o.sp.tap=null;FX.pose(k*3);o.sp.va({x:500+(k-(N-1)/2)*(w+14),y:500},200);k++;if(k===N){G.vif=false;G.att(240).then(()=>G.juste({x:500,y:400}))}}else G.faux('erreur',o.sp)}});
   const cur=()=>k<N?its.find(o=>o.x===s[k].x):null;
-  return{expy:270,exp:()=>{const fra=s.filter(o=>o.t),neg=s.filter(o=>o.x<0);return[...(desc?['On rangeait du plus grand au plus petit.']:[]),...(fra.length?(nC?[fra.slice(0,3),fra.slice(3)].filter(z=>z.length):[fra.slice(0,3)]).map(z=>z.map(o=>`${o.t} ${Number.isInteger(Math.round(o.x*1e6)/1e4)?'=':'≈'} ${nf(Math.round(o.x*100)/100)}`).join(', ')):[]),...(neg.length>1?['Sous zéro, le plus loin de 0 est le plus petit.']:nv(G)&&!fra.length?['On compare l’entier, puis les dixièmes, puis les centièmes.']:[]),[s.map(o=>nC?nf(Math.round(o.x*100)/100):o.t||nf(o.x)).join(desc?' &gt; ':' &lt; ')]]},verbe:desc?'Du plus GRAND au plus petit !':'Du plus petit au plus grand !',b:au(G,4,6,7.5),dire:[desc?'ordred':'ordre'],next:()=>{const o=cur();return o?{x:o.sp.x,y:o.sp.y,sp:o.sp}:null},montre:async()=>{while(k<N){const o=cur();o.sp.va({x:500+(k-(N-1)/2)*(w+14),y:500},200);FX.tic(k*3);k++;await G.att(200)}await G.att(800)}};
+  return{expy:270,exp:()=>{const fra=s.filter(o=>o.t),neg=s.filter(o=>o.x<0);return[...(desc?['On rangeait du plus grand au plus petit.']:[]),...(fra.length?(nC?[fra.slice(0,3),fra.slice(3)].filter(z=>z.length):[fra.slice(0,3)]).map(z=>z.map(o=>`${o.t} ${Number.isInteger(Math.round(o.x*1e6)/1e4)?'=':'≈'} ${nf(Math.round(o.x*100)/100)}`).join(', ')):[]),...(neg.length>1?['Sous zéro, le plus loin de 0 est le plus petit.']:nv(G)&&!fra.length?['On compare l’entier, puis les dixièmes, puis les centièmes.']:[]),[s.map(o=>nC?nf(Math.round(o.x*100)/100):o.t||nf(o.x)).join(desc?' &gt; ':' &lt; ')]]},verbe:desc?'Du plus GRAND au plus petit !':'Du plus petit au plus grand !',b:nC?10:au(G,4,6,7.5),dire:[desc?'ordred':'ordre'],next:()=>{const o=cur();return o?{x:o.sp.x,y:o.sp.y,sp:o.sp}:null},montre:async()=>{while(k<N){const o=cur();o.sp.va({x:500+(k-(N-1)/2)*(w+14),y:500},200);FX.tic(k*3);k++;await G.att(200)}await G.att(800)}};
 }},
 {id:'a_unites',n:'Le labo',v:'Convertis !',fam:'mesures',but:'Convertir des unités',c:'#c2f0d8',t:8,f(G){
   G.bg(FOND.pois('#c2f0d8','#b2e6ca',22,120)+FOND.sol(640,'#2fa36b','#5fd09a'));
@@ -250,7 +277,7 @@ const L=[
     for(const[i,e]of ev.entries()){pan.html('');FX.whoosh();await av.va({x:1450,y:120,r:-10},230,'in');av.set({x:-420,y:120,r:8});await av.va({x:470,y:240,r:0},290,'out');ecrit(VI[i+1],e.t,e.s>0?'#b9ffde':'#ffc2cf');FX.pose(4+i*2);await G.att(d-200)}
     pan.html('');av.va({y:200},200);const b=G.sp(TO('Combien à bord ?',0,0,64),500,410,.3);b.va({s:1},200,'back');
     const der=ev[N-1].s;c=reponse(G,n,[n-2*der,n-ev[0].s,n+10,n-10].filter(x=>x>0));G.attend=false;pret=true})();
-  return{b:au(G,1.8,2.2,2.5),dire:['combien'],next:()=>pret?c.next():null,
+  return{b:G.saisie?3.5:au(G,1.8,2.2,2.5),dire:['combien'],next:()=>pret?c.next():null,
     expy:365,exp:()=>{let x=dep;const l=ev.map(e=>{const a=x;x+=e.s;return(e.f?e.s<0?`${a} ÷ 2`:`${a} ${e.t}`.replace(/(\d+) rangées de/,'$1 ×'):`${a} ${e.t}`)+` = ${x}`}),r=l.length>3?[l[0]+', puis '+l[1],l[2]+', puis '+l[3]]:l;return[...r.slice(0,-1),[r[r.length-1]]]},montre:async()=>{while(!pret)await G.att(80);await c.montre()}};
 }},
 {id:'a_boss',n:'Le grand cerveau',v:'Enchaîne !',fam:'calcul',but:'Garder un résultat en tête',boss:true,c:'#5a1230',t:26,f(G){
@@ -270,7 +297,7 @@ const L=[
   return{exp:()=>quest&&[`Tu en étais à ${nf(quest[0])}.`,...det(...quest)],b:ip(G,[14,24,36]),dire:[],next:()=>{if(K)return occ?null:K.next();const o=its.find(o=>o.v===b);return occ||!o?null:{x:o.sp.x,y:o.sp.y,sp:o.sp}},montre:async()=>{if(K)return K.montre();if(its.length){bu.html(pancarte(460,150,'#8effa8')+T('= '+nf(b),0,4,104));const o=its.find(o=>o.v===b);if(o&&!occ)G.halo(o.sp,96)}await G.att(1100)}};
 }},
 {id:'a_rafale',n:'La rafale',v:'Vrai ou faux ? Vite !',fam:'calcul',but:'Huit calculs vrais ou faux à la suite',boss:true,c:'#0d4f63',t:18,f(G){
-  G.bg(FOND.rayons('#0d4f63','#11607a',500,300));const N=8;let i=0,vrai,occ=true,r,quest,af,K=null;
+  G.bg(FOND.rayons('#0d4f63','#11607a',500,300));const N=G.saisie?5:8;let i=0,vrai,occ=true,r,quest,af,K=null;
   const vie=G.sp('',500,112),pv=()=>vie.html([...Array(N)].map((_,k)=>C((k-(N-1)/2)*52,0,18,k<i?'#8effa8':'#22143a',INK,5)).join(''));pv();
   const ca=G.sp('',500,300);
   const ask=()=>{let a,b,t;const q=al(4);
@@ -286,7 +313,7 @@ const L=[
     occ=true;i++;pv();FX.pose(i*2);if(i===N){G.vif=false;FX.boum();await ca.va({s:1.3,o:0},220);G.juste({x:500,y:300});return}await ca.va({x:-400},130,'in');ask()}});
   ask();
   if(G.saisie){K=clavier(G,r,{bon:async()=>{i++;pv();FX.pose(i*2);if(i===N){G.vif=false;FX.boum();await ca.va({s:1.3,o:0},220);G.juste({x:500,y:300});return}await ca.va({x:-400},130,'in');ask()}});
-    return{verbe:'Huit calculs, vite !',b:ip(G,[15,24,38]),dire:[],next:()=>K.next(),montre:()=>K.montre(),exp:()=>det(...quest)}}
+    return{verbe:'Cinq calculs, vite !',b:ip(G,[15,24,38]),dire:[],next:()=>K.next(),montre:()=>K.montre(),exp:()=>det(...quest)}}
   return{b:ip(G,[15,24,38]),dire:['vrai'],next:()=>{if(occ)return null;const o=its.find(o=>o.v===vrai);return{x:o.sp.x,y:o.sp.y,sp:o.sp}},exp:()=>vraiFaux(vrai,af,det(...quest)),montre:async()=>{G.halo(its.find(o=>o.v===vrai).sp,120);await G.att(700)}};
 }},
 ];
@@ -300,7 +327,7 @@ const calc=(G,ops=4)=>{const q=al(ops);let a,b;
 const premier=n=>{if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true};
 const jeuE=id=>JEUX.find(j=>j.id===id);
 // Carte réponse posée en ligne, avec un dessin au lieu d'un nombre.
-const cases4=(G,l,y=560)=>l.map((m,i)=>{const s=G.sp(R(-108,-100,216,200,30,'#fff')+m,pas(l.length,135,865)[i],y,.2);s.va({s:1},180+i*50,'back');return{v:i,sp:s}});
+const cases4=(G,l,y=560,w=216)=>l.map((m,i)=>{const s=G.sp(R(-w/2,-100,w,200,30,'#fff')+m,pas(l.length,135,865)[i],y,.2);s.va({s:1},180+i*50,'back');return{v:i,sp:s}});
 L.push(
 {id:'a_ninja',n:'Le ninja du calcul',v:'Coupe !',fam:'calcul',but:'Estimer vite si un calcul dépasse un nombre',geste:true,c:'#2b2540',t:10,f(G){
   const s0=au(G,un([20,25,30]),un([80,100,120]),un([200,250,300]));
@@ -364,7 +391,12 @@ L.push(
   const c=reponse(G,n,[n+1,n-1,n+2,n-2]);const gr=[6,5,4,3,2,1].map(v=>[l.filter(x=>x===v).length,v]).filter(x=>x[0]);return{...c,exp:()=>gr.length===l.length?[[gr.map(x=>x[1]).join(' + ')+' = '+n]]:['Regroupe les dés pareils :',gr.map(([k,v])=>k>1?`${k} × ${v}`:v).join(' + '),[`${gr.length>1?'= '+gr.map(([k,v])=>k*v).join(' + ')+' ':''}= ${n}`]],b:au(G,3.5,5,6),dire:['combien']};
 }},
 {id:'a_prix',n:'La bonne affaire',v:'Le moins cher à l’unité !',fam:'mesures',but:'Comparer des prix à l’unité',c:'#ff8a1f',t:10,f(G){
-  G.bg(FOND.rayons('#ff8a1f','#ff9c40',500,300));let l,g=0;const e=au(G,.3,.07,.05);
+  G.bg(FOND.rayons('#ff8a1f','#ff9c40',500,300));
+  // Ultra hardcore : plus de choix entre trois paquets, on tape le prix d'une autre quantité.
+  if(G.saisie){const eu=v=>(Number.isInteger(v)?v:v.toFixed(2).replace('.',','))+' €',q=entre(4,12),u=entre(3,30)*.25;let q2;do q2=entre(5,25);while(q2%q===0||q2===q);const p=q*u,n=q2*u;
+    [[q,eu(p),310,'#fff'],[q2,'?',690,'#ffd21f']].forEach(([a,t,x,co],i)=>G.sp(R(-165,-150,330,300,30,VIVES[i+1])+R(-142,-127,284,254,22,co)+T(a,0,-72,88)+T('pour',0,-8,38,INK,'opacity=".7"')+T(t,0,64,t.length>6?58:72),x,280,.3).va({s:1},220+i*70,'back'));
+    const c=clavier(G,n,{f:eu});return{...c,verbe:`Combien pour ${q2} ?`,b:11,dire:[],exp:()=>[`L’unité : ${eu(p)} ÷ ${q} = ${eu(u)}`,[`${q2} × ${eu(u)} = ${eu(n)}`]]}}
+  let l,g=0;const e=au(G,.3,.07,.05);
   do{l=[0,1,2].map(()=>{const q=au(G,un([2,3,4,5,10]),entre(3,12),entre(4,24)),u=au(G,entre(2,6),entre(5,40)*.1,entre(20,120)*.05);return{q,p:Math.round(q*u*100)/100}});var s=l.map(o=>o.p/o.q).sort((a,b)=>a-b)}while(g++<900&&(s[1]/s[0]<1+e||s[2]/s[0]>au(G,2.1,1.6,1.6)||new Set(l.map(o=>o.q)).size<3||l.every((o,i)=>!i||o.p>l[0].p===o.q>l[0].q)&&Math.random()<.1));
   const eu=v=>(Number.isInteger(v)?v:v.toFixed(2).replace('.',','))+' €',its=l.map((o,i)=>{const z=G.sp(R(-135,-165,270,330,30,VIVES[[1,2,4][i]])+R(-112,-142,224,284,22,'#fff')+T(o.q,0,-82,92)+T('pour',0,-14,40,INK,'opacity=".7"')+T(eu(o.p),0,64,eu(o.p).length>7?42:eu(o.p).length>6?48:eu(o.p).length>5?56:66),185+i*315,365,.3);z.va({s:1},220+i*70,'back');return{...o,v:o.p/o.q,sp:z}});
   const c=G.choix(its,s[0],{r:145});return{...c,b:au(G,5.5,8.5,11),dire:[],expy:600,exp:()=>[...its].sort((a,b)=>a.v-b.v).map((o,i)=>{const t=`${eu(o.p)} ÷ ${o.q} ${Number.isInteger(Math.round(o.v*1e6)/1e4)?'=':'≈'} ${eu(Math.round(o.v*100)/100)} l’unité`;return i?t:[t]})};
@@ -381,17 +413,17 @@ L.push(
   G.sp(R(-230,-125,460,250,30,'#fff')+`<path d="M-230 -60V-95A30 30 0 0 1 -200 -125H200A30 30 0 0 1 230 -95V-60Z" fill="#e8385a" stroke="${INK}" stroke-width="6"/>`+T('Aujourd’hui',0,-92,38,'#fff')+T(J[j],0,34,96),290,270,1,-3);
   G.sp(pancarte(380,190,moins?'#ffb3c4':'#b9ffde')+T(moins?'Il y a':'Dans',0,-42,50)+T((e||d)+(d>1?' jours':' jour'),0,34,e?56:76),735,275,.2,3).va({s:1},260,'back');
   const its=J.map((t,i)=>{const s=G.sp(R(-108,-44,216,88,26,'#fff')+T(t,0,3,42),i<4?155+i*230:270+(i-4)*230,i<4?480:590,.2);s.va({s:1},160+i*25,'back');return{v:i,sp:s}});
-  const c=G.choix(its,n,{r:62});its.forEach(o=>o.sp.w=50);return{...c,b:au(G,4,6.5,8.5),dire:[],exp:()=>{const s=Math.floor(d/7),q=d%7,js=q+(q>1?' jours':' jour');return s?[...(e?[`${e} = ${d}`]:[]),`${d} = ${s>1?s+' × ':''}7 + ${q}`,`Tous les 7 jours, on retombe sur ${J[j]}.`,[`${J[j]} ${moins?'−':'+'} ${js} = ${J[n]}`]]:[[J[j]+' : '+[...Array(q)].map((_,i)=>J[((j+(moins?-1:1)*(i+1))%7+7)%7]).join(', ')]]}};
+  const c=G.choix(its,n,{r:62});its.forEach(o=>o.sp.w=50);return{...c,b:e?10:au(G,4,6.5,8.5),dire:[],exp:()=>{const s=Math.floor(d/7),q=d%7,js=q+(q>1?' jours':' jour');return s?[...(e?[`${e} = ${d}`]:[]),`${d} = ${s>1?s+' × ':''}7 + ${q}`,`Tous les 7 jours, on retombe sur ${J[j]}.`,[`${J[j]} ${moins?'−':'+'} ${js} = ${J[n]}`]]:[[J[j]+' : '+[...Array(q)].map((_,i)=>J[((j+(moins?-1:1)*(i+1))%7+7)%7]).join(', ')]]}};
 }},
 {id:'a_tourne',n:'La pièce tournée',v:'La même, tournée !',fam:'espace',but:'Reconnaître une figure tournée, pas retournée',c:'#5a3fd0',t:9,f(G){
   G.bg(FOND.rayons('#5a3fd0','#684edb',500,230));const N=au(G,5,6,7),norm=c=>{const x=Math.min(...c.map(p=>p[0])),y=Math.min(...c.map(p=>p[1]));return c.map(p=>[p[0]-x,p[1]-y]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])},rot=c=>c.map(([x,y])=>[-y,x]),mir=c=>c.map(([x,y])=>[-x,y]),cle=c=>{const l=[];for(let i=0;i<4;i++){l.push(JSON.stringify(norm(c)));c=rot(c)}return l.sort()[0]};
   const pousse=(c,n)=>{while(c.length<n){const[x,y]=un(c),[a,b]=un([[1,0],[-1,0],[0,1],[0,-1]]);if(!c.some(p=>p[0]===x+a&&p[1]===y+b))c.push([x+a,y+b])}return c},lie=c=>{const v=[c[0]];for(const p of v)for(const q of c)if(!v.includes(q)&&Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])===1)v.push(q);return v.length===c.length},taille=c=>{const m=norm(c);return Math.max(...m.map(p=>Math.max(...p)))+1},tours=(c,k)=>{while(k--)c=rot(c);return c};
   let f;do f=pousse([[0,0]],N);while(cle(f)===cle(mir(f))||taille(f)>4);
   // Leurres : la figure retournée comme dans un miroir, et des figures où un seul carré a bougé.
-  const vus=[cle(f)],faux=[mir(f)];vus.push(cle(faux[0]));let g=0;while(faux.length<3&&g++<2000){const c=(Math.random()<.5?f:mir(f)).map(p=>[...p]);c.splice(al(N),1);if(!lie(c))continue;pousse(c,N);const k=cle(c);if(!vus.includes(k)&&taille(c)<=4){vus.push(k);faux.push(c)}}
+  const vus=[cle(f)],faux=[mir(f)];vus.push(cle(faux[0]));let g=0;while(faux.length<(G.ultra?5:3)&&g++<2000){const c=(Math.random()<.5?f:mir(f)).map(p=>[...p]);c.splice(al(N),1);if(!lie(c))continue;pousse(c,N);const k=cle(c);if(!vus.includes(k)&&taille(c)<=4){vus.push(k);faux.push(c)}}
   const des=(c,u,co)=>{const m=norm(c),w=Math.max(...m.map(p=>p[0]))+1,h=Math.max(...m.map(p=>p[1]))+1;return m.map(([x,y])=>`<rect x="${(x-w/2)*u}" y="${(y-h/2)*u}" width="${u}" height="${u}" rx="5" fill="${co}" stroke="${INK}" stroke-width="5"/>`).join('')};
-  G.sp(pancarte(320,290),500,255);const mod=G.sp(des(f,60,'#ffd21f'),500,255),qt=entre(1,3),l=mele([{c:tours(f,qt),ok:1},...faux.map(c=>({c:tours(c,al(4))}))]),its=cases4(G,l.map(o=>des(o.c,42,'#2fb5e8')),535),bon=l.findIndex(o=>o.ok);
-  const c=G.choix(its,bon,{r:112});return{...c,exp:()=>['Les autres sont en miroir ou déformées.',[qt===2?'La bonne a fait un demi-tour.':`La bonne a fait un quart de tour vers la ${qt===1?'droite':'gauche'}.`]],montre:async()=>{await c.montre();await mod.va({r:qt===3?-90:qt*90},700,'io');await G.att(500)},b:au(G,5,5.5,6.5),dire:[]};
+  G.sp(pancarte(320,290),500,255);const mod=G.sp(des(f,60,'#ffd21f'),500,255),qt=entre(1,3),l=mele([{c:tours(f,qt),ok:1},...faux.map(c=>({c:tours(c,al(4))}))]),its=cases4(G,l.map(o=>des(o.c,G.ultra?29:42,'#2fb5e8')),535,G.ultra?136:216),bon=l.findIndex(o=>o.ok);
+  const c=G.choix(its,bon,{r:G.ultra?72:112});return{...c,exp:()=>['Les autres sont en miroir ou déformées.',[qt===2?'La bonne a fait un demi-tour.':`La bonne a fait un quart de tour vers la ${qt===1?'droite':'gauche'}.`]],montre:async()=>{await c.montre();await mod.va({r:qt===3?-90:qt*90},700,'io');await G.att(500)},b:G.ultra?9:au(G,5,5.5,6.5),dire:[]};
 }},
 // ===== Boss =====
 {id:'a_volcan',n:'Le volcan en colère',v:'Grimpe !',fam:'nombres',but:'Sauter de calcul en calcul, ou de nombre premier en nombre premier',boss:true,c:'#7a1f3d',t:24,f(G){
@@ -422,6 +454,6 @@ L.push({id:'a_trou',n:'Le nombre caché',v:'Quel nombre ?',fam:'calcul',but:'Ret
   return{...c,b:9,dire:[],exp:()=>[`Le nombre caché, c’est ${inv.map(x=>typeof x==='number'?nf(x):x).join(' ')}.`,...det(...inv)]};
 }});
 // Jeux dont la réponse est un nombre : en Ultra hardcore, on la tape. Les autres (comparer, viser, ranger…) y sont tels quels.
-const SAISIE=new Set('fois moins flash soldes suite heure unites x avion route cubes rendu des aire boss rafale'.split(' ').map(x=>'a_'+x));
+const SAISIE=new Set('fois moins flash soldes suite heure unites x avion route cubes rendu des prix aire boss rafale'.split(' ').map(x=>'a_'+x));
 L.forEach(j=>{j.m=j.saisie==='seul'?[6]:A;if(SAISIE.has(j.id))j.saisie=true;j.adulte=true;if(j.geste)GESTES[j.id]=1;JEUX.push(j)});JEUX.forEach((j,i)=>j.i=i);
 }

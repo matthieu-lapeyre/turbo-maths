@@ -22,9 +22,9 @@ const propose=(n,pieges=[],k=4)=>{const r=[n],aj=x=>{if(x!=null&&Number.isIntege
   const v=n>=1000?[100,-100,10,-10,200]:n>=100?[10,-10,20,-20,2,-2,100]:n>=20?[10,-10,2,-2,1,-1]:[1,-1,2,-2,3];mele(v).forEach(d=>aj(n+d));let i=1;while(r.length<k)aj(n+i++);return mele(r)};
 const touches=(G,l,{y=570,f=nf,c='#fff',w=214}={})=>l.map((v,i)=>{const t=f(v),s=G.sp(R(-w/2,-60,w,120,30,c)+T(t,0,4,t.length>6?46:t.length>4?58:74),pas(l.length,l.length===3?210:140,l.length===3?790:860)[i],y+160);s.va({y},240+i*50,'back');return{v,sp:s}});
 // ---------- réponse à taper (Ultra hardcore) ----------
-// Aucune proposition : un clavier, et le nombre exact (tol : écart accepté, pour l'angle : la moitié de ce qui sépare deux propositions). « Coup d'œil » garde ses propositions : à taper, il était impossible. Rien n'indique la longueur de la réponse, et seul OK la valide.
+// Aucune proposition : un clavier, et le nombre exact « Coup d'œil » et « Le compas dans l'œil » gardent leurs propositions : une estimation ne se tape pas. Rien n'indique la longueur de la réponse, et seul OK la valide.
 // ext : la touche en plus (virgule, signe moins ou « h »). bon : appelé à chaque bonne réponse quand plusieurs calculs se suivent ; question(n) passe alors au suivant.
-const clavier=(G,n,{f=nf,ext=',',gagne,bon,tol=0}={})=>{
+const clavier=(G,n,{f=nf,ext=',',gagne,bon}={})=>{
   let buf='',but=n,occ=false;const heure=ext==='h',u=heure?'':f(1).replace(/[\d,]+/,''),touches_={};
   const lit=()=>{if(heure){const m=buf.match(/^(\d{1,2})h(\d{1,2})$/)||buf.match(/^(\d{0,2}?)(\d{1,2})$/);return m&&+m[2]<60?+m[1]*60+ +m[2]:NaN}return/\d/.test(buf)?parseFloat(buf.replace('−','-').replace(',','.')):NaN};
   const vers=()=>heure?f(but).replace(/ /g,''):String(Math.round(but*1e4)/1e4).replace('-','−').replace('.',',');
@@ -33,7 +33,7 @@ const clavier=(G,n,{f=nf,ext=',',gagne,bon,tol=0}={})=>{
   const montre=(t,c='#fffdf5',co=INK)=>ecran.html(R(-L_/2,-H_/2,L_,H_,26,c,INK,8)+(t?T(t,0,4,Math.min(96,H_*.62,(L_-36)/(t.length*.56)),co):`<path class="pulse" d="M0 ${-H_*.25}V${H_*.25}" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>`));
   const maj=()=>montre(buf?joli(buf)+u:'');
   const presse=k=>{if(occ||G.fini||!G.vif)return;const s=touches_[k];if(!s)return;s.set({s:.88});s.va({s:1},110);
-    if(k==='OK'){if(!/\d/.test(buf))return;const v=lit();if(Math.abs(v-but)<=tol+1e-6){occ=true;montre(joli(buf)+u,'#8effa8');if(bon)bon();else{G.vif=false;Promise.resolve(gagne?.()).then(()=>G.juste(ecran))}}
+    if(k==='OK'){if(!/\d/.test(buf))return;const v=lit();if(Math.abs(v-but)<1e-6){occ=true;montre(joli(buf)+u,'#8effa8');if(bon)bon();else{G.vif=false;Promise.resolve(gagne?.()).then(()=>G.juste(ecran))}}
       else{montre(joli(buf)+u,'#ffb3c4');G.faux('erreur',ecran);if(!G.fini){buf='';G.att(400).then(()=>{if(!buf&&!G.fini)maj()})}}return}
     FX.clic();if(k==='⌫')buf=buf.slice(0,-1);else if(k==='−')buf=buf[0]==='−'?buf.slice(1):'−'+buf;else if(k===','){if(!buf.includes(','))buf=(buf||'0')+','}else if(k==='h'){if(/^\d{1,2}$/.test(buf))buf+='h'}else if(buf.replace(/\D/g,'').length<7)buf+=k;maj()};
   // En hauteur (téléphone debout), un vrai pavé sous le jeu. Sinon deux rangées en bas du jeu, l'écran à gauche.
@@ -205,8 +205,8 @@ const L=[
   const e=au(G,40,30,20),a=au(G,un([20,45,60,90,120,150,170]),entre(3,34)*5,entre(12,172)),ro=entre(0,359),r=215,P=t=>{const u=(t-0)*TAU/360;return[r*Math.cos(u),-r*Math.sin(u)]},mi=ro+a/2,cx=500-90*Math.cos(mi*TAU/360),cy=285+80*Math.sin(mi*TAU/360),q=90,[x1,y1]=P(ro),[x2,y2]=P(ro+a);
   G.sp(`<path d="M0 0L${x1*q/r} ${y1*q/r}A${q} ${q} 0 0 0 ${x2*q/r} ${y2*q/r}Z" fill="#ffd21f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M${x1} ${y1}L0 0L${x2} ${y2}" fill="none" stroke="#e8385a" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>`,cx,cy,.4).va({s:1},220,'back');
   let k,op;do{k=al(4);op=[...Array(4)].map((_,i)=>a+(i-k)*e)}while(op[0]<5||op[3]>179);
-  const c=G.saisie?clavier(G,a,{f:v=>v+'°',tol:e/2}):G.choix(touches(G,op,{f:v=>v+'°'}),a,{r:112});// Repère en pointillés : l'angle droit, ou l'angle plat s'il est plus proche.
-  const ref=a>135?180:90;return{...c,verbe:G.saisie?'Quel angle, à peu près ?':undefined,b:au(G,3.2,3.6,4.2),dire:[],exp:()=>a===90?[['C’est un angle droit, comme le coin d’une feuille : 90°']]:[`En pointillés, un angle ${ref===90?'droit : 90°':'plat : 180°'}`,[`Ici, ${Math.abs(a-ref)}° de ${a<ref?'moins':'plus'} : ${a}°`]],
+  const c=G.choix(touches(G,op,{f:v=>v+'°'}),a,{r:112});// Repère en pointillés : l'angle droit, ou l'angle plat s'il est plus proche.
+  const ref=a>135?180:90;return{...c,b:au(G,3.2,3.6,4.2),dire:[],exp:()=>a===90?[['C’est un angle droit, comme le coin d’une feuille : 90°']]:[`En pointillés, un angle ${ref===90?'droit : 90°':'plat : 180°'}`,[`Ici, ${Math.abs(a-ref)}° de ${a<ref?'moins':'plus'} : ${a}°`]],
     montre:async()=>{if(a!==90){const[x,y]=P(ro+ref);G.sp(`<path d="M0 0L${x} ${y}" stroke="${INK}" stroke-width="9" stroke-linecap="round" stroke-dasharray="4 20"/>`,cx,cy)}await c.montre()}};
 }},
 {id:'a_range',n:'Le podium',v:'Du plus petit au plus grand !',fam:'nombres',but:'Ranger négatifs, décimaux et fractions',geste:true,c:'#5a3fd0',t:8,f(G){
@@ -422,6 +422,6 @@ L.push({id:'a_trou',n:'Le nombre caché',v:'Quel nombre ?',fam:'calcul',but:'Ret
   return{...c,b:9,dire:[],exp:()=>[`Le nombre caché, c’est ${inv.map(x=>typeof x==='number'?nf(x):x).join(' ')}.`,...det(...inv)]};
 }});
 // Jeux dont la réponse est un nombre : en Ultra hardcore, on la tape. Les autres (comparer, viser, ranger…) y sont tels quels.
-const SAISIE=new Set('fois moins flash soldes suite heure unites x avion route cubes rendu des aire angle boss rafale'.split(' ').map(x=>'a_'+x));
+const SAISIE=new Set('fois moins flash soldes suite heure unites x avion route cubes rendu des aire boss rafale'.split(' ').map(x=>'a_'+x));
 L.forEach(j=>{j.m=j.saisie==='seul'?[6]:A;if(SAISIE.has(j.id))j.saisie=true;j.adulte=true;if(j.geste)GESTES[j.id]=1;JEUX.push(j)});JEUX.forEach((j,i)=>j.i=i);
 }

@@ -1,7 +1,7 @@
 // Moteur : horloge, sprites, toucher, mini-jeu en cours, enchaînement façon « micro-jeux ».
 const NS='http://www.w3.org/2000/svg',$id=i=>document.getElementById(i),zone=$id('jeu'),svg=$id('repere');
 // Numéro affiché en bas de l'accueil : l'augmenter à chaque publication, ici et dans les « ?v= » d'index.html (site).
-const VERSION=26;
+const VERSION=27;
 const TM={rate:1};window.TM=TM; // rate : accélère l'horloge pour les tests
 const al=n=>Math.floor(Math.random()*n),entre=(a,b)=>a+al(b-a+1),mele=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=al(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},un=a=>a[al(a.length)];
 // Hors iPad et iPhone, les calques séparés font clignoter les transitions (Chrome) : tout est dessiné dans un seul calque, et le robot et les rayons sont animés ici, pas en CSS.
@@ -49,24 +49,24 @@ const niveau=(lv=P.lv)=>NIVEAUX[JO][lv]||NIVEAUX[JO][0],mRef=L=>L.m[L.m.length-1
 const CHAPITRES=[
   // Période 1
   {k:0,n:'Compter jusqu’à 10',c:'#ff5f8f',j:'ballons0:10 frotte0:10 pluie0 croco0 ninja0 train0 grenouille0:10 frise0:10 course0',bn:'Le volcan',boss:['volcan',0,{}]},
-  {k:1,n:'Ajouter, enlever, faire 10',c:'#4fc64f',j:'oeufs0 bulles0 taupes0 biscuits0 moins0:10 eclair0 eclairmoins0 trou0 bus0',bn:'Les petites météorites',boss:['meteores',0,{mode:'petit',c:['#4fc64f','#c9f5b0'],f:'#1f5a3a',f2:'#266b45'}]},
+  {k:1,n:'Ajouter, enlever, faire 10',c:'#4fc64f',j:'oeufs0 bulles0 taupes0 biscuits0 moins0:10 eclair0 eclairmoins0 trou0 bus0 avantapres1 repare1',bn:'Les petites météorites',boss:['meteores',0,{mode:'petit',c:['#4fc64f','#c9f5b0'],f:'#1f5a3a',f2:'#266b45'}]},
   {k:12,n:'Premiers doubles et positions',c:'#2fb5e8',j:'coccinelle0 papillon0 cles0 doubleclair0 position1 voiture0 motif0',bn:'Le géant des doubles',boss:['geant',0,{types:['double','miroir'],c:['#2fb5e8','#b5e8ff'],f:'#2b2a6b',f2:'#353480'}]},
   // Période 2
   {k:3,n:'Les dizaines et la monnaie',c:'#ff8a1f',j:'ouvre1 emballe1 ballons2:59 fusee2:59 flechettes2:59 coffre2:59 cartes2:59 du2:59 pareil2:59 monnaie2:59 portemonnaie2:59',bn:'Le géant des dizaines',boss:['geant',2,{max:59,types:['barres','dit','sous','barres'],c:['#ff8a1f','#ffd09a'],f:'#6b2a14',f2:'#7d341b'}]},
-  {k:13,n:'Comparer : plus petit, plus grand',c:'#ffc928',j:'croco2:79 signe2:79 ninja2:79 train2:79 entre2:79 droite2:79 frise2:79 grenouille2:79',bn:'Le volcan d’automne',boss:['volcan',2,{max:79,c:['#6b3a0a','#5a2f08','#452405']}]},
-  {k:4,n:'Les doubles et les tables',c:'#a06bff',j:'coccinelle1 papillon1 cles1 doubleclair1 dixplus1 eclair1 eclairmoins1 trou2 taupes1:20',bn:'La pluie de météorites',boss:['meteores',1,{mode:'vingt',c:['#a06bff','#dcc8ff']}]},
+  {k:13,n:'Comparer : plus petit, plus grand',c:'#ffc928',j:'croco2:79 signe2:79 crocos2:79 ninja2:79 train2:79 entre2:79 droite2:79 frise2:79 grenouille2:79',bn:'Le voleur de signes',boss:['voleur',2,{max:79,c:['#ff8a1f','#ffd09a'],f:'#5a2f08',f2:'#6b3a0a'}]},
+  {k:4,n:'Les doubles et les tables',c:'#a06bff',j:'coccinelle1 papillon1 cles1 doubleclair1 dixplus1 eclair1 eclairmoins1 trou2 taupes1:20 avantapres2:59 repare2:59',bn:'La pluie de météorites',boss:['meteores',1,{mode:'vingt',c:['#a06bff','#dcc8ff']}]},
   // Période 3
-  {k:6,n:'Les nombres jusqu’à 100',c:'#ff5f8f',j:'puzzle3 ascenseur3 droite3 entre3 signe3 fusee3 coffre3:dix cartes3 machine3:dix',bn:'La grande montagne',boss:['volcan',3,{c:['#1f2f7a','#182560','#111a48']}]},
+  {k:6,n:'Les nombres jusqu’à 100',c:'#ff5f8f',j:'puzzle3 ascenseur3 droite3 entre3 signe3 crocos3 fusee3 coffre3:dix cartes3 machine3:dix',bn:'La grande montagne',boss:['volcan',3,{c:['#1f2f7a','#182560','#111a48']}]},
   {k:5,n:'Longueurs et centimètres',c:'#8fd44e',j:'serpents1 crayons1 chenille1 chenille3 trait2 droite0',bn:'Le géant mesureur',boss:['geant',1,{types:['cm','cm','long'],c:['#7ac23a','#d8f7b8'],f:'#24503a',f2:'#2c6046'}]},
   {k:8,n:'Solides et quadrillage',c:'#ffc928',j:'solides2 objets2 faces2 devine2 cubes2 briques2 plan2 copie2',bn:'Le monstre des solides',boss:['geant',2,{types:['solide'],c:['#f2b619','#fff0b0'],f:'#5c3d0a',f2:'#6e4a10'}]},
   // Période 4
-  {k:7,n:'Calculer jusqu’à 100',c:'#2fb5e8',j:'colonnes3 machine3 taupes3 moins3 dixplus3 trou3 vrai3',bn:'La tempête de météorites',boss:['meteores',3,{mode:'diz',c:['#2fb5e8','#b5e8ff'],f:'#3a1456',f2:'#5a2a82'}]},
+  {k:7,n:'Calculer jusqu’à 100',c:'#2fb5e8',j:'colonnes3 machine3 taupes3 moins3 dixplus3 trou3 vrai3 avantapres3 repare3',bn:'La tempête de météorites',boss:['meteores',3,{mode:'diz',c:['#2fb5e8','#b5e8ff'],f:'#3a1456',f2:'#5a2a82'}]},
   {k:2,n:'Formes, règle et mètre',c:'#ff8a1f',j:'formes2 encastre2 sommets2 aligne2 regle2 geoplan2 metre2',bn:'Le géant des formes',boss:['geant',2,{types:['cotes','sommets'],c:['#ff8a1f','#ffd09a'],f:'#2b2a6b',f2:'#353480'}]},
   {k:14,n:'Partages, rangs et nombres en lettres',c:'#4fc64f',j:'assiettes2 sachets2 memepart2 chocolat2 papillon2:moitie mots2:59 rang203',bn:'Le géant gourmand',boss:['geant',2,{types:['fois','moitie','manque'],c:['#ff5f8f','#ffc2d6'],f:'#6b1f4a',f2:'#7d2858'}]},
   // Période 5
   {k:9,n:'Heure, balance et monnaie',c:'#a06bff',j:'horloge3 heure3 moment2 balance2 bourse3 appoint3 rendu3',bn:'Le géant pressé',boss:['geant',2,{types:['sous','heure'],c:['#2fa38f','#b0efe2'],f:'#123f4a',f2:'#184c59'}]},
   {k:10,n:'Problèmes, tableaux et robots',c:'#ff8a1f',j:'histoires2 histoires3 bus3:grand cachette3:grand tableau2 graphique2 sondage2 quadrillage2 code2',bn:'Le géant des problèmes',boss:['geant',3,{types:['tout','partie','partie','fois','manque'],c:['#8a4be0','#dcc8ff'],f:'#12405c',f2:'#184e6f'}]},
-  {k:11,n:'Le grand final',c:'#ff5f8f',j:'colonnes3 taupes3 moins3 trou3 dixplus3 histoires3 eclair3 eclairmoins3 doubleclair3 machine3 coffre3 signe3 heure3 trait3 code2',bn:'Le roi des géants',boss:['geant',3,{types:['deuxr','deuxr','moins2','dit','deux','plusd'],N:7,c:['#5a3fd8','#ffd21f'],f:'#22143a',f2:'#2e1c4e'}]},
+  {k:11,n:'Le grand final',c:'#ff5f8f',j:'colonnes3 taupes3 moins3 trou3 dixplus3 histoires3 eclair3 eclairmoins3 doubleclair3 machine3 coffre3 crocos3 repare3 heure3 trait3 code2',bn:'Le roi des géants',boss:['geant',3,{types:['deuxr','deuxr','moins2','dit','deux','plusd'],N:7,c:['#5a3fd8','#ffd21f'],f:'#22143a',f2:'#2e1c4e'}]},
 ].map((c,i)=>({...c,j:c.j.split(' ').map(x=>{const[,id,m,rg]=x.match(/^(\w+)(\d)(?::(\w+))?$/);return[id,+m,rg]}),boss:[c.boss[0],c.boss[1],{...c.boss[2],ch:(i*5+2)%16}]}));
 // Les cinq périodes, pour l'Entraînement enfant : les jeux de leurs trois chapitres.
 const PERIODES=[0,1,2,3,4].map(p=>CHAPITRES.slice(p*3,p*3+3)),jeuxPeriode=p=>PERIODES[p].flatMap(c=>c.j);
@@ -476,7 +476,7 @@ const tempsMini=d=>Math.max(.75,.9-.03*Math.max(0,d-4));
 const essaisLoin=(t,d)=>Math.max(1,t-(d>=6)-(d>=9));
 // Enfant : secondes qu'il faut à un bon joueur, avec les nombres les plus grands, pour lire, réfléchir et faire les gestes.
 // Aux vitesses rapides, le temps donné est d'au moins 1,6 fois ce repère, et d'au plus 2,8 fois en Extrême et 4 fois en Rapide ; en Survie il ne descend pas sous 0,9 fois (1,3 aux vitesses calmes).
-const BE={ballons:3,fusee:5.5,croco:2.2,train:4.5,grenouille:2.8,pluie:5,puzzle:3,flechettes:1.8,coffre:6,cartes:3.2,vrai:2.8,ascenseur:6.5,ouvre:7,monnaie:5.5,emballe:5.5,ninja:5,relie:5,frotte:4.5,oeufs:3,bulles:4,taupes:4,coccinelle:2.3,dixplus:4.5,biscuits:2,cachette:2.2,bus:1.8,voiture:3.2,course:2.4,serpents:1.8,chenille:2.3,formes:3.5,copie:5,quadrillage:4.5,chocolat:2.6,horloge:3.4,assiettes:2.6,solides:2.1,objets:2.3,faces:2.5,sommets:3,aligne:1.8,encastre:5.6,position:2,motif:2.5,cubes:3.2,balance:3,trait:3,bourse:3.5,rendu:4.2,tableau:2.8,graphique:2.6,mots:2.7,droite:2.6,moins:3.8,colonnes:7,memepart:5.5,du:2.1,pareil:4.5,frise:4.8,machine:2.6,signe:2.8,rang20:4,entre:2.7,trou:2.8,eclair:1.9,eclairmoins:2,doubleclair:2,papillon:2.6,cles:6.5,histoires:3.2,sachets:3.8,metre:2.2,crayons:4.6,appoint:5.5,portemonnaie:4.8,heure:2.1,moment:2.8,devine:2.4,regle:3,geoplan:3,code:7.5,plan:3,briques:6.2,sondage:7,volcan:9,meteores:11,geant:15};
+const BE={ballons:3,fusee:5.5,croco:2.2,train:4.5,grenouille:2.8,pluie:5,puzzle:3,flechettes:1.8,coffre:6,cartes:3.2,vrai:2.8,ascenseur:6.5,ouvre:7,monnaie:5.5,emballe:5.5,ninja:5,relie:5,frotte:4.5,oeufs:3,bulles:4,taupes:4,coccinelle:2.3,dixplus:4.5,biscuits:2,cachette:2.2,bus:1.8,voiture:3.2,course:2.4,serpents:1.8,chenille:2.3,formes:3.5,copie:5,quadrillage:4.5,chocolat:2.6,horloge:3.4,assiettes:2.6,solides:2.1,objets:2.3,faces:2.5,sommets:3,aligne:1.8,encastre:5.6,position:2,motif:2.5,cubes:3.2,balance:3,trait:3,bourse:3.5,rendu:4.2,tableau:2.8,graphique:2.6,mots:2.7,droite:2.6,moins:3.8,colonnes:7,memepart:5.5,du:2.1,pareil:4.5,frise:4.8,machine:2.6,signe:2.8,rang20:4,entre:2.7,trou:2.8,eclair:1.9,eclairmoins:2,doubleclair:2,papillon:2.6,cles:6.5,histoires:3.2,sachets:3.8,metre:2.2,crayons:4.6,appoint:5.5,portemonnaie:4.8,heure:2.1,moment:2.8,devine:2.4,regle:3,geoplan:3,code:7.5,plan:3,briques:6.2,sondage:7,volcan:9,meteores:11,geant:15,avantapres:6,crocos:7,repare:7,voleur:12};
 // Temps mesuré (ms) quand l'animation impose son rythme : [vitesses calmes, vitesses rapides].
 const NT={pluie:[11000,6500],ascenseur:[12500,7500],ninja:[5000,6500],meteores:[10000,10000],a_ninja:[6500,6500],a_meteores:[12000,12000]};
 // ---------- jouer un mini-jeu, avec démonstration la première fois ----------

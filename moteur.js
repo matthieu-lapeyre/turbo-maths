@@ -1,7 +1,7 @@
 // Moteur : horloge, sprites, toucher, mini-jeu en cours, enchaînement façon « micro-jeux ».
 const NS='http://www.w3.org/2000/svg',$id=i=>document.getElementById(i),zone=$id('jeu'),svg=$id('repere');
 // Numéro affiché en bas de l'accueil : l'augmenter à chaque publication, ici et dans les « ?v= » d'index.html (site).
-const VERSION=19;
+const VERSION=20;
 const TM={rate:1};window.TM=TM; // rate : accélère l'horloge pour les tests
 const al=n=>Math.floor(Math.random()*n),entre=(a,b)=>a+al(b-a+1),mele=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=al(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},un=a=>a[al(a.length)];
 // Hors iPad et iPhone, les calques séparés font clignoter les transitions (Chrome) : tout est dessiné dans un seul calque, et le robot et les rayons sont animés ici, pas en CSS.
@@ -37,7 +37,10 @@ let PLAF=0;const maxi=m=>PLAF||MONDES[m].max;
 const NIVEAUX={
   enfant:[{m:[0],v:0,t:3,n:'Petits nombres'},{m:[1,2],v:0,t:2,n:'Nombres moyens'},{m:[3],v:0,t:2,n:'Grands nombres'},{m:[3],v:2,t:2,n:'Rapide'},{m:[3],v:3,t:1,n:'Extrême'}],
   // Adulte : même rythme et même accélération à tous les niveaux (a : l'allure jouée). Seuls changent les calculs et les erreurs permises. v ne sert plus qu'à la clé des records.
-  adulte:[{m:[4],v:1,t:3,n:'Facile'},{m:[5],v:2,t:2,n:'Moyen'},{m:[6],v:2,t:2,n:'Difficile'},{m:[6],v:3,t:1,n:'Hardcore'}].map(L=>({...L,a:2})),
+  adulte:[{m:[4],v:1,t:3,n:'Facile'},{m:[5],v:2,t:2,n:'Moyen'},{m:[6],v:2,t:2,n:'Difficile'},{m:[6],v:3,t:1,n:'Hardcore'},
+    // Ultra hardcore : tous les réglages de Hardcore (calculs, temps, erreurs), mais aucune réponse proposée (s) : on tape le nombre exact (clavier, adultes.js).
+    // Choix de Matthieu : la frappe est comprise dans le temps de Hardcore, sans rallonge.
+    {m:[6],v:4,t:1,s:true,n:'Ultra hardcore'}].map(L=>({...L,a:2})),
 };
 const niveau=(lv=P.lv)=>NIVEAUX[JO][lv]||NIVEAUX[JO][0],mRef=L=>L.m[L.m.length-1];
 // L'aventure : quinze chapitres, trois pour chacune des cinq périodes de l'année. Un jeu arrive quand sa notion a pu être vue en classe, jamais avant.
@@ -96,6 +99,8 @@ function charge(){
   if(P.lv==null){const w=P.w||0,v=P.sp||0;P.lv=!o?0:JO==='adulte'?(w<=3?0:w===4?(v<=1?0:1):w===5?2:v>=3?4:3):w===0?0:w<3?1:v<=1?2:v===2?3:4}
   // Adulte : les cinq anciens niveaux deviennent Facile, Moyen, Difficile, Hardcore.
   if(JO==='adulte'&&P.nv!==2){if(o&&o.nv!==2&&o.lv!=null)P.lv=[0,0,1,2,3][P.lv]??0;P.nv=2}
+  // Les étoiles du cinquième niveau adulte d'avant (disparu depuis) ne valent pas pour Ultra hardcore.
+  if(JO==='adulte'&&!P.u){delete P.et.n4;delete P.rec.n4;P.u=1}
   if(!NIVEAUX[JO][P.lv])P.lv=0;P.av=P.av||{};rangeAv();
 }
 charge();
@@ -139,6 +144,7 @@ const Monde={
 function changeJoueur(j){if(j===JO)return;garde(true);JO=j;try{localStorage.setItem('turbomaths-joueur',JSON.stringify(j))}catch{}charge();relie()}
 function fusion(o){
   if(P.gommeA&&P.gommeA>(o.maj||0))return; // effacé ici après la dernière sauvegarde
+  if(JO==='adulte'&&!o.u){delete o.et?.n4;delete o.rec?.n4}
   P.pts=Math.max(P.pts,o.pts||0);P.nch=Math.max(P.nch||0,o.nch||0);if(!P.pseudo&&o.pseudo)P.pseudo=o.pseudo;
   for(const k in o.et||{})P.et[k]=Math.max(P.et[k]||0,o.et[k]);if(!P.avm)for(const k in o.av||{})P.av[k]=Math.max(P.av[k]||0,o.av[k]);
   (o.slots||[]).forEach((x,k)=>{if(!x||k>=SLOTS)return;const y=P.slots[k];if(!y){if(!P.gommeS)P.slots[k]=x}else if(y.d===x.d&&y.nom===x.nom){for(const c in x.av||{})y.av[c]=Math.max(y.av[c]||0,x.av[c]);y.o=[...new Set([...y.o||[],...x.o||anciensOuverts(x.av||{})])]}});rangeAv();
@@ -207,6 +213,10 @@ zone.addEventListener('pointerdown',e=>{
 });
 addEventListener('pointermove',e=>{if(e.pointerId===doigt&&jeuCourant)jeuCourant.bouge(...point(e),true)});
 for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{if(e.pointerId===doigt){doigt=null;if(jeuCourant)jeuCourant.haut(...point(e),true)}});
+// Réponse à taper (Ultra hardcore) : le clavier de l'ordinateur marche aussi. Les chiffres du haut se lisent par leur touche : pas besoin de Maj en AZERTY.
+addEventListener('keydown',e=>{const G=jeuCourant;if(!G?.saisie||pause||e.ctrlKey||e.metaKey||e.altKey||document.body.dataset.ecran!=='jeu')return;
+  const c=/^Digit(\d)$/.exec(e.code),k=c?c[1]:/^\d$/.test(e.key)?e.key:{Enter:'OK',Backspace:'⌫',Delete:'⌫',',':',','.':',','-':'−',h:'h',H:'h',':':'h'}[e.key];if(!k)return;e.preventDefault();
+  if(k==='OK'&&G.passe){const f=G.passe;G.passe=null;f();return}if(!(e.repeat&&k!=='⌫'))G.touche?.(k)});
 zone.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});zone.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ---------- un mini-jeu ----------
@@ -473,7 +483,7 @@ const NT={pluie:[11000,6500],ascenseur:[12500,7500],ninja:[5000,6500],meteores:[
 let tour=0;
 const vivant=t=>t===tour;
 async function micro(j,o,t,pl){
-  const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,e:o.e,seul:o.seul,rg:o.rg,classe:o.classe,dur:o.dur||0,chrono:o.classe||P.opt.chrono||j.chronoForce};
+  const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,e:o.e,seul:o.seul,rg:o.rg,saisie:o.saisie,classe:o.classe,dur:o.dur||0,chrono:o.classe||P.opt.chrono||j.chronoForce};
   const demo=o.demo;
   if(demo){
     const D=new Partie(j,{...opt,v:0,demo:true,chrono:false});jeuCourant=D;pl.boite.style.display='';await pl.entre(j.c);if(!vivant(t))return;
@@ -494,24 +504,28 @@ async function micro(j,o,t,pl){
   note_(j,o,r);
   return{r,G};
 }
+// Ultra hardcore a son propre suivi : ses échecs ne changent ni les étoiles ni le tirage des autres niveaux.
+const cleSk=(j,s)=>s?'u-'+j.id:j.id;
 function note_(j,o,r){
-  const s=P.sk[j.id]=P.sk[j.id]||{n:0,ok:0,rec:.5};s.n++;if(r.parfait)s.ok++;s.rec=s.rec*.7+(r.parfait?.3:0);
-  P.log.push({t:Date.now(),j:j.id,m:o.m,v:o.v,ok:r.parfait?1:r.ok?.5:0,e:r.tag||undefined,ms:r.ms});P.log=P.log.slice(-400);garde();
+  const c=cleSk(j,o.saisie),s=P.sk[c]=P.sk[c]||{n:0,ok:0,rec:.5};s.n++;if(r.parfait)s.ok++;s.rec=s.rec*.7+(r.parfait?.3:0);
+  P.log.push({t:Date.now(),j:j.id,...(o.saisie?{u:1}:{}),m:o.m,v:o.v,ok:r.parfait?1:r.ok?.5:0,e:r.tag||undefined,ms:r.ms});P.log=P.log.slice(-400);garde();
 }
 // Jeux qui demandent autre chose que toucher une réponse.
 const GESTES=Object.fromEntries('fusee train pluie puzzle coffre cartes ascenseur ouvre monnaie bulles taupes coccinelle dixplus voiture formes copie quadrillage chocolat horloge emballe ninja relie frotte sommets encastre memepart rendu trait droite colonnes frise'.split(' ').map(k=>[k,1]));
 // tous : en Survie, les familles retirées dans les réglages reviennent, pour que chacun joue aux mêmes jeux.
-const dispo=(m,tous)=>JEUX.filter(j=>!j.boss&&j.m.includes(m)&&(tous||!P.opt.non[j.fam]&&!(j.plus&&P.opt.non.plus))&&!(j.voix&&!(P.opt.voix)));
+// saisie : au niveau Ultra hardcore, seulement les jeux dont la réponse se tape ; ceux marqués « seul » n'existent que là.
+const auNiveau=(j,L)=>L.s?!!j.saisie:j.saisie!=='seul';
+const dispo=(m,tous,L={})=>JEUX.filter(j=>!j.boss&&j.m.includes(m)&&auNiveau(j,L)&&(tous||!P.opt.non[j.fam]&&!(j.plus&&P.opt.non.plus))&&!(j.voix&&!(P.opt.voix)));
 // Tirage : jamais deux fois de suite, et ce qui est raté revient plus souvent.
 // La valeur des dizaines est la priorité ; six jeux nouveaux au plus par partie.
 const PRIORITE=['eclair','eclairmoins','ballons','ouvre','emballe','frotte','du','pareil','frise','fusee','coffre','cartes','vrai','flechettes','monnaie'];
 // pool : à l'Entraînement enfant, les jeux de la période, [jeu, taille, réglage].
-function tire(m,recents,neufs=0,tous=false,pool=null){
-  let l=pool?JEUX.filter(j=>pool.some(x=>x[0]===j.id)):dispo(m,tous);if(pool){const c=l.filter(j=>!P.opt.non[j.fam]&&!(j.plus&&P.opt.non.plus));if(c.length)l=c}if(P.opt.demo&&neufs>=6){const c=l.filter(j=>P.vu[j.id]);if(c.length>3)l=c}const f=l.filter(j=>!recents.slice(-Math.min(7,l.length-1)).includes(j.id));if(f.length)l=f;
+function tire(m,recents,neufs=0,tous=false,pool=null,L={}){
+  let l=pool?JEUX.filter(j=>pool.some(x=>x[0]===j.id)):dispo(m,tous,L);if(pool){const c=l.filter(j=>!P.opt.non[j.fam]&&!(j.plus&&P.opt.non.plus));if(c.length)l=c}if(P.opt.demo&&neufs>=6){const c=l.filter(j=>P.vu[j.id]);if(c.length>3)l=c}const f=l.filter(j=>!recents.slice(-Math.min(7,l.length-1)).includes(j.id));if(f.length)l=f;
   // Le geste change le plus souvent possible : pas deux « touche la bonne réponse » de suite.
   const fder=JEUX.find(j=>j.id===recents[recents.length-1])?.fam;
   const der=recents.length&&!GESTES[recents[recents.length-1]];
-  const p=l.map(j=>{const s=P.sk[j.id];return(der&&!GESTES[j.id]?.4:1)*(j.fam===fder?.5:1)*(s?1+2.2*(1-s.rec):2)*(m&&PRIORITE.includes(j.id)?1.6:1)});let x=Math.random()*p.reduce((a,b)=>a+b,0);
+  const p=l.map(j=>{const s=P.sk[cleSk(j,L.s)];return(der&&!GESTES[j.id]?.4:1)*(j.fam===fder?.5:1)*(s?1+2.2*(1-s.rec):2)*(m&&PRIORITE.includes(j.id)?1.6:1)});let x=Math.random()*p.reduce((a,b)=>a+b,0);
   for(let i=0;i<l.length;i++)if((x-=p[i])<=0)return l[i];return l[l.length-1];
 }
 
@@ -539,11 +553,11 @@ async function partie({mode='partie',lv=P.lv,jeu,ch=0,dif=sauv()?.d||0,m:mf,rg:r
     if(tr&&boss){const l=PERIODES[pe].map(c=>c.boss);Bo=l[(P.sk.nb=((P.sk.nb|0)+1))%l.length];m=Bo[1]}
     if(boss){pl.vis('vite');pl.titre(av?C.bn+' !':'Attention, boss !','#fff');FX.boss();dire('boss');await pl.att(1900);if(!vivant(t))return}
     // La revanche : un jeu raté revient deux jeux plus tard, avec une autre question.
-    const rv=!boss&&!av&&mode!=='solo'&&revs.length&&revs[0].a<=n?revs.shift():null,bosses=boss&&!Bo?JEUX.filter(j=>j.boss&&j.m.includes(m)):[];
-    const j=rv?rv.j:mode==='solo'?jeu:boss?(Bo?JEUX.find(x=>x.id===Bo[0]):bosses[(P.sk.nb=((P.sk.nb|0)+1))%bosses.length]):av?JEUX.find(x=>x.id===liste[n][0]):tire(m,rec,neufs,inf,pool);if(pool&&!boss&&!rv)[,m,rg]=un(pool.filter(x=>x[0]===j.id));rec.push(j.id);if(!boss&&!P.vu[j.id])neufs++;
+    const rv=!boss&&!av&&mode!=='solo'&&revs.length&&revs[0].a<=n?revs.shift():null,bosses=boss&&!Bo?JEUX.filter(j=>j.boss&&j.m.includes(m)&&auNiveau(j,L)):[];
+    const j=rv?rv.j:mode==='solo'?jeu:boss?(Bo?JEUX.find(x=>x.id===Bo[0]):bosses[(P.sk.nb=((P.sk.nb|0)+1))%bosses.length]):av?JEUX.find(x=>x.id===liste[n][0]):tire(m,rec,neufs,inf,pool,L);if(pool&&!boss&&!rv)[,m,rg]=un(pool.filter(x=>x[0]===j.id));rec.push(j.id);if(!boss&&!P.vu[j.id])neufs++;
     if(rv){pl.vis('vite');pl.titre('La revanche !');FX.vite();dire('revanche');await pl.att(1500);if(!vivant(t))return}
     pl.vis('',av&&boss?'!':n+1);pl.sansTitre();await pl.att(v>=2?Math.max(140,450*souffle()):650*souffle());if(!vivant(t))return;
-    const q=await micro(j,{m:rv?rv.m:m,rg:rv?rv.rg:rg,v,k,e:souffle(),tent:inf&&JO==='adulte'?essaisLoin(tent,niv-1):tent,seul:av||inf,classe:inf,dur:inf?niv-1:0,bs:boss&&Bo?Bo[2]:null,demo:P.opt.demo&&!P.vu[j.id]},t,pl);if(!q||!vivant(t))return;
+    const q=await micro(j,{m:rv?rv.m:m,rg:rv?rv.rg:rg,v,k,e:souffle(),tent:inf&&JO==='adulte'?essaisLoin(tent,niv-1):tent,seul:av||inf,saisie:j.saisie==='seul'||!!(L.s&&j.saisie),classe:inf,dur:inf?niv-1:0,bs:boss&&Bo?Bo[2]:null,demo:P.opt.demo&&!P.vu[j.id]},t,pl);if(!q||!vivant(t))return;
     n++;const{r,G}=q;
     const pt=r.parfait?(rv?3:2):1;if(!r.parfait&&!boss&&!rv&&!av&&mode!=='solo'&&nrev<(inf?99:2)){revs.push({j,m,rg,a:n+2});nrev++}
     // Les points ne comptent qu'en Survie : 100 du premier coup, 50 sinon, jusqu'à 300 de plus selon le temps restant.

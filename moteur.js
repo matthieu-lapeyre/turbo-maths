@@ -56,7 +56,7 @@ const CHAPITRES=[
   {k:13,n:'Comparer : plus petit, plus grand',c:'#ffc928',j:'croco2:79 signe2:79 ninja2:79 train2:79 entre2:79 droite2:79 frise2:79 grenouille2:79',bn:'Le volcan d’automne',boss:['volcan',2,{max:79,c:['#6b3a0a','#5a2f08','#452405']}]},
   {k:4,n:'Les doubles et les tables',c:'#a06bff',j:'coccinelle1 papillon1 cles1 doubleclair1 dixplus1 eclair1 eclairmoins1 trou2 taupes1:20',bn:'La pluie de météorites',boss:['meteores',1,{mode:'vingt',c:['#a06bff','#dcc8ff']}]},
   // Période 3
-  {k:6,n:'Les nombres jusqu’à 100',c:'#ff5f8f',j:'puzzle3 ascenseur3 droite3 entre3 signe3 fusee3 coffre3 cartes3 machine3:dix',bn:'La grande montagne',boss:['volcan',3,{c:['#1f2f7a','#182560','#111a48']}]},
+  {k:6,n:'Les nombres jusqu’à 100',c:'#ff5f8f',j:'puzzle3 ascenseur3 droite3 entre3 signe3 fusee3 coffre3:dix cartes3 machine3:dix',bn:'La grande montagne',boss:['volcan',3,{c:['#1f2f7a','#182560','#111a48']}]},
   {k:5,n:'Longueurs et centimètres',c:'#8fd44e',j:'serpents1 crayons1 chenille1 chenille3 trait2 droite0',bn:'Le géant mesureur',boss:['geant',1,{types:['cm','cm','long'],c:['#7ac23a','#d8f7b8'],f:'#24503a',f2:'#2c6046'}]},
   {k:8,n:'Solides et quadrillage',c:'#ffc928',j:'solides2 objets2 faces2 devine2 cubes2 briques2 plan2 copie2',bn:'Le monstre des solides',boss:['geant',2,{types:['solide'],c:['#f2b619','#fff0b0'],f:'#5c3d0a',f2:'#6e4a10'}]},
   // Période 4

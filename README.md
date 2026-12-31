@@ -93,7 +93,7 @@ C’est le seul mode avec des points. À la fin, on peut publier son score dans 
 |:-:|:-:|:-:|
 | ![Un prix à calculer avec 30 % de réduction](captures/adulte-soldes.jpg) | ![Un tas de cubes à compter](captures/adulte-cubes.jpg) | ![Des fruits à couper si le calcul dépasse 100](captures/adulte-ninja.jpg) |
 
-29 autres jeux et 4 boss : calcul mental, pourcentages, logique, géométrie. On y joue en Survie ou en Entraînement, dans quatre difficultés. Le rythme est le même dans les quatre : ce sont les calculs et le nombre d’erreurs permises qui changent. Une cinquième, **Ultra hardcore**, reprend les calculs et la vitesse de Hardcore sans proposer de réponse : il faut taper le nombre exact. Après chaque jeu perdu, un panneau explique la bonne réponse. Les résultats sont séparés de ceux de l’enfant.
+29 autres jeux et 4 boss : calcul mental, pourcentages, logique, géométrie. On y joue en Survie ou en Entraînement, dans quatre difficultés. Le rythme est le même dans les quatre : ce sont les calculs et le nombre d’erreurs permises qui changent. Une cinquième, **Ultra hardcore**, reprend les calculs et la vitesse de Hardcore mais quand la réponse est un nombre, rien n’est proposé : il faut la taper. Après chaque jeu perdu, un panneau explique la bonne réponse. Les résultats sont séparés de ceux de l’enfant.
 
 ## Pour les parents
 

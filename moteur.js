@@ -1,7 +1,7 @@
 // Moteur : horloge, sprites, toucher, mini-jeu en cours, enchaînement façon « micro-jeux ».
 const NS='http://www.w3.org/2000/svg',$id=i=>document.getElementById(i),zone=$id('jeu'),svg=$id('repere');
 // Numéro affiché en bas de l'accueil : l'augmenter à chaque publication, ici et dans les « ?v= » d'index.html (site).
-const VERSION=13;
+const VERSION=16;
 const TM={rate:1};window.TM=TM; // rate : accélère l'horloge pour les tests
 const al=n=>Math.floor(Math.random()*n),entre=(a,b)=>a+al(b-a+1),mele=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=al(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},un=a=>a[al(a.length)];
 // Hors iPad et iPhone, les calques séparés font clignoter les transitions (Chrome) : tout est dessiné dans un seul calque, et le robot et les rayons sont animés ici, pas en CSS.
@@ -68,7 +68,7 @@ const CHAPITRES=[
 // Les cinq périodes, pour l'Entraînement enfant : les jeux de leurs trois chapitres.
 const PERIODES=[0,1,2,3,4].map(p=>CHAPITRES.slice(p*3,p*3+3)),jeuxPeriode=p=>PERIODES[p].flatMap(c=>c.j);
 // Trois difficultés pour l'aventure : elles règlent la vitesse et le nombre d'essais par mini-jeu. Chacune a sa propre progression : ses chapitres ouverts et ses étoiles (clé « difficulté-chapitre »).
-const AVD=[{n:'Tranquille',v:0,t:3,e:'Tout le temps qu’il faut, 2 erreurs permises par mini-jeu.'},{n:'Normal',v:1,t:2,e:'Un peu moins de temps, 1 erreur permise par mini-jeu.'},{n:'Expert',v:2,t:1,e:'Il faut répondre vite, aucune erreur permise.'}];
+const AVD=[{n:'Tranquille',v:0,t:3,e:'Tout le temps qu’il faut, 2 erreurs permises par mini-jeu, avec un indice après chaque erreur.'},{n:'Normal',v:1,t:2,e:'Un peu moins de temps, 1 erreur permise par mini-jeu.'},{n:'Expert',v:2,t:1,e:'Il faut répondre vite, aucune erreur permise.'}];
 // Aventure : des sauvegardes (P.slots), une par enfant, chacune avec son nom, sa difficulté et ses étoiles par chapitre.
 const SLOTS=3,sauv=(k=P.slot)=>P.slots[k]||null,etAv=(i,k=P.slot)=>sauv(k)?.av[CHAPITRES[i].k]||0,battu=(i,k=P.slot)=>etAv(i,k)>0,
   // Ouvert : le premier, celui qui suit un boss battu, un chapitre déjà réussi, et ceux qu'une ancienne sauvegarde avait ouverts (o).
@@ -210,6 +210,10 @@ for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{if(e.pointer
 zone.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});zone.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ---------- un mini-jeu ----------
+// Jeux enfant où aide() fait réfléchir sans donner la réponse : elle sert aussi d'indice. Les autres ont leur propre indice().
+const AIDE_SANS_REPONSE=new Set('croco train grenouille puzzle ninja cachette serpents objets motif tableau partage metre ouvre'.split(' '));
+// Jeux dont montre() désigne la réponse sans dire pourquoi : une fois perdu, on passe d'abord par aide().
+const EXPLIQUE=new Set('croco train grenouille puzzle balance signe metre droite objets eclair eclairmoins doubleclair cles colonnes'.split(' '));
 class Partie extends Scene{
   constructor(j,o){
     super();Object.assign(this,o);this.j=j;const rg=this.rg??this.bs?.max;PLAF=+rg||0;this.op=PLAF?'':rg||'';const ry=RYTHMES[this.v];this.v=ry.v??this.v;this.facile=this.v<=1;this.tent=this.demo?99:(o.tent||99);this.tentMax=this.tent;
@@ -262,17 +266,42 @@ class Partie extends Scene{
     if(this.fini)return false;if(!this.tag)this.tag=tag;this.tent--;FX.faux();this.secoue();sp?.non();
     const p=this.pips?.[this.tentMax-this.tent-1];if(p){p.html(CASE_E(true));p.bond(1.5,260)}
     if(this.tent<=0){this.perd();return false}
-    const n=tag==='inversion'&&this.d.inv;
-    if(this.facile&&(this.d.aide||n)&&!this.demo){this.gel++;this.vif=false;this.att(420).then(()=>n&&this.oppose(inv(n),n)).then(()=>this.d.aide?.()).then(()=>{this.gel--;if(!this.fini)this.vif=true})}
-    // Vitesse maximale : pas d'explication, juste un souffle et une seconde rendue. La pause évite aussi de perdre deux essais d'un coup.
-    else if(this.v===3){this.tc=Math.max(0,(this.tc||0)-1000);this.gel++;this.vif=false;this.att(350).then(()=>{this.gel--;if(!this.fini)this.vif=true})}
+    // La réponse n'est montrée que si le mini-jeu est perdu : sinon l'enfant la recopie sans chercher.
+    // Vitesse lente : un indice. Vitesse moyenne : une courte pause, pour ne pas toucher tout de suite autre chose.
+    const souffle=(p,ms)=>{this.gel++;this.vif=false;this.att(ms).then(p).catch(e=>console.error(this.j.id,e)).then(()=>{this.gel--;if(!this.fini)this.vif=true})};
+    if(!this.demo&&this.v===0)souffle(()=>this.indice(tag),420);
+    else if(!this.demo&&this.v===1)souffle(()=>{},700);
+    // Vitesse maximale : juste un souffle et une seconde rendue. La pause évite aussi de perdre deux essais d'un coup.
+    else if(this.v===3){this.tc=Math.max(0,(this.tc||0)-1000);souffle(()=>{},350)}
     return true;
   }
   perd(tag){
     if(this.fini)return;if(tag)this.rate=null;if(tag&&!this.tag)this.tag=tag;this.fini={ok:false,parfait:false,tag:this.tag,ms:Math.round(this.t)};this.vif=false;
     FX.perdu();if(this.j.adulte&&!this.demo){this.corrige();return}
-    (async()=>{await this.att(350);const m=this.d.montre||this.d.aide;if(m)await Promise.race([m(),this.att(this.facile?5200:3200)]);await this.att(this.facile?1300:850);this.resous(this.fini)})();
+    // Jeu enfant perdu : c'est ici, et seulement ici, qu'on explique et qu'on donne la réponse.
+    const d=this.d,n=this.tag==='inversion'&&d.inv,m=d.montre||d.aide,explique=async()=>{try{if(this.facile){if(n)await this.oppose(inv(n),n);if(EXPLIQUE.has(this.j.id))await d.aide()}await m?.()}catch(e){console.error(this.j.id,e)}};
+    (async()=>{await this.att(350);await Promise.race([explique(),this.att(this.facile?12000:3200)]);await this.att(this.facile?1300:850);this.resous(this.fini)})();
   }
+  // ---------- indices : une piste pour chercher, jamais le résultat ----------
+  async indice(tag){const d=this.d;if(tag==='inversion'&&d.inv&&!d.pos)return this.places();if(d.indice)return d.indice();if(AIDE_SANS_REPONSE.has(this.j.id))return d.aide?.()}
+  // Un panneau avec une ampoule, qui se referme tout seul.
+  async bulle(w,h,m,ms=2500){
+    const s=this.sp(pancarte(w,h,'#fffdf5')+m+`<g transform="translate(${-w/2+6} ${-h/2+6})">${C(0,0,33,'#ffd21f',INK,5)}<path d="M-8 9Q-16 0 -13 -8A14 14 0 0 1 13 -8Q16 0 8 9ZM-7 16H7" fill="#fff" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`,500,365,.2);
+    FX.tic(4);await s.va({s:1},200,'back');await this.att(ms);await s.va({o:0},150);s.oter();
+  }
+  // Où vont les dizaines et les unités : deux cases vides, les barres à gauche, les cubes à droite.
+  places(){return this.bulle(430,330,`<g transform="translate(-92 -80) scale(.62)">${barre()}</g><g transform="translate(92 -80) scale(1.7)">${cube()}</g>`+[-92,92].map(x=>R(x-70,12,140,120,18,x<0?'#ffd9a8':'#fff',INK,6)).join(''))}
+  // Le nombre demandé, chaque chiffre sous ce qu'il compte.
+  chiffres(n,g=`<g transform="scale(.62)">${barre()}</g>`,p=`<g transform="scale(1.7)">${cube()}</g>`){const d=Math.floor(n/10);return this.bulle(430,330,(d?`<g transform="translate(-92 -80)">${g}</g>`:'')+`<g transform="translate(92 -80)">${p}</g>`+(d?R(-162,12,140,120,18,'#ffd9a8',INK,6)+T(d,-92,76,104):'')+R(22,12,140,120,18,'#fff',INK,6)+T(n%10,92,76,104))}
+  // Une quantité à compter soi-même.
+  async montreQ(n){const f=this.sp(pancarte(520,340,'#fffdf5'),500,365,.2);await f.va({s:1},180,'back');const q=this.cadre(this.quantite(n,500,365,{ordre:'du'}),440,260,1.15);FX.tic(4);await this.att(2600);q.oter();f.oter()}
+  // Un calcul et ses quantités, sans le résultat. Pour un moins, ce qui part est barré.
+  calcul(a,op,b){
+    const moins=op==='−',rang=moins&&a>10&&a<=20,m=rang?[...Array(a)].map((_,i)=>{const x=(i%10-4.5)*36,y=Math.floor(i/10)*36-18,z=i>=a-b;return C(x,y,14,z?'#fff':ORANGE,INK,3)+(z?croixB(x,y,14):'')}).join(''):aCompter(a,op,moins&&a>20&&b%10>a%10?0:b);
+    return this.bulle(680,320,T(a+' '+op+' '+b,0,-92,84)+`<g transform="translate(0 52) scale(1.6)">${m}</g>`,3000);
+  }
+  // Une suite avec son pas : 38, 39, ?
+  suite(l,saut){const x=pas(l.length,-(l.length-1)*115,(l.length-1)*115);return this.bulle(l.length*230+60,230,l.map((v,i)=>R(x[i]-72,-28,144,108,18,v==='?'?'#ffd21f':'#fff',INK,6)+T(v,x[i],30,String(v).length>3?46:62)).join('')+x.slice(1).map((b,i)=>`<path d="M${x[i]+20} -40Q${(x[i]+b)/2} -92 ${b-20} -40" fill="none" stroke="#e8385a" stroke-width="8" stroke-linecap="round"/>`+T(saut,(x[i]+b)/2,-84,40,'#e8385a')).join(''))}
   // Jeu adulte perdu : la bonne réponse à l'écran, puis le pourquoi (d.exp, dans adultes.js). Un toucher passe à la suite.
   // Une panne dans une explication ne doit jamais bloquer la partie.
   async corrige(){
@@ -357,6 +386,8 @@ class Partie extends Scene{
       for(const [i,s] of [...big,...pet].entries()){t+=i<d?10:1;s.va({y:s.y-10},90).then(()=>s.va({y:s.y+10},90));FX.tic(i);lab.html(TO(t,0,0,96,'#fff'));lab.set({x:x+s.x*k,y:y+(i<d?s.y*k+(genre==='barres'?-10:0):s.y*k-46)});await this.att(i<d?pas*1.5:pas)}
       lab.va({x,y,s:1.5},250,'back');await this.att(650);lab.va({o:0},200);
     };
+    // Indice : ce que vaut chaque objet, sans jamais dire le total.
+    g.repere=async()=>{const k=g.sx,l=[];for(const[i,s]of[...big,...pet].entries()){const b=i<d;l.push(this.sp(TO(b?10:1,0,0,Math.min(b?62:44,(b?M[2]:M[3])*k*.82)),x+s.x*k,y+s.y*k,1,0,this.H));s.va({y:s.y-8},80).then(()=>s.va({y:s.y+8},80));FX.tic(b?6:1);await this.att(b?200:90)}await this.att(1500);l.forEach(s=>s.oter())};
     return g;
   }
   // Agrandit une quantité pour qu'elle remplisse son cadre.
@@ -377,7 +408,8 @@ class Partie extends Scene{
   async barresSous(L,y,h,larg){const l=[];for(const {v,x} of L){l.push(this.sp(pancarte(larg,h+50),x,y,.2));l[l.length-1].va({s:1},160,'back');const q=v>10?this.quantite(v,x,y,{ordre:'du'}):null;if(q)l.push(this.cadre(q,larg-36,h,1.1));else l.push(...this.tas(bille(16),v,x,y,{pas:36}));FX.tic(v/8);await this.att(330)}await this.att(1700);l.forEach(s=>s.oter())}
   // Petits objets en tas lisible, par rangées de 5.
   tas(m,n,x,y,{pas=78,col=5,s=1,par}={}){const l=[];const rows=Math.ceil(n/col);for(let i=0;i<n;i++){const r=Math.floor(i/col),c=i%col,w=Math.min(n-r*col,col);l.push(this.sp(m,x+(c-(col-1)/2)*pas,y+(r-(rows-1)/2)*pas,s,0,par))}
-    l.compte=async()=>{const lab=this.sp('',x,y,1,0,this.H);for(const [i,o] of l.entries()){if(o.parti)continue;o.bond(1.25,160);FX.tic(i);lab.html(TO(i+1,0,0,84)).set({x:o.x,y:o.y-20});await this.att(190)}lab.va({s:1.7},200,'back');await this.att(600);lab.va({o:0},200)};return l}
+    l.compte=async()=>{const lab=this.sp('',x,y,1,0,this.H);for(const [i,o] of l.entries()){if(o.parti)continue;o.bond(1.25,160);FX.tic(i);lab.html(TO(i+1,0,0,84)).set({x:o.x,y:o.y-20});await this.att(190)}lab.va({s:1.7},200,'back');await this.att(600);lab.va({o:0},200)};
+    l.repere=async()=>{for(const o of l)if(!o.parti){o.bond(1.3,170);FX.tic(2);await this.att(200)}await this.att(600)};return l}
   // ---------- jeu automatique : démonstration avec la main, et tests ----------
   async auto(main){
     const h=main?this.sp(main_,760,560,.9,0,this.H):null;

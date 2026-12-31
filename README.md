@@ -71,6 +71,8 @@ On a 3 cœurs par chapitre, et un mini-jeu perdu en coûte un. Il y a trois diff
 | Normal | un peu plus court | 1 |
 | Expert | court | aucune |
 
+Après une erreur, le jeu ne donne pas la réponse : l’enfant cherche encore. En Tranquille (et en Facile à l’Entraînement), il reçoit un indice. La réponse et son explication viennent seulement quand le mini-jeu est perdu.
+
 Trois enfants peuvent jouer sur le même appareil, chacun avec sa sauvegarde.
 
 ### Entraînement

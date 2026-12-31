@@ -1,7 +1,7 @@
 // Moteur : horloge, sprites, toucher, mini-jeu en cours, enchaînement façon « micro-jeux ».
 const NS='http://www.w3.org/2000/svg',$id=i=>document.getElementById(i),zone=$id('jeu'),svg=$id('repere');
 // Numéro affiché en bas de l'accueil : l'augmenter à chaque publication, ici et dans les « ?v= » d'index.html (site).
-const VERSION=11;
+const VERSION=12;
 const TM={rate:1};window.TM=TM; // rate : accélère l'horloge pour les tests
 const al=n=>Math.floor(Math.random()*n),entre=(a,b)=>a+al(b-a+1),mele=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=al(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},un=a=>a[al(a.length)];
 // Hors iPad et iPhone, les calques séparés font clignoter les transitions (Chrome) : tout est dessiné dans un seul calque, et le robot et les rayons sont animés ici, pas en CSS.
@@ -241,6 +241,7 @@ class Partie extends Scene{
     }
   }
   bas(x,y,s,vrai){
+    if(vrai&&this.passe){const f=this.passe;this.passe=null;f();return}
     if(vrai&&(this.demo||!this.vif))return;
     if(this.fini)return;
     if(!s){let m=62;for(const c of this.tous())if((c.tap||c.prise)&&!c.parti){const q=c.sur,d=Math.hypot((q?q.x+c.x*q.sx:c.x)-x,(q?q.y+c.y*q.sy:c.y)-y)-c.w;if(d<m){m=d;s=c}}if(m>38)s=null}
@@ -268,9 +269,25 @@ class Partie extends Scene{
     return true;
   }
   perd(tag){
-    if(this.fini)return;if(tag&&!this.tag)this.tag=tag;this.fini={ok:false,parfait:false,tag:this.tag,ms:Math.round(this.t)};this.vif=false;
-    FX.perdu();
+    if(this.fini)return;if(tag)this.rate=null;if(tag&&!this.tag)this.tag=tag;this.fini={ok:false,parfait:false,tag:this.tag,ms:Math.round(this.t)};this.vif=false;
+    FX.perdu();if(this.j.adulte&&!this.demo){this.corrige();return}
     (async()=>{await this.att(350);const m=this.d.montre||this.d.aide;if(m)await Promise.race([m(),this.att(this.facile?5200:3200)]);await this.att(this.facile?1300:850);this.resous(this.fini)})();
+  }
+  // Jeu adulte perdu : la bonne réponse à l'écran, puis le pourquoi (d.exp, dans adultes.js). Un toucher passe à la suite.
+  // Une panne dans une explication ne doit jamais bloquer la partie.
+  async corrige(){
+    const ou=(p,delai)=>{let fait=false;return Promise.race([p,new Promise(r=>this.att(delai).then(()=>{if(!fait)this.passe=r}))]).then(()=>{fait=true;this.passe=null})},sur=async f=>{try{return await f()}catch(e){console.error(this.j.id,e)}};
+    await this.att(350);
+    await ou(Promise.race([sur(()=>this.d.montre?.()),this.att(7000)]),600);
+    const l=await sur(()=>this.d.exp?.());
+    if(l?.length){const n=this.explique(l,this.d.expy);await ou(this.att(Math.min(9000,Math.max(3000,1600+60*n))),450)}else await this.att(850);
+    this.resous(this.fini);
+  }
+  // Panneau d'explication : une ligne par étape, celle entre crochets (la conclusion) en vert. Rend le nombre de signes, pour la durée.
+  explique(l,y=575){
+    const L=l.map(x=>[].concat(x)[0]),s=this.sp(L.map(t=>T(t,0,0,50)).join(''),500,y,1,0,this.H),larg=Math.max(...[...s.dans.children].map(e=>e.getComputedTextLength())),z=Math.min(52,50*860/larg),lh=z*1.25,w=Math.max(480,larg*z/50+90),h=L.length*lh+66;
+    s.html(pancarte(w,h,'#fffdf5')+l.map((x,i)=>T(L[i],0,-h/2+24+lh*(i+.5),z,Array.isArray(x)?'#0f7a3a':INK)).join('')+T('Touche pour continuer',0,h/2-28,24,INK,'opacity=".6"'));
+    s.set({y:Math.min(y,692-h/2),s:.4});s.va({s:1},200,'back');return L.join('').length;
   }
   async secoue(){if(calme)return;for(const d of [14,-12,8,-5,0]){this.boite.style.transform=`translate(${d}px,${d*.4}px)`;await this.att(40)}this.boite.style.transform=''}
   cri(t,c='#fff',y=350){const s=this.sp(TO(t,0,0,118,c),500,y,.2,-6,this.H);s.va({s:1},260,'back').then(()=>this.att(500)).then(()=>s.va({s:1.3,o:0},200));return s}

@@ -128,6 +128,22 @@ const face=(d,c,o=0)=>`<path d="${d}" fill="${c}" stroke="${INK}" stroke-width="
 const PLAT={
   carre:c=>face('M-62 -62H62V62H-62Z',c),rectangle:c=>face('M-86 -46H86V46H-86Z',c),triangle:c=>face('M0 -70L74 58H-74Z',c),cercle:c=>`<circle r="66" fill="${c}" stroke="${INK}" stroke-width="6"/>`,
 };
+// Formes à encastrer. SYM : pareilles dans un miroir. COTE : leur reflet est une autre forme, même en la tournant.
+const FIG_SYM={
+  etoile:'M0 -72L18 -24L70 -22L29 10L43 60L0 31L-43 60L-29 10L-70 -22L-18 -24Z',coeur:'M0 64C-92 4 -76 -62 -36 -62Q-8 -60 0 -32Q8 -60 36 -62C76 -62 92 4 0 64Z',
+  lune:'M24 -64A68 68 0 1 0 24 64A70 70 0 0 1 24 -64Z',croix:'M-23 -68H23V-23H68V23H23V68H-23V23H-68V-23H-23Z',maison:'M0 -70L72 -8H50V62H-50V-8H-72Z',
+  goutte:'M0 -76C14 -40 52 -16 52 18A52 52 0 0 1 -52 18C-52 -16 -14 -40 0 -76Z',hexagone:'M-36 -62H36L72 0L36 62H-36L-72 0Z',sapin:'M0 -74L40 -22H22L62 40H14V68H-14V40H-62L-22 -22H-40Z',
+};
+const FIG_COTE={
+  botte:'M-40 -68H20V10Q66 16 66 46V64H-40Z',drapeau:'M-52 -70H-34L64 -28L-34 14V72H-52Z',eclair:'M14 -74L-48 12H-8L-24 74L50 -16H8L36 -74Z',
+  moufle:'M-26 68V22Q-70 12 -66 -20Q-52 -38 -26 -12V-28Q-22 -72 14 -72Q50 -72 50 -28V68Z',voilier:'M-6 -74L60 20H70L46 62H-48L-70 20H-6Z',
+};
+// Pièces en carrés, dans une case de 3 sur 3 au plus. Mêmes deux familles.
+const PIECE_SYM={T:'111 010',grandT:'111 010 010',U:'101 111',coin:'100 100 111',escalier:'100 110 011',plus:'010 111 010'};
+const PIECE_COTE={L:'10 10 11',S:'011 110',P:'11 11 10',F:'011 110 010',Z:'110 010 011'};
+const carres=(p,c,u=46)=>{const l=p.split(' '),w=l[0].length,h=l.length;return l.flatMap((t,y)=>[...t].map((v,x)=>v==='1'?`<rect x="${(x-w/2)*u}" y="${(y-h/2)*u}" width="${u}" height="${u}" rx="4" fill="${c}" stroke="${INK}" stroke-width="5"/>`:'')).join('')};
+// Le dessin d'une forme par son nom ; « nom* » est son reflet dans un miroir.
+const encastrable=(n,c)=>{const k=n.replace('*',''),f=FIG_SYM[k]||FIG_COTE[k],p=PIECE_SYM[k]||PIECE_COTE[k],d=PLAT[k]?PLAT[k](c):f?face(f,c):carres(p,c);return n===k?d:`<g transform="scale(-1 1)">${d}</g>`};
 const SOL={
   cube:c=>face('M-66 -32L-22 -68H66L22 -32Z',c,.4)+face('M22 -32L66 -68V20L22 56Z',c,-.22)+face('M-66 -32H22V56H-66Z',c),
   pave:c=>face('M-96 -14L-60 -46H96L60 -14Z',c,.4)+face('M60 -14L96 -46V14L60 46Z',c,-.22)+face('M-96 -14H60V46H-96Z',c),

@@ -23,6 +23,14 @@ const NOMF={triangle:'triangles',carre:'carrés',rectangle:'rectangles',cercle:'
 
 // Géométrie : noms, et la forme plate qui va avec chaque solide (celle qu'on confond).
 const NF={cube:'le cube',boule:'la boule',pyramide:'la pyramide',cone:'le cône',cylindre:'le cylindre',pave:'le pavé',carre:'le carré',cercle:'le cercle',triangle:'le triangle',rectangle:'le rectangle'};
+// Les sortes de formes à ranger, selon la taille du jeu. Chacune sort une fois avant de revenir. TM.forme en force une, pour les tests.
+let sacFormes=[];
+function sorteForme(G){
+  if(TM.forme)return TM.forme;if(G.demo)return'simples';
+  const l=[['simples'],['simples','figures'],['simples','figures','miroir'],['figures','miroir','tournees']][G.m].concat(G.m===2&&G.v>=2?['tournees']:[]);
+  let i=sacFormes.findIndex(x=>l.includes(x));if(i<0){do sacFormes=mele(l);while(l.length>1&&sacFormes[0]===sorteForme.der);i=0}
+  return sorteForme.der=sacFormes.splice(i,1)[0];
+}
 const JUM={cube:'carre',carre:'cube',boule:'cercle',cercle:'boule',pyramide:'triangle',triangle:'pyramide',cone:'triangle',cylindre:'rectangle',pave:'rectangle',rectangle:'pave'};
 const rep=(G,op,y=560,{w=176,h=112,z=76,x0=250,dx=250}={})=>op.map((v,i)=>({v,sp:G.sp(R(-w/2,-h/2,w,h,30,'#fff')+T(v,0,4,z),x0+i*dx,y)}));
 function motsN(n){const U=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'],D={2:'vingt',3:'trente',4:'quarante',5:'cinquante',6:'soixante',7:'soixante',8:'quatre-vingt',9:'quatre-vingt'};if(n===100)return'cent';if(n<20)return U[n];const d=Math.floor(n/10),r=n%10+(d===7||d===9?10:0);if(!r)return D[d]+(d===8?'s':'');return D[d]+((r===1||r===11)&&d<8?' et ':'-')+U[r]}
@@ -775,13 +783,23 @@ const JEUX=[
   const c=G.choix(its,f,{r:85,gagne:async it=>{FX.saut();await it.sp.va({y:P0(it.sp.x)[1]},260,'back');await regle()}});
   return{...c,dire:['intrus'],indice:async()=>{const l=[[-300,X[0]-55],[X[k-1]+55,1300]].map(([a,b])=>G.sp(`<path d="M${P0(a).join(' ')}L${P0(b).join(' ')}" stroke="#e8385a" stroke-width="12" stroke-linecap="round"/>`,0,0));FX.tic(3);await G.att(1900);l.forEach(s=>s.oter())},aide:async()=>(await regle()).oter(),montre:async()=>{await regle();await c.montre()}};
 }},
-{id:'encastre',n:'La boîte à formes',v:'Range les formes !',fam:'espace',but:'Associer les formes planes',c:'#c98b4e',m:[0,1,2,3],t:8,f(G){
+{id:'encastre',n:'La boîte à formes',v:'Range les formes !',fam:'espace',but:'Associer des formes, même tournées ou en miroir',c:'#c98b4e',m:[0,1,2,3],t:8,f(G){
   G.bg(FOND.bandes('#d79a5c','#cf9152',44,0));
-  const k=G.m===0?3:4,F=mele(k===3?['cercle','carre','triangle']:Object.keys(PLAT)),tr=F.map((f,i)=>{const x=pas(k,k===3?230:140,k===3?770:860)[i];G.sp(PLAT[f]('#7a4a22')+`<g opacity=".25" transform="translate(0 6) scale(.9)">${PLAT[f]('#000')}</g>`,x,245,1.22);return{f,x,y:245}});
-  const its=mele(F).map((f,i)=>({f,sp:G.sp(PLAT[f](VIVES[i]),pas(k,k===3?230:140,k===3?770:860)[i],520,1.12,G.m>=2&&f!=='cercle'?un([0,35,90,-30]):0)}));let n=0;
-  its.forEach(o=>G.glisse(o.sp,()=>tr.filter(t=>!t.ok).map(t=>({...t,r:115,t})),({t})=>{if(t.f===o.f){t.ok=true;o.sp.prise=null;o.fini=true;o.sp.va({x:t.x,y:t.y,s:1.16,r:0},150);FX.pose(++n*2);if(n===k){G.vif=false;G.att(250).then(()=>G.juste({x:500,y:260}))}}else{o.sp.maison();G.faux([t.f,o.f].sort().join()==='carre,rectangle'?'carré-rectangle':'erreur')}}));
-  const cib=o=>tr.find(t=>t.f===o.f);
-  return{dire:['encastre'],next:()=>{const o=its.find(o=>!o.fini);return o?{de:[o.sp.x,o.sp.y],a:[cib(o).x,cib(o).y],sp:o.sp}:null},indice:async()=>{its.forEach(o=>o.fini||(o.sp.va({r:0},400),o.sp.bond(1.12,400)));await G.att(900)},montre:async()=>{for(const o of its)if(!o.fini){o.sp.devant();FX.tic(n++*2);await o.sp.va({x:cib(o).x,y:cib(o).y,s:1.16,r:0},300)}}};
+  // Quatre sortes : formes simples, silhouettes, formes et leur reflet, pièces en carrés tournées avec leur reflet.
+  const so=sorteForme(G),k=G.m===0?3:4,avec=n=>[n,n+'*'],c2=o=>mele(Object.keys(o)),dur=G.v>=2;
+  const F=mele(so==='simples'?(k===3?['cercle','carre','triangle']:Object.keys(PLAT)):so==='figures'?c2(FIG_SYM).slice(0,4):so==='miroir'?c2(FIG_COTE).slice(0,2).flatMap(avec):dur?c2(PIECE_COTE).slice(0,2).flatMap(avec):[...avec(c2(PIECE_COTE)[0]),...c2(PIECE_SYM).slice(0,2)]);
+  // Une pièce tournée l'est toujours d'un quart de tour, vers la gauche ou la droite ; un reflet ne s'obtient jamais en tournant.
+  const angle=f=>so==='simples'?(G.m>=2&&f!=='cercle'?un([0,35,90,-30]):0):so==='tournees'?un([90,-90]):so==='miroir'&&G.v===0&&G.m<3?0:un([-1,1])*entre(15,35);
+  const X=pas(k,k===3?230:140,k===3?770:860),tr=F.map((f,i)=>{G.sp(encastrable(f,'#7a4a22')+`<g opacity=".25" transform="translate(0 6) scale(.9)">${encastrable(f,'#000')}</g>`,X[i],245,1.22);return{f,x:X[i],y:245}});
+  // Au moins deux formes ne sont pas juste sous leur place.
+  let ordre;do ordre=mele(F);while(ordre.every((f,i)=>f===F[i]));
+  const co=mele(VIVES),its=ordre.map((f,i)=>({f,sp:G.sp(encastrable(f,co[i]),X[i],520,1.12,angle(f))})),nu=f=>f.replace('*','');let n=0;
+  its.forEach(o=>G.glisse(o.sp,()=>tr.filter(t=>!t.ok).map(t=>({...t,r:115,t})),({t})=>{if(t.f===o.f){t.ok=true;o.sp.prise=null;o.fini=true;o.sp.va({x:t.x,y:t.y,s:1.16,r:0},so==='tournees'?260:150);FX.pose(++n*2);if(n===k){G.vif=false;G.att(so==='tournees'?360:250).then(()=>G.juste({x:500,y:260}))}}else{o.sp.maison();G.faux([t.f,o.f].sort().join()==='carre,rectangle'?'carré-rectangle':nu(t.f)===nu(o.f)?'miroir':'erreur')}}));
+  const cib=o=>tr.find(t=>t.f===o.f),reflet=F.find(f=>f.endsWith('*'));
+  // Indice : les pièces se remettent droites ; s'il y a un reflet, on montre les deux formes de chaque côté d'un miroir.
+  const droites=async()=>{its.forEach(o=>o.fini||(o.sp.va({r:0},400),o.sp.bond(1.12,400)));await G.att(900)};
+  const indice=async()=>{await droites();if(reflet)await G.bulle(520,270,`<g transform="translate(-125 -28)">${encastrable(nu(reflet),'#fff')}</g><g transform="translate(125 -28)">${encastrable(reflet,'#fff')}</g><path d="M0 -112V56" stroke="#2f8fe8" stroke-width="8" stroke-dasharray="16 12" stroke-linecap="round"/>`+T('Pas du même côté !',0,102,38),2600)};
+  return{dire:['encastre'],...{simples:{},figures:{},miroir:{b:7,t:10},tournees:{b:8.5,t:12}}[so],next:()=>{const o=its.find(o=>!o.fini);return o?{de:[o.sp.x,o.sp.y],a:[cib(o).x,cib(o).y],sp:o.sp}:null},indice,montre:async()=>{for(const o of its)if(!o.fini){o.sp.devant();FX.tic(n++*2);await o.sp.va({x:cib(o).x,y:cib(o).y,s:1.16,r:0},so==='tournees'?600:300)}}};
 }},
 {id:'position',n:'Où est le chat ?',v:'Touche le chat !',fam:'espace',but:'Sur, sous, devant, derrière, à gauche, à droite',c:'#ffd6a0',m:[0,1,2,3],t:5,f(G){
   G.bg(FOND.pois('#ffd6a0','#ffcd8c',14,90)+FOND.sol(560,'#b86b2b','#d08a48'));
@@ -1133,4 +1151,4 @@ const JEUX=[
 ];
 JEUX.forEach((j,i)=>j.i=i);
 const FAMILLES={nombres:'Nombres, dizaines et unités',calcul:'Calcul',problemes:'Petits problèmes',espace:'Géométrie et espace',mesures:'Mesures, monnaie et tableaux'};
-const ERREURS={'retenue oubliée':'retenue oubliée',inversion:'dizaines et unités inversées','unités comparées':'a comparé les unités','chiffres collés':'a collé les chiffres (9 + 6 = 96)',temps:'temps écoulé','gauche-droite':'gauche et droite','carré-rectangle':'carré pris pour rectangle, ou l’inverse','partie enlevée':'a donné ce qui part, pas ce qui reste','partie visible':'a donné ce qui se voit, pas ce qui est caché',tout:'a donné le total','double oublié':'n’a compté qu’un côté','départ oublié':'a lu le bout de la règle','sens inversé':'a compté depuis la fin',dizaine:'une dizaine d’écart','a ajouté':'a ajouté au lieu de compter tout','trop tôt':'arrêt trop tôt','trop tard':'arrêt trop tard',trop:'a dépassé','pas assez':'n’en a pas mis assez','pas dix':'a emballé moins de 10','plat et solide':'a confondu forme plate et solide (carré et cube)','nombre de pièces':'a compté les pièces, pas leur valeur','lourd-léger':'lourd et léger','ligne-colonne':'tableau : ligne ou colonne','parts inégales':'parts inégales'};
+const ERREURS={'retenue oubliée':'retenue oubliée',inversion:'dizaines et unités inversées','unités comparées':'a comparé les unités','chiffres collés':'a collé les chiffres (9 + 6 = 96)',temps:'temps écoulé','gauche-droite':'gauche et droite','carré-rectangle':'carré pris pour rectangle, ou l’inverse',miroir:'a pris une forme pour son reflet','partie enlevée':'a donné ce qui part, pas ce qui reste','partie visible':'a donné ce qui se voit, pas ce qui est caché',tout:'a donné le total','double oublié':'n’a compté qu’un côté','départ oublié':'a lu le bout de la règle','sens inversé':'a compté depuis la fin',dizaine:'une dizaine d’écart','a ajouté':'a ajouté au lieu de compter tout','trop tôt':'arrêt trop tôt','trop tard':'arrêt trop tard',trop:'a dépassé','pas assez':'n’en a pas mis assez','pas dix':'a emballé moins de 10','plat et solide':'a confondu forme plate et solide (carré et cube)','nombre de pièces':'a compté les pièces, pas leur valeur','lourd-léger':'lourd et léger','ligne-colonne':'tableau : ligne ou colonne','parts inégales':'parts inégales'};

@@ -3,10 +3,11 @@ let ac=null,bus_={};
 const Son={bruits:true,musique:true,voix:true,muet:false};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 // Fabrique un contexte tout neuf, puis ferme l'ancien. Si le navigateur refuse, on garde l'ancien.
-let malade=false,figes=0,essais=0,horloge=-1,vraie=0,soin=false,ne=0;
-// Petit journal des pannes, affiché dans Réglages : il reste sur l'appareil.
-const JS=[];const noteSon=x=>{const t=Math.round(performance.now()/1000);JS.push(Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' '+x);if(JS.length>14)JS.shift()};
-const etatSon=()=>`contexte ${ac?ac.state:'absent'}, horloge ${ac?ac.currentTime.toFixed(1):'-'}, session ${navigator.audioSession?navigator.audioSession.state+' '+navigator.audioSession.type:'non gérée'}, recréé ${nbCree} fois, voix ${Object.keys(VO).length}. ${JS.join(' ; ')||'Aucune coupure repérée'}`;
+let malade=false,figes=0,essais=0,vides=0,sans=0,muetDepuis=0,parti=false,grave=false,horloge=-1,vraie=0,soin=false,ne=0;
+// Journal des pannes, affiché dans Réglages : il reste sur l'appareil, avec l'heure, et survit à un rechargement.
+let JS=[];try{JS=JSON.parse(localStorage.getItem('turbomaths-son')||'[]')}catch{}if(!Array.isArray(JS))JS=[];
+const noteSon=x=>{JS.push(new Date().toLocaleTimeString('fr-FR')+' '+x);JS=JS.slice(-40);try{localStorage.setItem('turbomaths-son',JSON.stringify(JS))}catch{}};
+const etatSon=()=>`version ${typeof VERSION==='undefined'?'?':VERSION}, contexte ${ac?ac.state:'absent'}, horloge ${ac?ac.currentTime.toFixed(1):'-'}, session ${navigator.audioSession?navigator.audioSession.state+' '+navigator.audioSession.type:'non gérée'}, recréé ${Math.max(0,nbCree)} fois, voix ${Object.keys(VO).length}. ${JS.slice().reverse().join(' ; ')||'Aucune coupure repérée'}`;
 // La session audio de la page peut rester bloquée après une interruption, même avec un contexte neuf : on la rend, on la reprend, et un son vide la réveille.
 // Ce son vide est une vraie balise audio : tant qu'elle existe, même finie, iOS garde son lecteur sur l'écran verrouillé (« 0:00 »).
 // Elle est donc vidée et retirée de la page dès qu'elle a fini, et au plus tard quand la page est cachée.
@@ -18,21 +19,39 @@ function session(){
   try{jette();if(!vide_){const n=2205,b=new Uint8Array(44+n*2),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,22050,true);v.setUint32(28,44100,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);vide_=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
     const m=muet_=new Audio(vide_);m.onended=()=>{if(m===muet_)jette()};document.body.append(m);m.play()?.catch(e=>{if(m===muet_){noteSon('réveil refusé '+e.name);jette()}})}catch{}
 }
-let nbCree=-1;
-function cree(){
-  nbCree++;if(malade)noteSon('recréé');if(nbCree)session();
-  const vieux=ac,n=new(window.AudioContext||window.webkitAudioContext)(),b={};
+let nbCree=-1,relais=null,sonde=null;
+const mesure=new Float32Array(2048);
+function fabrique(){
+  const n=new(window.AudioContext||window.webkitAudioContext)(),b={};
   const c=n.createDynamicsCompressor();c.threshold.value=-12;c.connect(n.destination);
+  // La sonde écoute ce que le jeu envoie : elle distingue un jeu qui n'envoie rien d'un iPhone qui ne joue pas ce qu'on lui envoie.
+  const o=n.createAnalyser();o.fftSize=2048;c.connect(o);
   for(const [k,v] of [['bruits',2.4],['musique',.62],['voix',1.25]]){const g=n.createGain();g.gain.value=v;g.connect(c);b[k]=g}
-  n.addEventListener('statechange',interruption);ac=n;bus_=b;ne=performance.now();malade=false;figes=essais=0;horloge=-1;
-  try{vieux?.close().catch(()=>{})}catch{}
+  return{n,b,o};
+}
+function adopte({n,b,o}){n.addEventListener('statechange',interruption);ac=n;bus_=b;sonde=o;ne=performance.now();parti=malade=grave=false;figes=essais=vides=0;horloge=-1}
+const ferme=c=>{try{c.close().catch(()=>{})}catch{}};
+// Le contexte en place marche-t-il ? S'il est mort, ou au retour d'une interruption (grave), on le ferme d'abord et on reprend la session : c'est ce qui débloque iOS.
+// S'il marche, le nouveau démarre à côté et ne prend le relais qu'une fois en route : sinon chaque renouvellement fait un trou d'une seconde ou plus.
+const vivant_=()=>ac&&ac.state==='running'&&parti&&!figes;
+function cree(force){
+  if(relais&&!force)return;
+  nbCree++;
+  if(!vivant_()||grave||force){if(nbCree){noteSon('recréé');session()}const vieux=ac;relais=null;if(vieux)ferme(vieux);adopte(fabrique());return}
+  const f=relais=fabrique(),vieux=ac,motif=malade,debut=performance.now();f.n.resume().catch(()=>{});
+  const suit=()=>{
+    if(relais!==f||ac!==vieux||pause||document.hidden||performance.now()-debut>5000){if(relais===f){relais=null;ne=performance.now();malade=!vivant_()}ferme(f.n);return}
+    if(f.n.state!=='running'||f.n.currentTime<.05||parle){setTimeout(suit,60);return}
+    relais=null;adopte(f);if(motif)noteSon('relais pris');setTimeout(()=>ferme(vieux),1500);
+  };
+  setTimeout(suit,60);
 }
 // geste : vrai à la fin d'un toucher, seul moment où l'iPhone accepte de démarrer un contexte neuf.
 function reveille(geste){
   if((pause||document.hidden)&&ac)return;
   try{
     // Sur iPhone et iPad, une panne muette ne se voit pas toujours : on renouvelle aussi le contexte de temps en temps, hors d'une phrase.
-    const age=performance.now()-ne;if(!ac||geste===true&&(malade&&age>3000||iOS&&!parle&&age>40000))cree();
+    const age=performance.now()-ne;if(!ac||geste===true&&(malade&&age>(vivant_()&&!grave?10000:3000)||iOS&&!parle&&age>40000))cree();
     if(ac.state!=='running')ac.resume().catch(()=>{});
   }catch{}
 }
@@ -45,16 +64,23 @@ async function soigne(){
   noteSon('relancé, '+a.state);malade=true;essais++;figes=0;horloge=-1;soin=false;
 }
 setInterval(()=>{
-  if(!ac||soin||pause||document.hidden){figes=0;horloge=-1;return}
-  const t=ac.currentTime,p=performance.now()/1000;if(horloge<0){horloge=t;vraie=p;return}
+  if(!ac||soin||pause||document.hidden){figes=vides=sans=0;horloge=-1;muetDepuis=0;return}
+  const t=ac.currentTime,p=performance.now()/1000,age=performance.now()-ne;
+  // Un contexte neuf peut mettre une à deux secondes à démarrer sur iPhone : ce n'est pas une panne, le relancer à ce moment-là crée la coupure.
+  if(!parti){if(ac.state==='running'&&t>0){parti=true;if(age>800)noteSon('démarré en '+(age/1000).toFixed(1)+' s')}else if(age<3500)return}
+  if(horloge<0){horloge=t;vraie=p;return}
   const arrete=ac.state!=='running'||t===horloge;if(p-vraie-(t-horloge)>.25){if(!malade)noteSon('horloge en retard, '+ac.state);malade=true}horloge=t;vraie=p;
-  if(!arrete){figes=0;essais=0}else if(++figes>=2&&essais<3)soigne();
+  if(!arrete){if(muetDepuis){noteSon('son revenu après '+(p-muetDepuis).toFixed(1)+' s');muetDepuis=0}figes=0;essais=0}else{muetDepuis=muetDepuis||p;if(++figes>=2&&essais<3)soigne()}
+  // Horloge en marche : la musique est-elle lancée, et sort-elle vraiment du jeu ?
+  const jeu=document.body.dataset.ecran==='jeu'&&Son.musique&&!Son.muet;
+  if(jeu&&!arrete&&Musique.joue){sonde.getFloatTimeDomainData(mesure);if(mesure.some(x=>Math.abs(x)>1e-4))vides=0;else if(++vides===5){noteSon('musique lancée mais signal vide');malade=true}}else vides=0;
+  if(jeu&&!Musique.joue){if(++sans===10)noteSon('aucune musique lancée par le jeu')}else sans=0;
 },400);
 // Notification, appel, écouteurs, retour dans la page : on relance tout de suite, et le prochain toucher recrée tout.
 let coupe=false;
-const interruption=()=>{const i=ac?.state==='interrupted'||navigator.audioSession?.state==='interrupted';if(coupe&&!i&&!pause&&!document.hidden){essais=0;setTimeout(soigne,150)}if(i!==coupe)noteSon(i?'interrompu':'fin d’interruption');if(i)malade=true;coupe=i};
-try{navigator.audioSession?.addEventListener?.('statechange',interruption)}catch{}
-try{navigator.mediaDevices?.addEventListener?.('devicechange',()=>malade=true)}catch{}
+const interruption=()=>{const i=ac?.state==='interrupted'||navigator.audioSession?.state==='interrupted';if(coupe&&!i&&!pause&&!document.hidden){essais=0;setTimeout(soigne,150)}if(i!==coupe)noteSon(i?'interrompu':'fin d’interruption');if(i)malade=grave=true;coupe=i};
+try{navigator.audioSession?.addEventListener?.('statechange',()=>{if(!document.hidden)noteSon('session '+navigator.audioSession.state);interruption()})}catch{}
+try{navigator.mediaDevices?.addEventListener?.('devicechange',()=>{noteSon('sortie audio changée');malade=true})}catch{}
 // Page cachée (écran verrouillé, autre application) : on coupe tout et on rend la session audio, sinon iOS croit que la page joue encore
 // et affiche son lecteur sur l'écran verrouillé. Au retour : session reprise, son relancé (sauf en pause), et le prochain toucher recrée tout.
 let cachee=false;
@@ -65,7 +91,7 @@ function pageCachee(){
   try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}
 }
 function pageRevenue(){
-  if(!cachee)return;cachee=false;malade=true;essais=0;noteSon('page revenue');
+  if(!cachee)return;cachee=false;malade=grave=true;essais=0;noteSon('page revenue');
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   reveille();
 }
@@ -91,7 +117,10 @@ async function dire(...ks){
   ks=ks.flat().filter(Boolean);tais();
   // « fabrique » + « n42 » : on prend la phrase entière si elle existe.
   for(let i=0;i<ks.length-1;i++)if(VO[ks[i]+'+'+ks[i+1]])ks.splice(i,2,ks[i]+'+'+ks[i+1]);
-  const t=tourVoix;if(!ks.length||!actif('voix'))return false;
+  const t=tourVoix;if(!ks.length)return false;
+  // Contexte en train de démarrer : on lui laisse un instant plutôt que de perdre la consigne.
+  for(let i=0;i<15&&ac&&ac.state!=='running'&&Son.voix&&!Son.muet&&!pause&&!document.hidden;i++){await new Promise(r=>setTimeout(r,80));if(t!==tourVoix)return false}
+  if(!actif('voix'))return false;
   baisse(true);parle=true;
   for(const k of ks){
     const b=await tampon(k);if(t!==tourVoix)return false;if(!b)continue;

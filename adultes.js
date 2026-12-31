@@ -22,7 +22,7 @@ const propose=(n,pieges=[],k=4)=>{const r=[n],aj=x=>{if(x!=null&&Number.isIntege
   const v=n>=1000?[100,-100,10,-10,200]:n>=100?[10,-10,20,-20,2,-2,100]:n>=20?[10,-10,2,-2,1,-1]:[1,-1,2,-2,3];mele(v).forEach(d=>aj(n+d));let i=1;while(r.length<k)aj(n+i++);return mele(r)};
 const touches=(G,l,{y=570,f=nf,c='#fff',w=214}={})=>l.map((v,i)=>{const t=f(v),s=G.sp(R(-w/2,-60,w,120,30,c)+T(t,0,4,t.length>6?46:t.length>4?58:74),pas(l.length,l.length===3?210:140,l.length===3?790:860)[i],y+160);s.va({y},240+i*50,'back');return{v,sp:s}});
 // ---------- réponse à taper (Ultra hardcore) ----------
-// Aucune proposition : un clavier, et le nombre exact (tol : écart accepté, pour les deux jeux d'estimation). Rien n'indique la longueur de la réponse, et seul OK la valide.
+// Aucune proposition : un clavier, et le nombre exact (tol : écart accepté, pour l'angle : la moitié de ce qui sépare deux propositions). « Coup d'œil » garde ses propositions : à taper, il était impossible. Rien n'indique la longueur de la réponse, et seul OK la valide.
 // ext : la touche en plus (virgule, signe moins ou « h »). bon : appelé à chaque bonne réponse quand plusieurs calculs se suivent ; question(n) passe alors au suivant.
 const clavier=(G,n,{f=nf,ext=',',gagne,bon,tol=0}={})=>{
   let buf='',but=n,occ=false;const heure=ext==='h',u=heure?'':f(1).replace(/[\d,]+/,''),touches_={};
@@ -195,8 +195,7 @@ const L=[
   const N=l.length,co=un(['#e8385a','#2f6fe0','#1c7a4a']);G.sp(R(-W/2,-H/2,W,H,34,'#fff',INK,8),500,280);const pt=G.sp(l.map(([x,y])=>`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r}" fill="${co}"/>`).join(''),500,280);
   // Les points restent visibles et les réponses sont très écartées : on gagne en estimant bien, pas au hasard.
   const q=au(G,1.7,1.6,1.5),k=al(4),op=[...Array(4)].map((_,i)=>i===k?N:Math.round(N*q**(i-k)));
-  // À taper : l'écart accepté est la moitié de celui qui séparait deux propositions.
-  const c=G.saisie?clavier(G,N,{tol:N*.2}):G.choix(touches(G,op),N,{r:112});// L'astuce : compter un quart du cadre (celui qui tombe le plus juste), puis multiplier par 4.
+  const c=G.choix(touches(G,op),N,{r:112});// L'astuce : compter un quart du cadre (celui qui tombe le plus juste), puis multiplier par 4.
   const quart=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([sx,sy])=>({sx,sy,n:l.filter(([x,y])=>(x<0?-1:1)===sx&&(y<0?-1:1)===sy).length})).sort((a,b)=>Math.abs(a.n*4-N)-Math.abs(b.n*4-N))[0];
   return{...c,b:au(G,3.2,3.4,4),dire:['combien'],exp:()=>[`Compte un quart, le cadre vert : ${quart.n} points.`,[`4 × ${quart.n} = ${4*quart.n}`+(4*quart.n===N?', le compte est exact.':` ; il y en avait ${N}.`)]],
     montre:async()=>{G.sp(R(quart.sx<0?-W/2:0,quart.sy<0?-H/2:0,W/2,H/2,20,'#2bd46a33','#2bb84f',10),500,280);await c.montre()}};
@@ -421,6 +420,6 @@ L.push({id:'a_trou',n:'Le nombre caché',v:'Quel nombre ?',fam:'calcul',but:'Ret
   return{...c,b:9,dire:[],exp:()=>[`Le nombre caché, c’est ${inv.map(x=>typeof x==='number'?nf(x):x).join(' ')}.`,...det(...inv)]};
 }});
 // Jeux dont la réponse est un nombre : en Ultra hardcore, on la tape. Les autres (comparer, viser, ranger…) y sont tels quels.
-const SAISIE=new Set('fois moins flash soldes suite heure unites x avion route cubes rendu des aire oeil angle boss rafale'.split(' ').map(x=>'a_'+x));
+const SAISIE=new Set('fois moins flash soldes suite heure unites x avion route cubes rendu des aire angle boss rafale'.split(' ').map(x=>'a_'+x));
 L.forEach(j=>{j.m=j.saisie==='seul'?[6]:A;if(SAISIE.has(j.id))j.saisie=true;j.adulte=true;if(j.geste)GESTES[j.id]=1;JEUX.push(j)});JEUX.forEach((j,i)=>j.i=i);
 }

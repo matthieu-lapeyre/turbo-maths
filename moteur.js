@@ -1,7 +1,7 @@
 // Moteur : horloge, sprites, toucher, mini-jeu en cours, enchaînement façon « micro-jeux ».
 const NS='http://www.w3.org/2000/svg',$id=i=>document.getElementById(i),zone=$id('jeu'),svg=$id('repere');
 // Numéro affiché en bas de l'accueil : l'augmenter à chaque publication, ici et dans les « ?v= » d'index.html (site).
-const VERSION=14;
+const VERSION=17;
 const TM={rate:1};window.TM=TM; // rate : accélère l'horloge pour les tests
 const al=n=>Math.floor(Math.random()*n),entre=(a,b)=>a+al(b-a+1),mele=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=al(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},un=a=>a[al(a.length)];
 // Hors iPad et iPhone, les calques séparés font clignoter les transitions (Chrome) : tout est dessiné dans un seul calque, et le robot et les rayons sont animés ici, pas en CSS.
@@ -59,7 +59,7 @@ const CHAPITRES=[
   // Période 4
   {k:7,n:'Calculer jusqu’à 100',c:'#2fb5e8',j:'colonnes3 machine3 taupes3 moins3 dixplus3 trou3 vrai3',bn:'La tempête de météorites',boss:['meteores',3,{mode:'diz',c:['#2fb5e8','#b5e8ff'],f:'#3a1456',f2:'#5a2a82'}]},
   {k:2,n:'Formes, règle et mètre',c:'#ff8a1f',j:'formes2 encastre2 sommets2 aligne2 regle2 geoplan2 metre2',bn:'Le géant des formes',boss:['geant',2,{types:['cotes','sommets'],c:['#ff8a1f','#ffd09a'],f:'#2b2a6b',f2:'#353480'}]},
-  {k:14,n:'Partages, rangs et nombres en lettres',c:'#4fc64f',j:'assiettes2 sachets2 partage2 chocolat2 papillon2:moitie mots2:59 rang203',bn:'Le géant gourmand',boss:['geant',2,{types:['fois','moitie','manque'],c:['#ff5f8f','#ffc2d6'],f:'#6b1f4a',f2:'#7d2858'}]},
+  {k:14,n:'Partages, rangs et nombres en lettres',c:'#4fc64f',j:'assiettes2 sachets2 memepart2 chocolat2 papillon2:moitie mots2:59 rang203',bn:'Le géant gourmand',boss:['geant',2,{types:['fois','moitie','manque'],c:['#ff5f8f','#ffc2d6'],f:'#6b1f4a',f2:'#7d2858'}]},
   // Période 5
   {k:9,n:'Heure, balance et monnaie',c:'#a06bff',j:'horloge3 heure3 moment2 balance2 bourse3 appoint3 rendu3',bn:'Le géant pressé',boss:['geant',2,{types:['sous','heure'],c:['#2fa38f','#b0efe2'],f:'#123f4a',f2:'#184c59'}]},
   {k:10,n:'Problèmes, tableaux et robots',c:'#ff8a1f',j:'histoires2 histoires3 bus3:grand cachette3:grand tableau2 graphique2 sondage2 quadrillage2 code2',bn:'Le géant des problèmes',boss:['geant',3,{types:['tout','partie','partie','fois','manque'],c:['#8a4be0','#dcc8ff'],f:'#12405c',f2:'#184e6f'}]},
@@ -434,7 +434,7 @@ const tempsMini=d=>Math.max(.75,.9-.03*Math.max(0,d-4));
 const essaisLoin=(t,d)=>Math.max(1,t-(d>=6)-(d>=9));
 // Enfant : secondes qu'il faut à un bon joueur, avec les nombres les plus grands, pour lire, réfléchir et faire les gestes.
 // Aux vitesses rapides, le temps donné est d'au moins 1,6 fois ce repère, et d'au plus 2,8 fois en Extrême et 4 fois en Rapide ; en Survie il ne descend pas sous 0,9 fois (1,3 aux vitesses calmes).
-const BE={ballons:3,fusee:5.5,croco:2.2,train:4.5,grenouille:2.8,pluie:5,puzzle:3,flechettes:1.8,coffre:6,cartes:3.2,vrai:2.8,ascenseur:6.5,ouvre:7,monnaie:5.5,emballe:5.5,ninja:5,relie:5,frotte:4.5,oeufs:3,bulles:4,taupes:4,coccinelle:2.3,dixplus:4.5,biscuits:2,cachette:2.2,bus:1.8,voiture:3.2,course:2.4,serpents:1.8,chenille:2.3,formes:3.5,copie:5,quadrillage:4.5,chocolat:2.6,horloge:3.4,assiettes:2.6,solides:2.1,objets:2.3,faces:2.5,sommets:3,aligne:1.8,encastre:5.6,position:2,motif:2.5,cubes:3.2,balance:3,trait:3,bourse:3.5,rendu:4.2,tableau:2.8,graphique:2.6,mots:2.7,droite:2.6,moins:3.8,colonnes:7,partage:5.5,du:2.1,pareil:4.5,frise:4.8,machine:2.6,signe:2.8,rang20:4,entre:2.7,trou:2.8,eclair:1.9,eclairmoins:2,doubleclair:2,papillon:2.6,cles:6.5,histoires:3.2,sachets:3.8,metre:2.2,crayons:4.6,appoint:5.5,portemonnaie:4.8,heure:2.1,moment:2.8,devine:2.4,regle:3,geoplan:3,code:7.5,plan:3,briques:6.2,sondage:7,volcan:9,meteores:11,geant:15};
+const BE={ballons:3,fusee:5.5,croco:2.2,train:4.5,grenouille:2.8,pluie:5,puzzle:3,flechettes:1.8,coffre:6,cartes:3.2,vrai:2.8,ascenseur:6.5,ouvre:7,monnaie:5.5,emballe:5.5,ninja:5,relie:5,frotte:4.5,oeufs:3,bulles:4,taupes:4,coccinelle:2.3,dixplus:4.5,biscuits:2,cachette:2.2,bus:1.8,voiture:3.2,course:2.4,serpents:1.8,chenille:2.3,formes:3.5,copie:5,quadrillage:4.5,chocolat:2.6,horloge:3.4,assiettes:2.6,solides:2.1,objets:2.3,faces:2.5,sommets:3,aligne:1.8,encastre:5.6,position:2,motif:2.5,cubes:3.2,balance:3,trait:3,bourse:3.5,rendu:4.2,tableau:2.8,graphique:2.6,mots:2.7,droite:2.6,moins:3.8,colonnes:7,memepart:5.5,du:2.1,pareil:4.5,frise:4.8,machine:2.6,signe:2.8,rang20:4,entre:2.7,trou:2.8,eclair:1.9,eclairmoins:2,doubleclair:2,papillon:2.6,cles:6.5,histoires:3.2,sachets:3.8,metre:2.2,crayons:4.6,appoint:5.5,portemonnaie:4.8,heure:2.1,moment:2.8,devine:2.4,regle:3,geoplan:3,code:7.5,plan:3,briques:6.2,sondage:7,volcan:9,meteores:11,geant:15};
 // Temps mesuré (ms) quand l'animation impose son rythme : [vitesses calmes, vitesses rapides].
 const NT={pluie:[11000,6500],ascenseur:[12500,7500],ninja:[5000,6500],meteores:[10000,10000],a_ninja:[6500,6500],a_meteores:[12000,12000]};
 // ---------- jouer un mini-jeu, avec démonstration la première fois ----------
@@ -467,7 +467,7 @@ function note_(j,o,r){
   P.log.push({t:Date.now(),j:j.id,m:o.m,v:o.v,ok:r.parfait?1:r.ok?.5:0,e:r.tag||undefined,ms:r.ms});P.log=P.log.slice(-400);garde();
 }
 // Jeux qui demandent autre chose que toucher une réponse.
-const GESTES=Object.fromEntries('fusee train pluie puzzle coffre cartes ascenseur ouvre monnaie bulles taupes coccinelle dixplus voiture formes copie quadrillage chocolat horloge emballe ninja relie frotte sommets encastre partage rendu trait droite colonnes frise'.split(' ').map(k=>[k,1]));
+const GESTES=Object.fromEntries('fusee train pluie puzzle coffre cartes ascenseur ouvre monnaie bulles taupes coccinelle dixplus voiture formes copie quadrillage chocolat horloge emballe ninja relie frotte sommets encastre memepart rendu trait droite colonnes frise'.split(' ').map(k=>[k,1]));
 // tous : en Survie, les familles retirées dans les réglages reviennent, pour que chacun joue aux mêmes jeux.
 const dispo=(m,tous)=>JEUX.filter(j=>!j.boss&&j.m.includes(m)&&(tous||!P.opt.non[j.fam]&&!(j.plus&&P.opt.non.plus))&&!(j.voix&&!(P.opt.voix)));
 // Tirage : jamais deux fois de suite, et ce qui est raté revient plus souvent.

@@ -85,14 +85,15 @@ const SAISONS=['Rentrée','Automne','Hiver','Printemps','Été'];
 const depart=()=>{const c=CHAPITRES[avSel],e=etAv(avSel);return`<div><b>Chapitre ${avSel+1} : ${c.n}</b><small>${SAISONS[Math.floor(avSel/3)]}. Six mini-jeux, puis le boss : ${c.bn}</small></div><i aria-hidden="true">${etoiles3(e)}</i><button class="gros" data-a="vas">Jouer</button>`};
 // Page d'un mode : on y choisit la difficulté, puis on joue.
 let modeSel='partie';
-// Entraînement enfant : une période de l'année, comme les chapitres de l'Aventure, puis une difficulté.
+// Entraînement enfant : une période de l'année, avec tout ce qu'il faut y savoir faire (SAVOIRS, moteur.js), puis une difficulté.
+const MOIS=['septembre, octobre','novembre, décembre','janvier, février','mars, avril','de mai à juillet'];
 const DIFP=['Facile','Moyen','Difficile'],cP=(e,d)=>'p'+e+'-'+d,vieilles=()=>[0,1,2,3,4].reduce((s,i)=>s+(P.et['n'+i]||0),0);
 function pagePeriode(){
-  const e=P.pe,d=P.pd,et=P.et[cP(e,d)]||0,vx=vieilles();
-  montre(fond('#1f9d57','#2bab64')+`<div class="page mode"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>Entraînement</h1></div><section class="regl"><h2>La période</h2><div class="tuiles cinq">${SAISONS.map((s,i)=>{const n=[0,1,2].reduce((a,k)=>a+(P.et[cP(i,k)]||0),0);return`<button class="tuile niv" style="--c:${CN[i]}" data-pe="${i}" aria-pressed="${e===i}" aria-label="Période ${i+1}, ${s}, ${n} étoile${n>1?'s':''} sur 9"><b>${i+1}</b><span class="nv">${s}</span></button>`}).join('')}</div><p class="expl">${PERIODES[e].map(c=>c.n).join(' · ')}</p>
+  const e=P.pe,d=P.pd,vx=vieilles();
+  montre(fond('#1f9d57','#2bab64')+`<div class="page mode"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>Entraînement</h1></div><section class="regl"><h2>La période de l’année</h2><div class="tuiles cinq">${SAISONS.map((s,i)=>{const n=[0,1,2].reduce((a,k)=>a+(P.et[cP(i,k)]||0),0);return`<button class="tuile niv" style="--c:${CN[i]}" data-pe="${i}" aria-pressed="${e===i}" aria-label="Période ${i+1}, ${s}, ${n} étoile${n>1?'s':''} sur 9"><b>${i+1}</b><span class="nv">${s}</span></button>`}).join('')}</div><div class="savoirs"><h3>À savoir faire en période ${e+1} <small>(${MOIS[e]})</small></h3><ul>${savoirsDe(e).map(s=>`<li><b>${s.n}</b> <span>${esc(s.ex)}</span>${s.neuf&&e?'<i>nouveau</i>':''}</li>`).join('')}</ul></div>
   <h2>La difficulté</h2><div class="tuiles trois" role="group" aria-label="Difficulté">${DIFP.map((n,i)=>`<button class="tuile niv" style="--c:${CN[i]}" data-pd="${i}" aria-pressed="${d===i}" aria-label="${n}, ${P.et[cP(e,i)]||0} étoiles sur 3"><span class="nv">${n}</span><small aria-hidden="true">${etoiles3(P.et[cP(e,i)]||0)}</small></button>`).join('')}</div><p class="expl">${AVD[d].e}</p>
   <p class="expl">${AVD[d].v?10:8} mini-jeux puis un boss, avec ${COEURS} cœurs. Trois étoiles si aucun mini-jeu n’est perdu.</p>
-  <p class="recm" role="img" aria-label="${et} étoiles sur 3">${etoiles3(et)}</p>${vx?`<p class="expl">Tes ${vx} étoile${vx>1?'s':''} des anciens niveaux ${vx>1?'sont gardées':'est gardée'}.</p>`:''}
+  ${vx?`<p class="expl">Tes ${vx} étoile${vx>1?'s':''} des anciens niveaux ${vx>1?'sont gardées':'est gardée'}.</p>`:''}
   <button class="gros jouer ent" data-a="go">Jouer</button></section></div>`);page='mode';
 }
 function pageMode(mo=modeSel){

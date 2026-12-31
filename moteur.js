@@ -1,7 +1,7 @@
 // Moteur : horloge, sprites, toucher, mini-jeu en cours, enchaînement façon « micro-jeux ».
 const NS='http://www.w3.org/2000/svg',$id=i=>document.getElementById(i),zone=$id('jeu'),svg=$id('repere');
 // Numéro affiché en bas de l'accueil : l'augmenter à chaque publication, ici et dans les « ?v= » d'index.html (site).
-const VERSION=26;
+const VERSION=27;
 const TM={rate:1};window.TM=TM; // rate : accélère l'horloge pour les tests
 const al=n=>Math.floor(Math.random()*n),entre=(a,b)=>a+al(b-a+1),mele=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=al(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},un=a=>a[al(a.length)];
 // Hors iPad et iPhone, les calques séparés font clignoter les transitions (Chrome) : tout est dessiné dans un seul calque, et le robot et les rayons sont animés ici, pas en CSS.
@@ -229,10 +229,10 @@ class Partie extends Scene{
     super();Object.assign(this,o);this.j=j;const rg=this.rg??this.bs?.max;PLAF=+rg||(rg==='vingt'?20:0);this.op=+rg?'':rg||'';const ry=RYTHMES[this.v];this.v=ry.v??this.v;this.facile=this.v<=1;this.tent=this.demo?99:(o.tent||99);this.tentMax=this.tent;
     this.vif=false;this.fini=null;this.gel=0;this.tag='';this.cibles=[];this.t=0;
     this.fond=this.sf;const g=this.racine=this.g;this.g=this.couche();
-    this.d=j.f(this)||{};const d=this.d;
+    const av=this.classe&&!j.adulte;this.d=(av&&SURVIE[j.id]||j.f)(this)||{};const d=this.d;
     // Le temps ne descend jamais sous ce qu'il faut pour lire, réfléchir et faire les gestes.
     // Deux repères : b, le temps qu'il faut à un humain (jeux adultes : dans le jeu ; jeux enfant : table BE), et NT, ce que l'animation impose.
-    const lent=this.v<=1,b=1000*(d.b||BE[j.id]||2.5),plein=j.adulte?b*(j.boss?MARGE_BOSS:MARGE):Math.max(lent?0:b*1.6,Math.min(lent?Infinity:b*2.8*ry.f,(d.t||j.t)*ry.f*1000));
+    const lent=this.v<=1,b=1000*(d.b||av&&BE_SURVIE[j.id]||BE[j.id]||2.5),plein=j.adulte?b*(j.boss?MARGE_BOSS:MARGE):Math.max(lent?0:b*1.6,Math.min(lent?Infinity:b*2.8*ry.f,(d.t||j.t)*ry.f*1000));
     this.tmax=Math.max(plein*(this.k||1),Math.min(plein,Math.max(j.adulte?Math.max(this.saisie?4000:2200,b*tempsMini(this.classe?this.dur||0:0)):b*(lent?1.3:.9),NT[j.id]?.[lent?0:1]||0)));this.acc=plein/this.tmax;
     this.hud();
     this.finP=new Promise(r=>this.resous=r);
@@ -348,7 +348,7 @@ class Partie extends Scene{
   }
 
   // ---------- aides pour écrire les mini-jeux ----------
-  // Enfant, Aventure et Entraînement : toujours un essai de moins que de réponses, pour qu'on ne gagne pas en les touchant toutes. La Survie garde ses règles, à cause des scores.
+  // Enfant, Aventure et Entraînement : toujours un essai de moins que de réponses, pour qu'on ne gagne pas en les touchant toutes. La Survie garde ses règles (survie.js).
   borne(n){if(!this.j.adulte&&!this.demo&&!this.classe&&this.tent===this.tentMax)this.tent=this.tentMax=Math.max(1,Math.min(this.tent,n-1))}
   // Bouton pour dire qu'on a fini : le jeu ne valide jamais tout seul une quantité juste.
   bouton(x,y,k=1){const s=this.sp(R(-150,-46,300,92,42,'#2bb84f')+T('C’est bon !',-22,4,42,'#fff','class="cri"')+`<path d="M94 2L108 18L132 -16" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,x,y,k);s.w=60*k;return s}

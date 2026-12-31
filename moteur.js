@@ -39,7 +39,7 @@ const NIVEAUX={
   // Adulte : même rythme et même accélération à tous les niveaux (a : l'allure jouée). Seuls changent les calculs et les erreurs permises. v ne sert plus qu'à la clé des records.
   adulte:[{m:[4],v:1,t:3,n:'Facile'},{m:[5],v:2,t:2,n:'Moyen'},{m:[6],v:2,t:2,n:'Difficile'},{m:[6],v:3,t:1,n:'Hardcore'},
     // Ultra hardcore : tous les réglages de Hardcore (calculs, temps, erreurs), mais aucune réponse proposée (s) : on tape le nombre exact (clavier, adultes.js).
-    // Choix de Matthieu : la frappe est comprise dans le temps de Hardcore, sans rallonge.
+    // Voulu : la frappe est comprise dans le temps de Hardcore, sans rallonge.
     {m:[6],v:4,t:1,s:true,n:'Ultra hardcore'}].map(L=>({...L,a:2})),
 };
 const niveau=(lv=P.lv)=>NIVEAUX[JO][lv]||NIVEAUX[JO][0],mRef=L=>L.m[L.m.length-1];

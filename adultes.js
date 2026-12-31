@@ -71,6 +71,7 @@ const vraiFaux=(vrai,af,l)=>[vrai?'C’était vrai :':`C’était faux, ce n’e
 const facteur=n=>{for(let i=2;i*i<=n;i++)if(n%i===0)return i;return n},compose=n=>`${n} = ${facteur(n)} × ${n/facteur(n)}`;
 const deux=l=>{const r=[];for(let i=0;i<l.length;i+=2)r.push([l.slice(i,i+2).join(', ')]);return r};
 
+const CHASSE=[['3 × 5',15],['2 × 7',14],['3 × 7',21],['4 × 7',28],['2 × 9',18],['3 × 11',33],['4!',24,'4 × 3 × 2 × 1'],['5!',120,'5 × 4 × 3 × 2 × 1'],['3! × 2',12,'6 × 2'],['3! × 5',30,'6 × 5'],['3! × 7',42,'6 × 7'],['2⁴',16,'2 × 2 × 2 × 2'],['2⁵',32,'2 × 2 × 2 × 2 × 2'],['3³',27,'3 × 3 × 3'],['6²',36,'6 × 6'],['2² × 5',20,'4 × 5'],['2³ × 3',24,'8 × 3'],['3² × 5',45,'9 × 5'],['5! ÷ 8',15,'120 ÷ 8'],['4! ÷ 2',12,'24 ÷ 2'],['√144',12,'√(12 × 12)'],['√196',14,'√(14 × 14)']];
 const L=[
 {id:'a_fois',n:'Le dojo',v:'Casse la planche !',fam:'calcul',but:'Multiplications de tête',c:'#7a2f2f',t:8,f(G){
   G.bg(FOND.bandes('#7a2f2f','#873737',150,0)+FOND.sol(640,'#d9a566','#f0c48a'));
@@ -174,15 +175,18 @@ const L=[
   const exp=()=>{const s=moins?-1:1,o=moins?'−':'+',l=[];let x=h;const va=(m,t)=>{l.push(`${f(x)} ${o} ${t} = ${f(x+s*m)}`);x+=s*m},H=Math.floor(d/60),M=d%60;if(H)va(H*60,H+' h');if(M){const mm=(x%60+60)%60,c=moins?mm:60-mm;if(c&&c<M){va(c,c+' min');va(M-c,M-c+' min')}else va(M,M+' min')}l.push([l.pop()]);return l};
   return{...c,exp,b:au(G,4,7.5,10),dire:[]};
 }},
+// La chasse en Ultra hardcore : le nombre est lui-même à calculer. [énoncé, valeur, détail pour l'explication]
 {id:'a_multi',n:'La chasse',v:'Attrape-les tous !',fam:'nombres',but:'Multiples, puis nombres premiers',geste:true,c:'#12507a',t:8,f(G){
   G.bg(plein('#12507a')+FOND.pois('#12507a','#175c8b',26,160)+FOND.collines(690,'#e8c98a'));
-  const pr=n=>{if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true},prem=nv(G)===2&&Math.random()<.65||nv(G)===1&&Math.random()<.3,k=prem?0:paquet('chasse'+nv(G),[[2,3,4,5,10],[6,7,8,9,11,12,13,14,15,16],[7,11,12,13,14,16,17,18,19,23]][nv(G)]);
-  const mx=prem?au(G,30,50,99):k*au(G,10,12,12),ok=prem?pr:n=>n%k===0,B=entre(3,4),l=[];let g=0;while(l.filter(ok).length<B){const x=prem?entre(2,mx):k*entre(2,Math.floor(mx/k));if(ok(x)&&!l.includes(x))l.push(x)}
-  while(l.length<9&&g++<900){let x=prem?un([entre(2,mx)|1,entre(2,mx)|1,entre(4,mx)]):k*entre(2,Math.floor(mx/k))+un([-2,-1,1,2,3]);if(x>1&&!ok(x)&&!l.includes(x))l.push(x)}
+  const pr=n=>{if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true},eU=G.ultra&&Math.random()<.7?paquet('chasseU',CHASSE.map(x=>x[0])):null,U=eU&&CHASSE.find(x=>x[0]===eU),prem=G.ultra?!U:nv(G)===2&&Math.random()<.65||nv(G)===1&&Math.random()<.3,k=U?U[1]:prem?0:paquet('chasse'+nv(G),[[2,3,4,5,10],[6,7,8,9,11,12,13,14,15,16],[7,11,12,13,14,16,17,18,19,23]][nv(G)]);
+  const mx=prem?au(G,30,50,99):k*(U?Math.min(12,Math.floor(999/k)):au(G,10,12,12)),ok=prem?pr:n=>n%k===0,B=entre(3,4),l=[];let g=0;while(l.filter(ok).length<B){const x=prem?entre(2,mx):k*entre(2,Math.floor(mx/k));if(ok(x)&&!l.includes(x))l.push(x)}
+  // Leurres d'Ultra hardcore : multiples d'un diviseur seulement (5 mais pas 15), jamais repérables au dernier chiffre.
+  const dv=U?[2,3,5,7,11].filter(p=>k%p===0).map(p=>k/p).filter(d=>d>1):null;
+  while(l.length<9&&g++<900){let x=U?(d=>d*entre(2,Math.floor(mx/d)))(un(dv)):prem?un([entre(2,mx)|1,entre(2,mx)|1,entre(4,mx)]):k*entre(2,Math.floor(mx/k))+un([-2,-1,1,2,3]);if(x>1&&!ok(x)&&!l.includes(x))l.push(x)}
   const its=mele(l).map((v,i)=>({v,sp:G.sp(`<g class="flotte" style="animation-delay:${-i*.4}s"><circle r="80" fill="#dff6ff" stroke="${INK}" stroke-width="6"/><path d="M-52 -34Q-40 -58 -16 -62" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/>${T(v,0,4,String(v).length>2?64:78)}</g>`,220+(i%3)*280,185+Math.floor(i/3)*180,.2)}));
   its.forEach((o,i)=>{o.sp.va({s:1},180+i*30,'back');o.sp.w=84;o.sp.tap=()=>{o.sp.tap=null;if(ok(o.v)){FX.pop();o.pris=true;o.sp.va({s:1.5,o:0},180);if(its.every(x=>!ok(x.v)||x.pris)){G.vif=false;G.att(150).then(()=>G.juste(o.sp))}}else{G.rate=o.v;o.sp.va({o:.3},200);G.faux('erreur',o.sp)}}});
   const r=()=>its.filter(o=>ok(o.v)&&!o.pris);
-  return{exp:()=>{const x=G.rate,q=Math.floor(x/k),b=its.filter(o=>ok(o.v)).map(o=>o.v).sort((a,b)=>a-b);return prem?[x?`${compose(x)}, donc il n’est pas premier.`:'Un nombre premier ne se divise que par 1 et lui-même.',['Premiers : '+b.join(', ')]]:[...(x?[`${x} n’en est pas un : ${k} × ${q} = ${k*q}, il reste ${x-k*q}.`]:[]),...deux(b.map(v=>`${k} × ${v/k} = ${v}`))]},verbe:prem?'Les nombres premiers !':'Les multiples de '+k+' !',b:au(G,4.5,7,8.5),dire:[],next:()=>{const o=r()[0];return o?{x:o.sp.x,y:o.sp.y,sp:o.sp,vite:true}:null},montre:async()=>{for(const o of r()){G.halo(o.sp,88);FX.tic(3);await G.att(160)}await G.att(900)}};
+  return{exp:()=>{const x=G.rate,q=Math.floor(x/k),b=its.filter(o=>ok(o.v)).map(o=>o.v).sort((a,b)=>a-b);return prem?[x?`${compose(x)}, donc il n’est pas premier.`:'Un nombre premier ne se divise que par 1 et lui-même.',['Premiers : '+b.join(', ')]]:[...(U?[`${U[0]} = ${U[2]?U[2]+' = ':''}${k}`]:[]),...(x?[`${x} n’en est pas un : ${k} × ${q} = ${k*q}, il reste ${x-k*q}.`]:[]),...deux(b.map(v=>`${k} × ${v/k} = ${v}`))]},verbe:prem?'Les nombres premiers !':'Les multiples de '+(U?U[0]:k)+' !',b:au(G,4.5,7,8.5),dire:[],next:()=>{const o=r()[0];return o?{x:o.sp.x,y:o.sp.y,sp:o.sp,vite:true}:null},montre:async()=>{for(const o of r()){G.halo(o.sp,88);FX.tic(3);await G.att(160)}await G.att(900)}};
 }},
 {id:'a_oeil',n:'Coup d’œil',v:'Combien, à peu près ?',fam:'nombres',but:'Estimer une quantité',c:'#ffc928',t:5,f(G){
   G.bg(FOND.rayons('#ffc928','#ffd556',500,290));const n=au(G,entre(12,30),entre(25,70),entre(50,140)),W=640,H=350;

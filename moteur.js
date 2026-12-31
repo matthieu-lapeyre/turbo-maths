@@ -483,7 +483,7 @@ const NT={pluie:[11000,6500],ascenseur:[12500,7500],ninja:[5000,6500],meteores:[
 let tour=0;
 const vivant=t=>t===tour;
 async function micro(j,o,t,pl){
-  const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,e:o.e,seul:o.seul,rg:o.rg,saisie:o.saisie,classe:o.classe,dur:o.dur||0,chrono:o.classe||P.opt.chrono||j.chronoForce};
+  const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,e:o.e,seul:o.seul,rg:o.rg,saisie:o.saisie,ultra:o.ultra,classe:o.classe,dur:o.dur||0,chrono:o.classe||P.opt.chrono||j.chronoForce};
   const demo=o.demo;
   if(demo){
     const D=new Partie(j,{...opt,v:0,demo:true,chrono:false});jeuCourant=D;pl.boite.style.display='';await pl.entre(j.c);if(!vivant(t))return;

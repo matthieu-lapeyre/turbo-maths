@@ -8,8 +8,11 @@ function nb(m,min,max){
   return entre(min,max);
 }
 // Difficulté de l'Aventure et de l'Entraînement : 0 Tranquille, 1 Normal, 2 Expert. En Survie toujours 0, pour que les scores d'un niveau restent comparables.
-const dur=G=>G.classe||G.demo?0:Math.min(2,G.v);
+// En dernière période, l'Entraînement ajoute un cran (rude) : les nombres ne dépassent plus 100, ce sont donc les calculs les plus durs qui reviennent plus souvent.
+const dur=G=>G.classe||G.demo?0:Math.min(2,G.v)+(G.rude||0);
 // Un tirage entre 0 et 1, qui tombe plus souvent vers 1 en Normal et en Expert : les sortes de calcul sont rangées de la plus simple à la plus dure.
+// La machine : les seules touches d'un réglage. Sans réglage, elles se mélangent toutes.
+const MACHINE={dix:()=>['+10','−10','+10','−10','+1','−1'],plusdix:()=>['+10','+10','+1'],moinsdix:()=>['−10','−10','−1'],plus:dz=>['+2','+9','+'+dz(6),'+'+dz(6)],moins:dz=>['−1','−10','−'+dz(5),'−'+dz(5)],doubles:()=>['double','moitié','moitié']};
 const tir=G=>Math.random()**(1/(1+.6*dur(G)));
 // Calculs jusqu'à 20 sans changer de dizaine : 6 + 3, puis 10 + 4, puis 13 + 2. z : la sorte de calcul.
 const plus20=(G,z=tir(G))=>{if(z<.25){const a=entre(3,7);return[a,entre(2,10-a)]}if(z<.5)return[10,entre(2,9)];const b=entre(2,3+dur(G));return[entre(11,19-b),b]};
@@ -951,7 +954,7 @@ const JEUX=[
 }},
 {id:'moins',n:'Les boules de neige',v:'Combien ?',fam:'calcul',but:'Soustractions',plus:true,c:'#bfe6ff',m:[0,1,2,3],t:8,f(G){
   G.bg(FOND.pois('#8fc7ef','#a5d5f6',9,80)+FOND.collines(430,'#e6f4ff')+FOND.collines(600,'#fff'));let a,b;const z=tir(G);
-  if(G.op==='vingt')[a,b]=moins20(G);else if(G.m===0||G.m===1&&z<.1){a=entre(4,10);b=entre(1,Math.min(5,a-1))}else if(z<.38){a=entre(11,18);b=entre(Math.max(2,a-10),9)}else if(z<.5){a=nb(G.m);b=a%10===1?1:un([1,2])}else if(G.m===1||z<.75){a=nb(G.m,21);b=G.m===1?10:entre(1,Math.floor((a-1)/10))*10}else if(z<.84){a=entre(3,G.m===3?10:6)*10;b=entre(1,a/10-1)*10}else{a=entre(2,G.m===3?9:6)*10;b=entre(1,9)}
+  if(G.op==='vingt')[a,b]=moins20(G);else if(G.m===0||G.m===1&&z<.1){a=entre(4,10);b=entre(1,Math.min(5,a-1))}else if(z<.38){a=entre(11,18);b=entre(Math.max(2,a-10),9)}else if(z<.5){a=nb(G.m);b=a%10===1?1:un([1,2])}else if(G.m===1||z<.75){a=nb(G.m,21);b=G.m===1?10:entre(1,Math.floor((a-1)/10))*10}else if(z<.84||G.op==='doux'){a=entre(3,G.m===3?10:6)*10;b=entre(1,a/10-1)*10}else{a=entre(2,G.m===3?9:6)*10;b=entre(1,9)}
   const r=a-b;G.sp(C(0,120,120,'#fff')+C(0,-46,78,'#fff')+oeil(-24,-60,10,2,2)+oeil(24,-60,10,2,2)+`<path d="M0 -44L64 -30L0 -24Z" fill="#ff8a1f" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M-60 -104H60M-40 -106V-170H40V-106" fill="${INK}" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>`,170,350);
   G.sp(pancarte(560,170)+T(a,-150,4,112)+T('−',0,0,100,'#e8385a')+T(b,150,4,112),620,215);
   const its=autour(r,3,{min:0,plus:[a+b<100?a+b:null,b===10?a-1:null]}).map((v,i)=>({v,sp:G.sp(C(0,0,82,'#fff')+`<path d="M-54 30Q-20 62 24 58" stroke="#a9cbe6" stroke-width="9" fill="none" stroke-linecap="round"/>`+T(v,0,4,80),400+i*215,500)}));
@@ -1054,7 +1057,7 @@ const JEUX=[
 }},
 {id:'machine',n:'La machine',v:'Qu’est-ce qui sort ?',fam:'calcul',but:'+1, −1, +10, −10, doubles et moitiés',plus:true,c:'#5fa8e6',m:[0,1,2,3],t:7,f(G){
   G.bg(FOND.pois('#5fa8e6','#6fb3ec',12,70)+FOND.sol(395,'#3f5f9a','#5878b5'));
-  const op=un(G.op==='dix'?['+10','−10','+10','−10','+1','−1']:G.m===0?['+1','−1','double']:G.m===1?['+1','−1','+10','−10','double']:['+1','−1','+2','+9','+10','−10','+'+entre(2,G.m===3?6:3)*10,'−'+entre(2,G.m===3?5:3)*10,'double','moitié','moitié']);let a,b;const mx=maxi(G.m);
+  const dz=n=>entre(2,n)*10,op=un(MACHINE[G.op]?MACHINE[G.op](dz):G.m===0?['+1','−1','double']:G.m===1?['+1','−1','+10','−10','double']:['+1','−1','+2','+9','+10','−10','+'+entre(2,G.m===3?6:3)*10,'−'+entre(2,G.m===3?5:3)*10,'double','moitié','moitié']);let a,b;const mx=maxi(G.m);
   if(op==='double'){a=G.m>1&&Math.random()<.4?entre(1,G.m===3?5:3)*10:entre(1,G.m===0?5:G.m===1?7:10);b=2*a}else if(op==='moitié'){const z=Math.random();b=z<.45?entre(2,10):z<.65?entre(1,G.m===3?5:3)*10:entre(1,G.m===3?4:3)*10+entre(1,4);a=2*b}else{const k=+op.slice(1),s=op[0]==='+'?1:-1;a=G.m===0?(s>0?entre(1,9):entre(2,10)):s>0?nb(G.m,11,Math.max(20,mx-k)):nb(G.m,Math.max(21,k+1),mx);if(k===9&&a%10===0)a+=entre(2,8);if(k===1&&G.m&&Math.random()<.5)a=s>0?Math.floor(a/10)*10+9:Math.floor(a/10)*10;if(a+s*k>100||a<2||a+s*k<0)a=s>0?19:k+7;b=a+s*k}
   const M=G.sp(R(-190,-130,380,260,40,'#e8385a')+R(-150,-80,300,150,24,'#22143a')+T(op,0,-2,op.length>3?74:110,'#ffd21f','class="cri"')+C(-140,-106,10,'#ffd21f',INK,4)+C(-110,-106,10,'#8effa8',INK,4)+R(-236,-30,60,110,10,'#8d9cc4')+R(176,-30,60,110,10,'#8d9cc4')+`<path d="M60 -130V-172M100 -130V-160" stroke="${INK}" stroke-width="18" stroke-linecap="round"/>`,500,265);
   const boite=v=>R(-62,-50,124,100,18,'#fff')+T(v,0,4,68),e=G.sp(boite(a),110,310),s=G.sp(R(-62,-50,124,100,18,'#22143a')+T('?',0,4,68,'#ffd21f'),890,310);s.cl('pulse');

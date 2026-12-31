@@ -79,7 +79,9 @@ Trois enfants peuvent jouer sur le même appareil, chacun avec sa sauvegarde.
 
 ### Entraînement
 
-Une partie courte : 8 ou 10 mini-jeux mélangés, puis un boss, avec 3 cœurs. Côté enfant, on choisit une période de l’année de CP (1 à 5), puis Facile, Moyen ou Difficile : la période fixe les jeux et les nombres, la difficulté règle le temps, les erreurs permises et la part des calculs les plus durs. On y gagne des chapeaux pour le robot.
+Une partie courte : 8 ou 10 mini-jeux mélangés, puis un boss, avec 3 cœurs. Côté enfant, on choisit une période de l’année de CP (1 à 5), puis Facile, Moyen ou Difficile : la période fixe ce qu’il faut savoir faire et la taille des nombres, la difficulté règle le temps, les erreurs permises et la part des calculs les plus durs. On y gagne des chapeaux pour le robot.
+
+Chaque période reprend tout ce qui a été vu depuis la rentrée, en plus dur, et y ajoute les notions nouvelles. « Ajouter » demande 13 + 4 en période 1, 8 + 5 en période 2, 47 + 5 en période 3, 45 + 23 en période 4 et 28 + 36 en période 5. La liste complète s’affiche sous la période choisie. Les mini-jeux passent par chaque savoir à tour de rôle, d’une partie à l’autre : aucun n’est oublié. (Table `SAVOIRS`, dans `moteur.js`.)
 
 Pour travailler un jeu précis, passe par « Tous les jeux » sur l’accueil.
 

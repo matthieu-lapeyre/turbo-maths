@@ -288,10 +288,10 @@ const JEUX=[
     if(B.tire)({v,txt}=B.tire(bon));else do v=bon?entre(s0+1,mx):G.m&&Math.random()<.6?s0-entre(1,3)-(Math.random()<.3?10:0):entre(1,s0-1);while(e++<20&&(v===s0||v<1||ob.some(o=>o.v===v)));
     let x,k=0;do x=entre(170,830);while(k++<20&&ob.some(o=>!o.mort&&Math.abs(o.sp.x-x)<190));
     const c=VIVES[g++%6],sp=G.sp(C(0,0,68,c)+`<path d="M4 -66Q10 -92 34 -96" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M8 -78Q-18 -104 -42 -88Q-22 -66 8 -78Z" fill="#4fc64f" stroke="${INK}" stroke-width="5"/>`+T(txt||v,0,5,txt?txt.length>4?40:50:74,'#fff','stroke="'+INK+'" stroke-width="13" paint-order="stroke" stroke-linejoin="round"'),x,790);
-    const H=entre(410,480);ob.push({v,bon,sp,c,vy:-Math.sqrt(2*vg*H),vx:(500-x)*.12*Math.sqrt(vg/400)})};
+    const H=entre(410,480);ob.push({v,txt,bon,sp,c,vy:-Math.sqrt(2*vg*H),vx:(500-x)*.12*Math.sqrt(vg/400)})};
   const lame=G.sp('',0,0,1,0,G.H);let eff=0;
   const coupe=(x0,y0,x,y)=>{if(!G.vif)return;for(const o of ob){if(o.mort)continue;const dx=x-x0,dy=y-y0,q=dx*dx+dy*dy,r=q?Math.max(0,Math.min(1,((o.sp.x-x0)*dx+(o.sp.y-y0)*dy)/q)):0;if(Math.hypot(o.sp.x-x0-r*dx,o.sp.y-y0-r*dy)>72)continue;
-      if(!o.bon){o.mort=true;o.sp.va({o:0,s:.8},260).then(()=>o.sp.oter());G.faux(G.m&&o.v%10>5?'unités comparées':'erreur');return}
+      if(!o.bon){o.mort=true;G.rate=o;o.sp.va({o:0,s:.8},260).then(()=>o.sp.oter());G.faux(G.m&&o.v%10>5?'unités comparées':'erreur');return}
       o.mort=true;FX.croc();o.sp.oter();for(const z of [-1,1]){const d=G.sp(`<path d="M0 -68A68 68 0 0 ${z<0?0:1} 0 68Z" fill="${o.c}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M0 -52A52 52 0 0 ${z<0?0:1} 0 52Z" fill="#fff3dc"/>`,o.sp.x,o.sp.y);d.va({x:o.sp.x+z*110,y:o.sp.y+240,r:z*120,o:0},600,'in').then(()=>d.oter())}
       G.etoiles(o.sp.x,o.sp.y,5);n++;if(n===N){G.vif=false;G.att(250).then(()=>G.juste({x,y}));return}}};
   let px=0,py=0;
@@ -897,7 +897,7 @@ const JEUX=[
   etape();
   // Le toucher vise des coordonnées écran : on décale de la caméra.
   const nx=()=>{const o=its.find(o=>o.v===b);return o&&!occ?{x:o.sp.x,y:o.sp.y+cam.y,sp:o.sp}:null};
-  return{verbe:'Grimpe : quel nombre après ?',dire:['grimpe'],tick(dt){const r=(G.tc||0)/G.tmax;lave.y=720-r*150+Math.sin(performance.now()/300)*6;lave.maj()},next:nx,montre:async()=>{const o=its.find(o=>o.v===b);G.halo({x:o.sp.x,y:o.sp.y+cam.y},100);await G.att(600)}};
+  return{rang:()=>i,verbe:'Grimpe : quel nombre après ?',dire:['grimpe'],tick(dt){const r=(G.tc||0)/G.tmax;lave.y=720-r*150+Math.sin(performance.now()/300)*6;lave.maj()},next:nx,montre:async()=>{const o=its.find(o=>o.v===b);G.halo({x:o.sp.x,y:o.sp.y+cam.y},100);await G.att(600)}};
 }},
 {id:'meteores',n:'La pluie de météorites',v:'Touche les bons calculs !',boss:true,fam:'calcul',but:'Reconnaître vite les calculs qui font un nombre donné',c:'#1b2456',m:[0,1,2,3],t:20,f(G){
   const B=G.bs||{},[c1,c2]=B.c||['#8a4be0','#c79bff'];G.bg(plein(B.f||'#1b2456')+FOND.pois(B.f||'#1b2456','#ffffff22',5,130)+FOND.collines(640,B.f2||'#3a2a6e'));
@@ -917,11 +917,11 @@ const JEUX=[
     const x=un(libres),sp=G.sp(`<path d="M-50 -40Q-30 -120 0 -150Q30 -120 50 -40Z" fill="#ff8a1f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M-24 -44Q-12 -90 0 -108Q12 -90 24 -44Z" fill="#ffd21f"/>`+carte(e),x,318,.3);sp.va({s:1},160,'back');sp.w=96;
     const o={sp,x,e,ok,id:nid++};sp.tap=()=>touche(o);its.push(o)};
   const ote=o=>{its=its.filter(x=>x!==o);o.sp.tap=null};
-  const touche=async o=>{if(fini)return;if(!o.ok){ote(o);o.sp.va({o:.2,s:.8},200).then(()=>o.sp.oter());ge.bond(1.2,200);G.faux('erreur',o.sp);return}
+  const touche=async o=>{if(fini)return;if(!o.ok){G.rate=o;ote(o);o.sp.va({o:.2,s:.8},200).then(()=>o.sp.oter());ge.bond(1.2,200);G.faux('erreur',o.sp);return}
     ote(o);i++;pv();FX.frappe();FX.tic(i*3);G.etoiles(o.sp.x,o.sp.y,7);o.sp.va({s:1.6,o:0},200).then(()=>o.sp.oter());
     if(i===N){fini=true;G.vif=false;its.forEach(x=>x.sp.va({o:0},200));FX.boum();await ge.va({y:-200,r:300,s:.1},600,'in');G.juste({x:500,y:300})}};
   lance();
-  return{verbe:'Touche ce qui fait '+Tg+' !',dire:['meteores','n'+Tg],tick(dt){if(fini)return;F=Math.min(5200,Math.max(2400,(G.tmax||9000)*.3));vit=290/(F/1000);dern+=dt*1000;if(dern>F/3.2&&its.length<4){dern=0;lance()}
+  return{vus:()=>its.filter(o=>o.ok).map(o=>o.e),verbe:'Touche ce qui fait '+Tg+' !',dire:['meteores','n'+Tg],tick(dt){if(fini)return;F=Math.min(5200,Math.max(2400,(G.tmax||9000)*.3));vit=290/(F/1000);dern+=dt*1000;if(dern>F/3.2&&its.length<4){dern=0;lance()}
     for(const o of [...its]){o.sp.y+=vit*dt;o.sp.maj();if(o.sp.y>612){ote(o);o.sp.va({o:0,s:.6},180).then(()=>o.sp.oter())}}},
     next:()=>{const o=its.find(o=>o.ok&&o.sp.y>330);return fini||!o?null:{x:o.sp.x,y:o.sp.y,sp:o.sp}},montre:async()=>{const o=its.find(o=>o.ok);if(o)G.halo(o.sp,110);await G.att(500)}};
 }},

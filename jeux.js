@@ -234,31 +234,41 @@ const JEUX=[
 }},
 {id:'ouvre',n:'Ouvre le sachet',v:'Juste ce qu’il faut !',fam:'nombres',but:'1 sachet vaut 10 billes : l’ouvrir pour en donner moins',c:'#2fb5a5',m:[0,1],t:11,f(G){
   G.bg(FOND.pois('#2fb5a5','#3cc4b3',22,120));
-  // Les billes n'existent qu'en sachets fermés. Pour 23 : deux sachets, puis en ouvrir un et prendre 3 billes. Rien n'affiche le total, et c'est à l'enfant de dire qu'il a fini.
-  // Le stock est toujours le même (5 sachets, 2 pour les petits nombres) : il ne donne pas d'indice, et 31 reste possible quand on demande 13.
-  const N0=G.m===0?2:5;let n;if(G.m===0)n=entre(4,10);else do n=entre(1,3)*10+(Math.random()<.15?0:entre(1,6));while(inv(n)===n||n===10);const D=Math.floor(n/10),U=n%10;
-  const ex=i=>G.m?72+i*88:190+i*120,ey=205,px=j=>174+(j%5)*68,py=j=>478+Math.floor(j/5)*72,bx=i=>574+i*64,by=350,lx=k=>bx(sb.length)+2+Math.floor(k/5)*40,ly=k=>270+(k%5)*40;
-  G.sp(R(-238,-14,476,28,10,'#b86b2b'),250,302);G.sp(R(-190,-86,380,172,30,'#fff7e3'),310,514);
+  // Un seul geste : toucher. Un sachet de l'étagère va dans la boîte ; celui du plateau s'ouvre sur place, et ses billes se donnent une par une.
+  // Pour 23 : deux sachets, puis 3 billes. Rien n'affiche le total, et c'est à l'enfant de dire qu'il a fini.
+  // Les premières fois, aux vitesses calmes : d'abord 20 ou 30, sans plateau, puis un seul sachet et quelques billes, puis tout.
+  // Le stock est toujours le même : il ne donne pas d'indice, et 31 reste possible quand on demande 13.
+  const deja=G.demo||!G.facile||!G.m?9:P.sk.ouvre?.n||0,seuls=deja===0,N0=G.m===0?2:5;let n;
+  if(G.demo)n=G.m?12:3;else if(G.m===0)n=entre(4,10);else if(seuls)n=un([20,30]);else if(deja<3)n=entre(12,15);else do n=entre(1,3)*10+(Math.random()<.15?0:entre(1,6));while(inv(n)===n||n===10);
+  const D=Math.floor(n/10),U=n%10;
+  const ex=i=>G.m?74+i*88:190+i*120,ey=205,px=j=>114+(j%5)*68,py=j=>478+Math.floor(j/5)*72,bx=i=>574+i*64,by=350,lx=k=>bx(sb.length)+2+Math.floor(k/5)*40,ly=k=>270+(k%5)*40;
+  G.sp(R(-226,-14,452,28,10,'#b86b2b'),250,302);if(!seuls)G.sp(R(-200,-90,400,180,30,'#fff7e3'),250,514);
   G.sp(R(-226,-125,452,250,26,'#ffd9a8')+R(-208,-107,416,214,16,'#fff7e3',INK,4),746,350);G.sp(pancarte(300,112,'#ffd21f')+T(n,-66,4,88)+`<g transform="translate(72 0)">${bille(30)}</g>`,746,150);
-  const S=[...Array(N0)].map((_,i)=>({i,sp:G.sp(sachet(),ex(i),ey,.9)})),sb=[],bl=[];let B=[],occ=false;
-  const ci=G.sp(R(-52,-64,104,128,26,'#ffd21f')+`<g transform="translate(0 -14)" stroke="${INK}" stroke-width="8" fill="none" stroke-linecap="round"><path d="M-12 12L20 -34M12 12L-20 -34"/><circle cx="-18" cy="22" r="12"/><circle cx="18" cy="22" r="12"/></g>`+T('Ouvrir',0,46,25,INK,'class="cri"'),64,514),ok=G.sp(R(-170,-48,340,96,42,'#e8385a')+T('C’est bon !',0,4,50,'#fff','class="cri"'),746,570);ci.w=52;ok.w=90;
-  const total=()=>sb.length*10+bl.length;
-  const place=(ms=220)=>{for(const s of S)if(s.sp){const k=sb.indexOf(s);s.sp.va(k<0?{x:ex(s.i),y:ey,s:.9}:{x:bx(k),y:by,s:.74},ms);s.sp.w=k<0?42:30}for(const b of B){const k=bl.indexOf(b);b.sp.va(k<0?{x:px(b.j),y:py(b.j),s:1}:{x:lx(k),y:ly(k),s:.6},ms);b.sp.w=k<0?30:18}};
-  const sac=s=>{s.sp.tap=()=>{if(occ)return;const k=sb.indexOf(s);if(k<0){sb.push(s);FX.pose(sb.length*3)}else{sb.splice(k,1);FX.retire()}s.sp.devant();place()}};S.forEach(sac);
-  const ouvre=()=>{const s=S.filter(s=>s.sp&&!sb.includes(s)).pop();if(!s||B.length)return false;const x=s.sp.x;s.sp.oter();s.sp=null;FX.pop();
-    B=[...Array(10)].map((_,j)=>{const b={j,sp:G.sp(bille(28),x,ey+40,.5)};b.sp.tap=()=>{if(occ)return;const k=bl.indexOf(b);if(k<0){bl.push(b);FX.tic(bl.length)}else{bl.splice(k,1);FX.retire()}b.sp.devant();place();if(bl.length===10)ferme()};return b});place(300);return true};
+  const S=[...Array(N0)].map((_,i)=>({i,sp:G.sp(sachet(),ex(i),ey,.9)})),sb=[],bl=[];let B=[],occ=false,plat=null,calme_=0;
+  const cz=G.sp(C(0,0,34,'#ffd21f')+`<g transform="scale(.72)" stroke="${INK}" stroke-width="8" fill="none" stroke-linecap="round"><path d="M-12 8L18 -32M12 8L-18 -32"/><circle cx="-16" cy="20" r="11"/><circle cx="16" cy="20" r="11"/></g>`,326,470);cz.cl('pulse');cz.set({o:0});cz.w=0;
+  const ok=G.sp(R(-190,-48,380,96,42,'#2bb84f')+T('C’est bon !',-30,4,50,'#fff','class="cri"')+`<path d="M116 2L134 22L164 -20" stroke="#fff" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,746,570);ok.w=90;
+  const total=()=>sb.length*10+bl.length;const lab=G.demo?G.sp('',900,460,1,0,G.H):null;
+  const place=(ms=220)=>{calme_=0;ok.set({o:total()?1:.45});for(const s of S)if(s.sp){const k=sb.indexOf(s);s.sp.va(s===plat?{x:250,y:520,s:.92}:k<0?{x:ex(s.i),y:ey,s:.9}:{x:bx(k),y:by,s:.74},ms);s.sp.w=k<0?42:30}for(const b of B){const k=bl.indexOf(b);b.sp.va(k<0?{x:px(b.j),y:py(b.j),s:1}:{x:lx(k),y:ly(k),s:.6},ms);b.sp.w=k<0?30:18}
+    if(plat)cz.devant();cz.set({o:plat?1:0});if(lab&&total()){lab.html(TO(total(),0,0,90,'#ffd21f'));dire('n'+total())}};
+  // Il y a toujours un sachet à ouvrir sur le plateau, tant que l'étagère en a un.
+  const sert=()=>{if(seuls||B.length||plat)return;plat=S.filter(s=>s.sp&&!sb.includes(s)).pop()||null;plat?.sp.devant()};
+  const sac=s=>{s.sp.tap=()=>{if(occ)return;if(s===plat){ouvre();return}const k=sb.indexOf(s);if(k<0){sb.push(s);FX.pose(sb.length*3)}else{sb.splice(k,1);FX.retire();sert()}s.sp.devant();place()}};S.forEach(sac);
+  const ouvre=()=>{const s=plat;if(!s)return;plat=null;s.sp.oter();s.sp=null;FX.pop();
+    B=[...Array(10)].map((_,j)=>{const b={j,sp:G.sp(bille(28),250+(j%2?14:-14),480+Math.floor(j/2)*22,.5)};b.sp.tap=()=>{if(occ)return;const k=bl.indexOf(b);if(k<0){bl.push(b);FX.tic(bl.length)}else{bl.splice(k,1);FX.retire()}b.sp.devant();place();if(bl.length===10)ferme()};return b});place(300)};
   // Dix billes seules dans la boîte redeviennent un sachet : 10 unités font 1 dizaine.
-  const ferme=async()=>{occ=true;const s=S.find(s=>!s.sp),x=bx(sb.length);await G.att(260);B.forEach(b=>b.sp.va({x,y:by,s:.4},200,'io'));await G.att(210);B.forEach(b=>b.sp.oter());B=[];bl.length=0;s.sp=G.sp(sachet(),x,by,.3);sac(s);sb.push(s);place();FX.pose(9);const t=G.sp(TO('10',0,0,80,'#ffd21f'),x,by-60,.3);t.va({s:1},200,'back').then(()=>G.att(500)).then(()=>t.oter());occ=false};
-  ci.tap=()=>{if(occ)return;ci.bond(1.1,120);if(!ouvre())ci.non()};
+  const ferme=async()=>{occ=true;const s=S.find(s=>!s.sp),x=bx(sb.length);await G.att(260);B.forEach(b=>b.sp.va({x,y:by,s:.4},200,'io'));await G.att(210);B.forEach(b=>b.sp.oter());B=[];bl.length=0;s.sp=G.sp(sachet(),x,by,.3);sac(s);sb.push(s);sert();place();FX.pose(9);const t=G.sp(TO('10',0,0,80,'#ffd21f'),x,by-60,.3);t.va({s:1},200,'back').then(()=>G.att(500)).then(()=>t.oter());occ=false};
   ok.tap=()=>{const t=total();if(!t){ok.non();return}ok.bond(1.06,120);if(t===n){G.vif=false;G.att(200).then(()=>G.juste({x:746,y:350}));return}
     if(!G.facile){const z=G.sp(TO(t,0,0,120,'#ffb3b3'),746,by,.3,0,G.H);z.va({s:1},180,'back').then(()=>G.att(700)).then(()=>z.oter())}G.faux(t===inv(n)&&U?'inversion':t<n?'pas assez':'trop',ok)};
   // 10, 20, 21, 22… : ce que la boîte contient vraiment.
   const compte=async(c,p=230)=>{while(occ)await G.att(50);let t=0;const l=G.sp('',746,by,1,0,G.H);for(const o of[...sb,...bl]){t+=sb.includes(o)?10:1;FX.tic(t%10||t/10+8);o.sp.bond(1.12,140);l.html(TO(t,0,0,80)).set({x:o.sp.x,y:o.sp.y-(sb.includes(o)?0:34)});await G.att(sb.includes(o)?p*1.7:p)}l.html(TO(t,0,0,80,c)).va({x:746,y:by,s:1.7},220,'back');await G.att(800);l.oter()};
-  return{inv:U&&D?n:0,verbe:n+' billes, pas plus !',dire:['n'+n,'pasplus'],
-    next:()=>{if(occ)return null;const v=o=>({x:o.x,y:o.y,sp:o,vite:true});if(sb.length<D)return v(S.find(s=>s.sp&&!sb.includes(s)).sp);if(bl.length<U)return v(B.length?B.find(b=>!bl.includes(b)).sp:ci);return{x:ok.x,y:ok.y,sp:ok}},
-    // Avant de commencer : un sachet, c'est 10. Après une erreur : on compte ce qu'il y a dans la boîte, et l'enfant corrige.
-    aide:async()=>{if(total())return compte('#ffb3b3');const s=S.find(s=>s.sp).sp,l=G.sp(TO('10',0,0,90,'#ffd21f'),s.x,s.y,.3);FX.pose(4);s.bond(1.15,300);l.va({s:1},200,'back');await G.att(1000);l.oter()},
-    montre:async()=>{while(occ)await G.att(50);bl.length=0;sb.length=Math.min(sb.length,D);if(U&&!B.length)ouvre();for(const s of S)if(s.sp&&sb.length<D&&!sb.includes(s))sb.push(s);bl.push(...B.slice(0,U));place(350);await G.att(450);await compte('#8effa8',190)}};
+  sert();place(1);
+  return{verbe:n+' billes, pas plus !',dire:['n'+n,'pasplus'],
+    // Personne ne touche rien : les sachets remuent, sans dire lequel choisir.
+    tick(dt){if(G.facile&&!G.demo&&(calme_+=dt)>5){calme_=0;S.forEach(s=>s.sp&&!sb.includes(s)&&s.sp.bond(1.08,300))}},
+    next:()=>{if(occ)return null;const v=o=>({x:o.x,y:o.y,sp:o,vite:!G.demo});if(sb.length<D)return v(S.find(s=>s.sp&&s!==plat&&!sb.includes(s)).sp);if(bl.length<U)return v(B.length?B.find(b=>!bl.includes(b)).sp:plat.sp);return{x:ok.x,y:ok.y,sp:ok}},
+    // Avant de commencer : un sachet, c'est 10. Après une erreur : on compte ce qu'il y a dans la boîte, jamais la réponse, et l'enfant corrige.
+    aide:async()=>{if(total())return compte('#ffb3b3');const s=S.find(s=>s.sp).sp,l=G.sp(TO('10',0,0,90,'#ffd21f'),s.x,s.y,.3);FX.pose(4);dire('n10');s.bond(1.15,300);l.va({s:1},200,'back');await G.att(1100);l.oter()},
+    montre:async()=>{while(occ)await G.att(50);bl.length=0;sb.length=Math.min(sb.length,D);if(U&&!B.length){sert();ouvre()}for(const s of S)if(s.sp&&s!==plat&&sb.length<D&&!sb.includes(s))sb.push(s);bl.push(...B.slice(0,U));place(350);await G.att(450);await compte('#8effa8',190)}};
 }},
 {id:'monnaie',n:'La caisse',v:'Donne',fam:'nombres',but:'Payer avec des billets de 10 et des pièces de 1',c:'#1f8a5a',m:[1,2,3],t:10,f(G){
   G.bg(FOND.bandes('#7be0a8','#6ad49a',140,90)+FOND.sol(400,'#b86b2b','#8f4e1b'));

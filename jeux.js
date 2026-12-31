@@ -55,6 +55,84 @@ function busPlein(G){
   const mt=async()=>{const l=[G.sp(pancarte(820,300),500,380)];l.push(G.sp(T(a+(mo?' − ':' + ')+k+' = '+r,0,0,64),500,275));const q=G.cadre(G.quantite(a,mo?500:390,425,{ordre:'du'}),mo?620:400,180,1);l.push(q);FX.tic(4);await G.att(500);if(mo)(k>=10?q.big.slice(-k/10):q.pet.slice(-k)).forEach(z=>z.va({o:.2},300));else{const e=G.cadre(G.quantite(k,1080,425,{ordre:'du'}),200,180,q.sx);l.push(e);FX.pose(3);e.va({x:390+q.W*q.sx/q.sx/2+70},400)}await G.att(1900);l.forEach(z=>z.oter())};
   return{...c,dire:['bus'],next:()=>pret?c.next():null,indice:()=>G.calcul(a,mo?'−':'+',k),aide:mt,montre:async()=>{await mt();its.forEach(o=>o.sp.set({y:588}));await c.montre()}};
 }
+// ===== Le coffre-fort : les façons de donner le code =====
+// Chaque façon dessine sa piste à gauche du coffre et rend b (secondes pour un bon joueur), indice() (sans la réponse), aide() (l'explication complète).
+// pos : l'indice du jeu passe même après une inversion. roues : chaque roue a son propre code.
+const BADGES=[['etoile','poisson'],['pomme','etoile'],['poussin','pomme'],['oeuf','poisson'],['biscuit','etoile']];
+// Le dessin au-dessus de chaque roue dit quoi compter, ou quel calcul faire, pour cette roue.
+const badge=(G,k,x)=>G.sp(pancarte(96,84,'#fff')+`<g transform="translate(${k==='poisson'?-5:0} 0) scale(${k==='poisson'?.68:.8})">${OBJ[k]}</g>`,x,140);
+const CODES={
+  // « 6 unités et 2 dizaines »
+  mots(G,n,D,U){
+    const ud=Math.random()<.6,eti=(x,q,b)=>G.sp(pancarte(230,150)+`<g transform="translate(-58 0)">${T(q,0,4,92)}</g><g transform="translate(42 0)">${b?`<g transform="scale(.5)">${barre()}</g>`:`<g transform="scale(1.7)">${cube()}</g>`}</g>`+T(b?(q>1?'dizaines':'dizaine'):(q>1?'unités':'unité'),0,102,36,'#fff','class="cri"'),x,205);
+    eti(ud?430:170,D,true);eti(ud?170:430,U,false);
+    return{b:6,indice:()=>G.places(),aide:async()=>{const f=G.sp(pancarte(500,440),290,365),q=G.quantite(n,290,375,{ordre:ud?'ud':'du'});await q.compte();q.va({o:0},200);await f.va({o:0},200);f.oter();q.oter()}};
+  },
+  // Des barres, des sachets ou de l'argent à compter
+  tas(G,n){
+    G.sp(pancarte(460,370),285,310);const q=G.cadre(G.quantite(n,285,310,{genre:un(n<60?['barres','sachets','euros','euros']:['barres','euros'])}),400,300,1.5);
+    return{b:7,indice:()=>q.repere(),aide:()=>q.compte()};
+  },
+  // Deux sortes d'objets mélangés : une roue pour chacune
+  objets(G,n,D,U){
+    const k=un(BADGES),l=[[],[]];if(Math.random()<.5)k.reverse();G.sp(pancarte(460,390),285,310);k.forEach((o,i)=>badge(G,o,700+i*120));
+    const cases=mele([...Array(20)].map((_,i)=>i));[D,U].forEach((q,i)=>{for(let j=0;j<q;j++){const c=cases.pop();l[i].push(G.sp(`<g transform="translate(${k[i]==='poisson'?-7:0} 0)">${OBJ[k[i]]}</g>`,117+c%5*84,175+Math.floor(c/5)*90,k[i]==='poisson'?.74:.92))}});
+    const seul=async(i,f)=>{l[1-i].forEach(s=>s.va({o:.2},150));for(const[j,s]of l[i].entries())await f(s,j);await G.att(500);l[1-i].forEach(s=>s.va({o:1},150))};
+    return{roues:1,pos:1,b:4.5+.35*(D+U),indice:async()=>{for(const i of[0,1])await seul(i,async s=>{s.bond(1.3,170);FX.tic(2);await G.att(190)})},
+      aide:async()=>{const m=[];for(const i of[0,1])await seul(i,async(s,j)=>{m.push(G.sp(TO(j+1,0,0,54),s.x,s.y,1,0,G.H));s.bond(1.2,150);FX.tic(j);await G.att(230)});await G.att(500);m.forEach(s=>s.oter())}};
+  },
+  // Deux petits calculs : un par roue
+  calculs(G,n,D,U,val){
+    const k=un(BADGES),W=[D,U].map(x=>{if(x>1&&(x>8||Math.random()<.6)){const a=entre(1,x-1);return[a,'+',x-a]}const a=entre(x+1,Math.min(10,x+5));return[a,'−',a-x]}),but=[D,U],haut=Math.random()<.5?0:1;
+    const c=W.map(([a,o,b],i)=>{badge(G,k[i],700+i*120);const y=i===haut?215:405;return G.sp(pancarte(440,164)+`<g transform="translate(-152 0) scale(${k[i]==='poisson'?.85:1.1})">${OBJ[k[i]]}</g>`+T(`${a} ${o} ${b}`,50,5,88),285,y)});
+    return{roues:1,pos:1,b:7,indice:()=>{const i=val[haut]!==but[haut]?haut:1-haut;c[i].bond(1.06,250);return G.calcul(...W[i])},
+      aide:async()=>{for(const i of[haut,1-haut]){const[a,o,b]=W[i],s=G.sp(pancarte(440,164,'#d9ffe2')+T(`${a} ${o} ${b} = ${but[i]}`,0,5,80),285,c[i].y,.8);s.va({s:1},180,'back');FX.tic(4+i);await G.att(1300)}}};
+  },
+  // Un seul calcul, dont le résultat est le code. La taille suit le chapitre.
+  calcul(G,n,D,U){
+    const L=[];const max=maxi(G.m);
+    if(G.m<3||G.op==='dix')L.push([D*10,'+',U],[U,'+',D*10]);
+    if(G.m===3||G.m===2&&!PLAF){if(n>19)L.push([n-10,'+',10]);if(n+10<=max)L.push([n+10,'−',10])}
+    if(G.m===3&&G.op!=='dix'){
+      // Deux nombres à deux chiffres, sans changer de dizaine
+      if(D>1){const b=entre(1,D-1)*10+entre(0,U);L.push([n-b,'+',b],[n-b,'+',b])}
+      if(D<9){const b=entre(1,9-D)*10+entre(0,9-U);L.push([n+b,'−',b],[n+b,'−',b])}
+      // Un petit nombre qui fait passer la dizaine : 38 + 5
+      if(U<9&&D>1){const b=entre(U+1,9);L.push([n-b,'+',b])}
+    }
+    const[a,o,b]=un(L),dur=a%10&&b%10&&b>9;
+    G.sp(pancarte(460,210)+T(`${a} ${o} ${b}`,0,-24,96)+T('= ?',0,64,58,'#e8385a'),285,300);
+    return{pos:1,b:dur?9:7,indice:()=>G.calcul(a,o,b),aide:async()=>{const f=G.sp(pancarte(470,420,'#fffdf5'),285,320,.3);f.va({s:1},180,'back');const t=G.sp(T(`${a} ${o} ${b} = ${n}`,0,0,66,'#0f7a3a'),285,175),q=G.cadre(G.quantite(n,285,370,{ordre:'du'}),400,230,1);FX.tic(4);await G.att(500);await q.compte();await G.att(500);[f,t,q].forEach(s=>s.oter())}};
+  },
+  // Une flèche entre deux dizaines
+  ligne(G,n,D,U){
+    const X=i=>95+i*38,y=345,d=D*10;
+    G.sp(pancarte(470,330),285,310);
+    G.sp(`<path d="M${X(0)} ${y}H${X(10)}" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>`+[...Array(11)].map((_,i)=>`<path d="M${X(i)} ${y-(i%10?i%5?14:22:30)}V${y+(i%10?i%5?14:22:30)}" stroke="${INK}" stroke-width="${i%5?5:8}" stroke-linecap="round"/>`).join('')+T(d,X(0)+4,y+86,56)+T(d+10,X(10)-6,y+86,d===90?48:56),0,0);
+    G.sp(`<path d="M0 0L-24 -34H-10V-64H10V-34H24Z" fill="#e8385a" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`+C(0,-98,34,'#ffd21f',INK,5)+T('?',0,-95,50),X(U),y-26);
+    const sauts=async(ec,ms)=>{const l=[];for(let i=1;i<=U;i++){l.push(G.sp(ec?TO(d+i,0,0,i===U?62:32):C(0,0,12,'#2fb5e8',INK,4),X(i)-(ec?0:19),y+(ec?i===U?-110:i%2?37:-34:0),1,0,G.H));FX.tic(i);await G.att(ms)}await G.att(1000);l.forEach(s=>s.oter())};
+    return{pos:1,b:7,indice:()=>sauts(false,260),aide:()=>sauts(true,330)};
+  },
+  // Une suite à trou : le code est le nombre caché
+  suite(G,n){
+    let p,i,d;do{p=un([1,1,10,10,-1]);i=entre(1,3);d=n-i*p}while(d<1||d+3*p<1||d>99||d+3*p>99);
+    const V=[0,1,2,3].map(j=>d+j*p),x=j=>-168+j*112;G.sp(pancarte(480,190)+V.map((v,j)=>R(x(j)-50,-52,100,104,16,j===i?'#ffd21f':'#fff',INK,6)+T(j===i?'?':v,x(j),5,62)).join(''),285,300);
+    const saut=p>0?'+'+p:'−'+-p;
+    return{pos:1,b:7,indice:()=>G.suite(V.slice(0,i+1).slice(-3).map(v=>v===n?'?':v),saut),
+      aide:async()=>{const l=[];for(let j=1;j<4;j++){l.push(G.sp(TO(saut,0,0,40,'#ffd21f'),285+(x(j-1)+x(j))/2,180));FX.tic(j);await G.att(450);if(j===i){l.push(G.sp(R(-50,-52,100,104,16,'#b9ffc9')+T(n,0,5,62),285+x(j),300,.4));l[l.length-1].va({s:1},200,'back');await G.att(500)}}await G.att(900);l.forEach(z=>z.oter())}};
+  },
+};
+// Les façons possibles suivent ce qui a été vu : la ligne et les suites viennent avec les nombres jusqu'à 100.
+// Elles passent toutes, dans le désordre, avant de revenir. Après la démonstration, l'enfant joue ce qu'il vient de voir.
+let sacCodes=[];
+function codeSuivant(G){
+  if(TM.code)return TM.code;
+  const l=['mots','tas','objets','calculs','calcul',...(G.m===3?['ligne','suite']:[])];
+  if(G.demo){sacCodes=['mots',...sacCodes.filter(x=>x!=='mots')];return'mots'}
+  let i=sacCodes.findIndex(x=>l.includes(x));
+  if(i<0){const der=codeSuivant.der;do sacCodes=mele(l);while(sacCodes[0]===der);i=0}
+  return codeSuivant.der=sacCodes.splice(i,1)[0];
+}
 const JEUX=[
 // ===== Nombres =====
 {id:'ballons',n:'Les ballons',v:'Combien ?',fam:'nombres',but:'Dénombrer, dizaines et unités',c:'#7fd4ff',m:[0,1,2,3],t:8,f(G){
@@ -174,23 +252,22 @@ const JEUX=[
   const mon=async()=>{const q=G.quantite(n,500,350,{ordre:'du'});q.set({s:.1});const f=G.sp(pancarte(480,350),500,350,.1);q.devant();f.va({s:1},200);await q.va({s:1},220);const l=G.sp(T(n,0,0,80),680,460);G.att(1700).then(()=>l.oter());await G.att(200);for(const s of diz?q.big:q.pet){s.va({y:s.y-14},120);FX.tic(3);await G.att(150)}await G.att(600);f.va({o:0},150);q.va({o:0},150)};
   return{...c,verbe:diz?'Touche les dizaines !':'Touche les unités !',dire:[diz?'dizaines':'unites'],indice:()=>G.montreQ(n),aide:mon,montre:async()=>{await mon();await c.montre()}};
 }},
-{id:'coffre',n:'Le coffre-fort',v:'Ouvre le coffre !',fam:'nombres',but:'« 6 unités et 2 dizaines » font 26',c:'#ffd21f',m:[1,2,3],t:11,f(G){
+{id:'coffre',n:'Le coffre-fort',v:'Ouvre le coffre !',fam:'nombres',but:'Trouver un code : dizaines et unités, objets à compter, calculs',c:'#ffd21f',m:[1,2,3],t:11,f(G){
   G.bg(FOND.bandes('#3c3166','#463a76',110,45));
-  let n;do n=nb(G.m);while(n%10===0);const D=Math.floor(n/10),U=n%10,ud=Math.random()<.6;
-  const eti=(x,q,b)=>G.sp(pancarte(230,150)+`<g transform="translate(-58 0)">${T(q,0,4,92)}</g><g transform="translate(42 0)">${b?`<g transform="scale(.5)">${barre()}</g>`:`<g transform="scale(1.7)">${cube()}</g>`}</g>`+T(b?(q>1?'dizaines':'dizaine'):(q>1?'unités':'unité'),0,102,36,'#fff','class="cri"'),x,205);
-  eti(ud?170:430,D,true).set(ud?{x:430}:{x:170});eti(0,U,false).set({x:ud?170:430});
-  const cf=G.sp(coffre,760,370,.93);const val=[0,0],mol=[];
+  const mode=codeSuivant(G);let n;do n=nb(G.m);while(n%10===0);const D=Math.floor(n/10),U=n%10;
+  const cf=G.sp(coffre,760,370,.93),val=[0,0],mol=[],but=[D,U];
+  const code=CODES[mode](G,n,D,U,val);
   [0,1].forEach(i=>{
     const x=700+i*120,m=G.sp(R(-50,-62,100,124,16,'#fff')+T('0',0,5,100),x,340);mol.push(m);
     const f=(up)=>{const b=G.sp(R(-50,-34,100,68,18,'#ffd21f')+`<path d="M-20 ${up?10:-10}L0 ${up?-12:12}L20 ${up?10:-10}" stroke="${INK}" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,x,340+(up?-108:108));b.w=48;b.tap=()=>{val[i]=(val[i]+(up?1:9))%10;FX.tic(val[i]);m.html(R(-50,-62,100,124,16,'#fff')+T(val[i],0,5,100));m.bond(1.1,110);b.bond(1.1,90)};return b};
     m.h=f(true);m.b=f(false)});
-  const ok=G.sp(R(-190,-46,380,92,40,'#e8385a')+T('Ouvrir',0,4,52,'#fff','class="cri"'),300,560);ok.w=80;
+  const ok=G.sp(R(-190,-46,380,92,40,'#e8385a')+T('Ouvrir',0,4,52,'#fff','class="cri"'),300,580);ok.w=80;
   const ouvre=async()=>{FX.boum();cf.va({sx:.1,x:560},350);[...mol,...mol.flatMap(m=>[m.h,m.b])].forEach(s=>s.va({o:0},120));G.sp(R(-190,-150,380,300,16,'#22143a')+`<g transform="translate(0 40) scale(1.3)">${[[-80,30],[-30,40],[30,30],[80,42],[-50,-10],[10,-14],[56,-6]].map(([x,y])=>`<g transform="translate(${x} ${y})">${piece()}</g>`).join('')}</g>`,760,370);await G.att(420)};
   ok.tap=()=>{ok.bond(1.06,120);const v=val[0]*10+val[1];if(v===n){G.vif=false;ouvre().then(()=>G.juste({x:760,y:370}))}else G.faux(v===inv(n)?'inversion':'erreur',cf)};
-  const but=[D,U];
-  return{dire:['coffre'],next:()=>{for(const i of [0,1])if(val[i]!==but[i]){const up=(but[i]-val[i]+10)%10<=5,b=up?mol[i].h:mol[i].b;return{x:b.x,y:b.y,sp:b,vite:true}}return{x:ok.x,y:ok.y,sp:ok}},
-    inv:n,indice:()=>G.places(),aide:async()=>{const f=G.sp(pancarte(500,440),290,365),q=G.quantite(n,290,375,{ordre:ud?'ud':'du'});await q.compte();q.va({o:0},200);await f.va({o:0},200);f.oter();q.oter()},
-    montre:async()=>{G.sp(pancarte(500,440),290,365);const q=G.quantite(n,290,375,{ordre:ud?'ud':'du'});await q.compte();mol.forEach((m,i)=>m.html(R(-50,-62,100,124,16,'#b9ffc9')+T(but[i],0,5,100)));FX.cloche();await G.att(500)}};
+  return{dire:['coffre'],b:code.b,t:11*code.b/6,next:()=>{for(const i of [0,1])if(val[i]!==but[i]){const up=(but[i]-val[i]+10)%10<=5,b=up?mol[i].h:mol[i].b;return{x:b.x,y:b.y,sp:b,vite:true}}return{x:ok.x,y:ok.y,sp:ok}},
+    // Roues à deux codes séparés : le nombre n'a pas de dizaines à opposer. Ailleurs, l'inversion garde son explication.
+    inv:code.roues?0:n,pos:code.pos,indice:code.indice,aide:code.aide,
+    montre:async()=>{await code.aide();mol.forEach((m,i)=>m.html(R(-50,-62,100,124,16,'#b9ffc9')+T(but[i],0,5,100)));FX.cloche();await G.att(500)}};
 }},
 {id:'cartes',n:'Les cartes nombres',v:'Assemble !',fam:'nombres',but:'34, c’est 30 et 4',c:'#a06bff',m:[1,2,3],t:8,f(G){
   G.bg(FOND.pois('#6a4bd8','#7a5ce6',26,140));

@@ -851,15 +851,19 @@ const JEUX=[
 }},
 {id:'trait',n:'Trace le trait',v:'Trace !',fam:'mesures',but:'Tracer un segment en centimètres',c:'#fff3c9',m:[1,2,3],t:7,f(G){
   G.bg(FOND.uni('#fffdf2')+[...Array(50)].map((_,i)=>`<path d="M${-900+i*56} ${B0}V2000M${B0} ${-700+i*56}H3000" stroke="#cfe4f5" stroke-width="4"/>`).join(''));
-  const n=entre(3,9),u=84,X=110,Y=300;G.sp(pancarte(260,110,'#ffd21f')+T(n+' cm',0,4,76),500,175);
-  G.sp(R(-30,0,10*u+60,130,14,'#ffe28a')+[...Array(11)].map((_,i)=>`<path d="M${i*u} 0V38" stroke="${INK}" stroke-width="6"/>${T(i,i*u,72,44)}${i<10?`<path d="M${i*u+u/2} 0V22" stroke="${INK}" stroke-width="3"/>`:''}`).join('')+T('cm',10*u-42,108,26),X-10,Y+24);const x0=X-10;
+  // La règle s'allonge avec le niveau : 10 cm, puis parfois 15 ou 20, puis toujours 15 ou 20. Une longue règle demande un trait qui en a besoin. TM.regle : règle imposée, pour les tests.
+  const L=TM.regle||(G.demo||G.m<2?10:un(G.m===2?[10,15,20]:[15,20])),lg=L>10,n=L===10?entre(3,9):L===15?entre(8,14):entre(11,19),x0=lg?90:100,u=lg?870/L:84,Y=300;G.sp(pancarte(260,110,'#ffd21f')+T(n+' cm',0,4,76),500,175);
+  // Sur une longue règle, les traits de 0, 5, 10, 15 et 20 sont plus longs et leurs nombres plus gros, comme sur une vraie.
+  G.sp(R(-30,0,L*u+60,130,14,'#ffe28a')+[...Array(L+1)].map((_,i)=>`<path d="M${i*u} 0V${lg&&i%5?30:38}" stroke="${INK}" stroke-width="${lg&&i%5?5:6}"/>${T(i,i*u,72,!lg?44:i%5?L===20?27:34:L===20?34:44)}${i<L?`<path d="M${i*u+u/2} 0V22" stroke="${INK}" stroke-width="3"/>`:''}`).join('')+T('cm',L*u-42,108,26),x0,Y+24);
   G.sp(`<g class="pulse">${C(0,0,17,'#e8385a')}</g>`,x0,Y);const tr=G.sp('',0,0),et=G.sp('',0,0);let k=0,tient=false;
-  const des=(q,c='#2f6fe0')=>tr.html(q?`<path d="M${x0} ${Y}H${x0+q*u}" stroke="${c}" stroke-width="15" stroke-linecap="round"/>${C(x0+q*u,Y,15,c)}`:'');
-  const mv=x=>{const q=Math.max(0,Math.min(10,Math.round((x-x0)/u)));if(q!==k){k=q;FX.tic(q);des(q)}};
-  return{verbe:'Trace '+n+' cm !',dire:['trait','n'+n],bas:(x,y)=>{if(Math.hypot(x-x0,y-Y)<110){tient=true;k=0}},bouge:x=>{if(tient)mv(x)},
+  const des=(q,c='#2f6fe0')=>tr.html(q?`<path d="M${x0} ${Y}H${x0+q*u}" stroke="${c}" stroke-width="15" stroke-linecap="round"/>${lg?`<path d="M${x0+q*u} ${Y}V${Y+(q%5?52:60)}" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`:''}${C(x0+q*u,Y,15,c)}`:'');
+  // Les centimètres d'une longue règle sont serrés : le trait ne change de graduation que si le doigt la dépasse nettement, pour ne pas bouger quand on le lève.
+  const mv=x=>{const z=(x-x0)/u,q=Math.max(0,Math.min(L,Math.round(z)));if(q!==k&&(!lg||Math.abs(z-k)>.68)){k=q;FX.tic(q);des(q)}};
+  const tn=lg?Math.min(54,u*.66):54,pas=ms=>Math.min(ms,1700/n);
+  return{b:L===20?4:L===15?3.5:3,t:L===20?9:L===15?8:7,verbe:'Trace '+n+' cm !',dire:['trait','n'+n],bas:(x,y)=>{if(Math.hypot(x-x0,y-Y)<110){tient=true;k=0}},bouge:x=>{if(tient)mv(x)},
     haut(){if(!tient)return;tient=false;if(!k)return;if(k===n){G.vif=false;FX.cloche();G.att(250).then(()=>G.juste({x:x0+n*u,y:Y}))}else{des(k,'#e8385a');const m=k;G.att(500).then(()=>{if(k===m&&!tient)des(0)});G.faux('erreur')}},
     next:()=>({de:[x0,Y],a:[x0+n*u,Y]}),// On compte les espaces, à partir de 0.
-    indice:async()=>{const l=[G.halo({x:x0,y:Y},30)];for(let i=1;i<=Math.min(2,n-1);i++){await G.att(400);l.push(G.sp(TO(i,0,0,54),x0+(i-.5)*u,Y-44));FX.tic(i)}await G.att(1500);l.forEach(s=>s.oter())},aide:async()=>{const l=[];for(let i=1;i<=n;i++){l.push(G.sp(TO(i,0,0,54),x0+(i-.5)*u,Y-44));FX.tic(i);await G.att(200)}await G.att(700);l.forEach(s=>s.oter())},montre:async()=>{for(let i=1;i<=n;i++){des(i,'#2bb84f');FX.tic(i);await G.att(130)}await G.att(400)}};
+    indice:async()=>{const l=[G.halo({x:x0,y:Y},30)];for(let i=1;i<=Math.min(2,n-1);i++){await G.att(400);l.push(G.sp(TO(i,0,0,tn),x0+(i-.5)*u,Y-44));FX.tic(i)}await G.att(1500);l.forEach(s=>s.oter())},aide:async()=>{const l=[];for(let i=1;i<=n;i++){l.push(G.sp(TO(i,0,0,tn),x0+(i-.5)*u,Y-44));FX.tic(i);await G.att(pas(200))}await G.att(700);l.forEach(s=>s.oter())},montre:async()=>{for(let i=1;i<=n;i++){des(i,'#2bb84f');FX.tic(i);await G.att(pas(130))}await G.att(400)}};
 }},
 {id:'bourse',n:'Les bourses',v:'Le plus d’argent !',fam:'mesures',but:'Comparer des sommes d’argent',c:'#5a3a86',m:[0,1,2,3],t:7,f(G){
   G.bg(FOND.rayons('#5a3a86','#674596',500,360));const val={b:10,p:1,c:5,v:20},DE={b:billet,p:piece,c:billet5,v:billet20};

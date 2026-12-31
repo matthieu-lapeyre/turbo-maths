@@ -66,7 +66,7 @@ const CHAPITRES=[
   // Période 5
   {k:9,n:'Heure, balance et monnaie',c:'#a06bff',j:'horloge3 heure3 moment2 balance2 bourse3 appoint3 rendu3',bn:'Le géant pressé',boss:['geant',2,{types:['sous','heure'],c:['#2fa38f','#b0efe2'],f:'#123f4a',f2:'#184c59'}]},
   {k:10,n:'Problèmes, tableaux et robots',c:'#ff8a1f',j:'histoires2 histoires3 bus3:grand cachette3:grand tableau2 graphique2 sondage2 quadrillage2 code2',bn:'Le géant des problèmes',boss:['geant',3,{types:['tout','partie','partie','fois','manque'],c:['#8a4be0','#dcc8ff'],f:'#12405c',f2:'#184e6f'}]},
-  {k:11,n:'Le grand final',c:'#ff5f8f',j:'colonnes3 taupes3 moins3 trou3 dixplus3 histoires3 eclair3 eclairmoins3 doubleclair3 machine3 coffre3 signe3 heure3 trait2 code2',bn:'Le roi des géants',boss:['geant',3,{types:['deuxr','deuxr','moins2','dit','deux','plusd'],N:7,c:['#5a3fd8','#ffd21f'],f:'#22143a',f2:'#2e1c4e'}]},
+  {k:11,n:'Le grand final',c:'#ff5f8f',j:'colonnes3 taupes3 moins3 trou3 dixplus3 histoires3 eclair3 eclairmoins3 doubleclair3 machine3 coffre3 signe3 heure3 trait3 code2',bn:'Le roi des géants',boss:['geant',3,{types:['deuxr','deuxr','moins2','dit','deux','plusd'],N:7,c:['#5a3fd8','#ffd21f'],f:'#22143a',f2:'#2e1c4e'}]},
 ].map((c,i)=>({...c,j:c.j.split(' ').map(x=>{const[,id,m,rg]=x.match(/^(\w+)(\d)(?::(\w+))?$/);return[id,+m,rg]}),boss:[c.boss[0],c.boss[1],{...c.boss[2],ch:(i*5+2)%16}]}));
 // Les cinq périodes, pour l'Entraînement enfant : les jeux de leurs trois chapitres.
 const PERIODES=[0,1,2,3,4].map(p=>CHAPITRES.slice(p*3,p*3+3)),jeuxPeriode=p=>PERIODES[p].flatMap(c=>c.j);

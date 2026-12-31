@@ -8,12 +8,15 @@ let malade=false,figes=0,essais=0,horloge=-1,vraie=0,soin=false,ne=0;
 const JS=[];const noteSon=x=>{const t=Math.round(performance.now()/1000);JS.push(Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' '+x);if(JS.length>14)JS.shift()};
 const etatSon=()=>`contexte ${ac?ac.state:'absent'}, horloge ${ac?ac.currentTime.toFixed(1):'-'}, session ${navigator.audioSession?navigator.audioSession.state+' '+navigator.audioSession.type:'non gérée'}, recréé ${nbCree} fois, voix ${Object.keys(VO).length}. ${JS.join(' ; ')||'Aucune coupure repérée'}`;
 // La session audio de la page peut rester bloquée après une interruption, même avec un contexte neuf : on la rend, on la reprend, et un son vide la réveille.
-let muet_=null;
+// Ce son vide est une vraie balise audio : tant qu'elle existe, même finie, iOS garde son lecteur sur l'écran verrouillé (« 0:00 »).
+// Elle est donc vidée et retirée de la page dès qu'elle a fini, et au plus tard quand la page est cachée.
+let muet_=null,vide_='';
+function jette(){const m=muet_;muet_=null;if(!m)return;try{m.pause();m.removeAttribute('src');m.load()}catch{}m.remove()}
 function session(){
   try{const s=navigator.audioSession;if(s){s.type='auto';s.type='playback'}}catch{}
   if(!iOS)return;
-  try{if(!muet_){const n=2205,b=new Uint8Array(44+n*2),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,22050,true);v.setUint32(28,44100,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);muet_=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})))}
-    muet_.currentTime=0;muet_.play()?.catch(e=>noteSon('réveil refusé '+e.name))}catch{}
+  try{jette();if(!vide_){const n=2205,b=new Uint8Array(44+n*2),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,22050,true);v.setUint32(28,44100,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);vide_=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+    const m=muet_=new Audio(vide_);m.onended=()=>{if(m===muet_)jette()};document.body.append(m);m.play()?.catch(e=>{if(m===muet_){noteSon('réveil refusé '+e.name);jette()}})}catch{}
 }
 let nbCree=-1;
 function cree(){
@@ -58,7 +61,7 @@ let cachee=false;
 function pageCachee(){
   if(cachee||!ac)return;cachee=malade=true;noteSon('page cachée');tais();
   try{ac.suspend().catch(()=>{})}catch{}
-  try{muet_?.pause()}catch{}
+  jette();
   try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}
 }
 function pageRevenue(){

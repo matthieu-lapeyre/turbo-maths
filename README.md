@@ -38,7 +38,7 @@ L’Aventure et l’Entraînement avancent au rythme de l’année scolaire, qui
 
 | Période | Chapitres de l’Aventure |
 |---|---|
-| 1 | Compter jusqu’à 10 · Ajouter, enlever, faire 10 · Premiers doubles et positions |
+| 1 | Compter jusqu’à 20 · Ajouter, enlever, faire 10 · Premiers doubles et positions |
 | 2 | Les dizaines et la monnaie · Comparer · Les doubles et les tables |
 | 3 | Les nombres jusqu’à 100 · Longueurs et centimètres · Solides et quadrillage |
 | 4 | Calculer jusqu’à 100 · Formes, règle et mètre · Partages, rangs et nombres en lettres |
@@ -61,15 +61,17 @@ C’est un projet personnel, sans lien avec le ministère de l’Éducation nati
 
 ![La carte de l’Aventure](captures/aventure.jpg)
 
-Quinze chapitres, trois pour chaque période de l’année de CP, de « compter jusqu’à 10 » à « 23 + 59 ». Chaque chapitre a six mini-jeux et un boss. Il faut battre le boss pour ouvrir le chapitre suivant. Quatre épreuves demandent de poser soi-même les signes + − < = > : trois mini-jeux, et le boss « Le voleur de signes ».
+Quinze chapitres, trois pour chaque période de l’année de CP, de « compter jusqu’à 20 » à « 23 + 59 ». Chaque chapitre a six mini-jeux et un boss. Il faut battre le boss pour ouvrir le chapitre suivant. Quatre épreuves demandent de poser soi-même les signes + − < = > : trois mini-jeux, et le boss « Le voleur de signes ».
 
 On a 3 cœurs par chapitre, et un mini-jeu perdu en coûte un. Il y a trois difficultés :
 
 | | Temps | Erreurs permises par mini-jeu |
 |---|---|---|
-| Tranquille | large | 2 |
-| Normal | un peu plus court | 1 |
+| Tranquille | large | 2 au plus |
+| Normal | un peu plus court | 1 au plus |
 | Expert | court | aucune |
+
+Le programme est le même dans les trois : dès le chapitre 2, la plupart des calculs dépassent 10. En Normal et en Expert, les calculs les plus durs reviennent plus souvent. Il y a toujours moins d’essais que de réponses proposées, pour qu’on ne gagne pas en touchant tout.
 
 Après une erreur, le jeu ne donne pas la réponse : l’enfant cherche encore. En Tranquille (et en Facile à l’Entraînement), il reçoit un indice. La réponse et son explication viennent seulement quand le mini-jeu est perdu.
 
@@ -77,7 +79,7 @@ Trois enfants peuvent jouer sur le même appareil, chacun avec sa sauvegarde.
 
 ### Entraînement
 
-Une partie courte : 8 ou 10 mini-jeux mélangés, puis un boss, avec 3 cœurs. Côté enfant, on choisit une période de l’année de CP (1 à 5), puis Facile, Moyen ou Difficile : la période fixe les jeux et les nombres, la difficulté règle le temps et les erreurs permises. On y gagne des chapeaux pour le robot.
+Une partie courte : 8 ou 10 mini-jeux mélangés, puis un boss, avec 3 cœurs. Côté enfant, on choisit une période de l’année de CP (1 à 5), puis Facile, Moyen ou Difficile : la période fixe les jeux et les nombres, la difficulté règle le temps, les erreurs permises et la part des calculs les plus durs. On y gagne des chapeaux pour le robot.
 
 Pour travailler un jeu précis, passe par « Tous les jeux » sur l’accueil.
 

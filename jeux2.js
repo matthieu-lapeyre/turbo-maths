@@ -127,8 +127,9 @@ const L=[
 }},
 {id:'trou',n:'Le nombre caché',v:'Quel nombre est caché ?',fam:'calcul',but:'Tables d’addition dans les deux sens : 8 + ? = 13',plus:true,c:'#ff8a5c',m:[0,1,2,3],t:8,f(G){
   G.bg(FOND.damier('#ff8a5c','#ff976d',110));let a,x,s,ty=un(G.m===0?['+','+','g']:['+','+','g','-']);
-  if(G.m===3&&Math.random()<.35){a=entre(2,8)*10;x=Math.random()<.5?entre(2,9):entre(1,9-a/10)*10||10;ty=un(['+','g'])}
-  else{const mx=G.m===0?10:G.m===1?Math.random()<.6?10:15:20;do{a=entre(1,10);x=entre(1,10)}while(a+x>mx||G.m>1&&a+x<9)}s=a+x;
+  if(G.op==='vingt'){if(ty==='-'){[s,x]=moins20(G);a=s-x}else[a,x]=plus20(G)}
+  else if(G.m===3&&tir(G)>.55){a=entre(2,8)*10;x=Math.random()<.5?entre(2,9):entre(1,9-a/10)*10||10;ty=un(['+','g'])}
+  else{const mx=G.m===0?10:G.m===1?Math.random()<.4?15:20:20,mn=G.m===0||G.m===1&&Math.random()<.25?2:11;do{a=entre(1,10);x=entre(1,10)}while(a+x>mx||a+x<mn)}s=a+x;
   const cle=`<g class="pulse">${R(-70,-72,140,144,26,'#22143a')}${T('?',0,4,110,'#ffd21f')}</g>`,E=ty==='+'?[a,'+',0,'=',s]:ty==='g'?[0,'+',a,'=',s]:[s,'−',0,'=',a];let bo;
   G.sp(pancarte(920,210),500,240);[150,320,490,660,845].forEach((X,i)=>{if(E[i]===0)bo=G.sp(cle,X,240);else G.sp(T(E[i],0,4,i%2?90:118,i===1?ORANGE2:INK),X,240)});
   const its=rep(G,autour(x,3,{min:1,max:Math.max(20,x+12),plus:[ty==='-'?a:s,x===a?null:a]}),540,{w:190,h:124,z:84}),c=G.choix(its,x,{r:108,tag:v=>v===s?'tout':'erreur',gagne:async()=>{bo.html(R(-70,-72,140,144,26,'#2bb84f')+T(x,0,4,x>9?92:110,'#fff'));FX.cloche();await G.att(300)}});
@@ -139,18 +140,23 @@ const L=[
 // Les petits calculs à savoir par cœur : un seul en Aventure et en Survie (l'enchaînement y est réservé aux boss), plusieurs à la suite en Entraînement, sans rien à compter à l'écran. Le but est l'automatisme, pas le calcul sur les doigts.
 // Trois mini-jeux séparés : un pour +, un pour −, un pour les doubles (x2 : 6 + 6, puis 30 + 30).
 ...['+','−','x2'].map(op=>({id:{'+':'eclair','−':'eclairmoins',x2:'doubleclair'}[op],n:{'+':'Les additions éclair','−':'Les soustractions éclair',x2:'Les doubles éclair'}[op],v:'Ça fait combien ?',fam:'calcul',but:{'+':'Petites additions à savoir par cœur (6 + 3, 5 + 5)','−':'Petites soustractions à savoir par cœur (9 − 3, 10 − 5)',x2:'Doubles à savoir par cœur (6 + 6, 30 + 30)'}[op],plus:true,c:{'+':'#ffb01f','−':'#5fc9f8',x2:'#ff7ab8'}[op],m:[0,1,2,3],t:11,f(G){
-  const D=op==='x2',P=D||op==='+';G.bg(D?FOND.rayons('#ff7ab8','#ff8dc3',500,240):P?FOND.rayons('#ffb01f','#ffc341',500,240):FOND.rayons('#5fc9f8','#7fd6fb',500,240));const N=G.seul?1:G.demo?2:Math.min(D&&G.m===0?5:6,[4,5,5,6][G.v]),L=[];let g=0;
+  const D=op==='x2',P=D||op==='+';G.bg(D?FOND.rayons('#ff7ab8','#ff8dc3',500,240):P?FOND.rayons('#ffb01f','#ffc341',500,240):FOND.rayons('#5fc9f8','#7fd6fb',500,240));const N=G.seul?1:G.demo?2:Math.min(D&&G.m===0?5:6,[4,5,5,6][G.v]),L=[];if(N===1)G.borne(3);let g=0;
   while(L.length<N&&g++<400){let a,b;
-    if(D)a=b=G.m===0?entre(1,5):G.m>1&&Math.random()<.35?entre(2,5)*10:Math.random()<.75?entre(3,10):entre(1,10);
+    const z=tir(G);if(D)a=b=G.m===0?entre(1,5):G.m>1&&z>.6?entre(2,5)*10:entre(G.m>1||PLAF===20?5:3,10);
     else if(P){
       if(G.m===0){a=entre(1,9);b=entre(1,10-a)}
-      else if(G.m===1){const r=Math.random();if(r<.55){a=entre(1,9);b=entre(1,10-a)}else if(r<.8){a=b=entre(3,9)}else{a=10;b=entre(1,9);if(Math.random()<.5)[a,b]=[b,a]}}
-      else{a=entre(2,9);b=entre(2,9);if(a+b<8&&Math.random()<.7)continue}
+      else if(G.op==='vingt')[a,b]=plus20(G,z);
+      // Les petits calculs restent (6 + 3), mais l'essentiel dépasse 10 : 10 + 6, 13 + 4, 8 + 5, puis 34 + 5 et 40 + 30.
+      else if(G.m===1&&z<.6){[a,b]=plus20(G,z/.6);if(Math.random()<.3)[a,b]=[b,a]}
+      else if(G.m===1||z<[,,.7,.45][G.m]){a=entre(3,9);b=entre(11-a,9);if(a<3||b<2)continue}
+      else if(Math.random()<.5){const u=entre(1,7);a=entre(2,9)*10+u;b=entre(2,9-u)}else{a=entre(1,8)*10;b=entre(1,9-a/10)*10}
     }else{
       // a − b : dans 10 d'abord, puis sans changer de dizaine (15 − 3) et les moitiés (12 − 6), puis toutes les tables à l'envers (13 − 5).
       if(G.m===0){a=entre(2,10);b=entre(1,a-1)}
-      else if(G.m===1){const r=Math.random();if(r<.55){a=entre(3,10);b=entre(1,a-1)}else if(r<.8){b=entre(1,8);a=10+entre(b,9)}else{b=entre(3,9);a=2*b}}
-      else{b=entre(2,9);a=b+entre(2,9);if(a<9&&Math.random()<.7)continue}
+      else if(G.op==='vingt')[a,b]=moins20(G,z);
+      else if(G.m===1&&z<.6)[a,b]=moins20(G,z/.6);
+      else if(G.m===1||z<[,,.7,.45][G.m]){b=entre(3,9);a=entre(11,b+9)}
+      else if(Math.random()<.5){const u=entre(3,9);a=entre(2,9)*10+u;b=entre(2,u)}else{a=entre(3,10)*10;b=entre(1,a/10-1)*10}
     }
     if(!L.some(q=>q[0]===a&&q[1]===b||P&&q[0]===b&&q[1]===a))L.push([a,b])}
   const calc=(a,b)=>P?a+b:a-b;
@@ -160,14 +166,15 @@ const L=[
   const piege=(a,b)=>P?(a<10&&b<10?a*10+b:null):a+b;
   const pose=()=>{i++;points();if(i>=N){its.forEach(o=>o.sp.tap=null);G.juste(carte);return}
     const[a,b]=L[i];bon=calc(a,b);carte.html(pancarte(600,210)+T(a,-165,6,140)+T(D?'+':op,0,2,104,P?ORANGE2:'#e8385a')+T(b,165,6,140));carte.set({s:.7});carte.va({s:1},150,'back');
-    const pr=mele((a>10&&D?[bon-10,bon+10,a]:[bon-1,bon+1,bon-2,bon+2]).filter(x=>x>=(P?1:0))).slice(0,2),pg=piege(a,b);if(G.m&&pg!=null&&pg!==bon&&!pr.includes(pg)&&Math.random()<.3)pr[1]=pg;const o=mele([bon,...pr]);
+    const pr=mele((b>=10&&bon%10===0&&bon!==20?[bon-10,bon+10,a]:[bon-1,bon+1,bon-2,bon+2]).filter(x=>x>=(P?1:0))).slice(0,2),pg=piege(a,b);if(G.m&&pg!=null&&pg!==bon&&!pr.includes(pg)&&Math.random()<.3)pr[1]=pg;const o=mele([bon,...pr]);
     its.forEach((it,k)=>{it.v=o[k];it.ok=true;it.sp.html(R(-92,-58,184,116,30,'#fff')+T(o[k],0,4,84));it.sp.set({o:1,s:.8});it.sp.va({s:1},140,'back')})};
   its.forEach(it=>{it.sp.w=100;it.sp.tap=()=>{if(!it.ok||i>=N)return;const[a,b]=L[i];if(it.v===bon){FX.pose(i);it.sp.bond(1.15,120);pose()}else{it.ok=false;it.sp.va({o:.28},200);G.faux(it.v===piege(a,b)?(P?'chiffres collés':'plus pour moins'):'erreur',it.sp)}}});
   G.att(G.demo?500:250).then(pose);
   // Après une erreur : les quantités en billes, rangées par 5, puis le résultat. Pour −, les billes enlevées pâlissent.
   const aide=async()=>{if(i<0||i>=N)return;const[a,b]=L[i],l=[G.sp(pancarte(820,196),500,392)];
-    if(a>10&&D){l.push(G.quantite(a,300,412,{ordre:'du',u:14}),G.quantite(b,700,412,{ordre:'du',u:14}));FX.tic(2);await G.att(900)}
+    if(P&&(a>10||b>10)){l.push(G.quantite(a,300,418,{ordre:'du',u:12}),G.quantite(b,700,418,{ordre:'du',u:12}));FX.tic(2);await G.att(900)}
     else if(P){l.push(...G.tas(bille(22),a,300,420,{pas:50}),...G.tas(bille(22),b,700,420,{pas:50}));FX.tic(2);await G.att(900)}
+    else if(a>20){const q=G.quantite(a,500,418,{ordre:'du',u:12});l.push(q);await G.att(600);for(const s of b>=10?q.big.slice(-b/10):q.pet.slice(-b)){s.va({o:.2},120);FX.tic(2);await G.att(110)}await G.att(300)}
     else{const t=G.tas(bille(a>10?17:22),a,500,420,{pas:a>10?40:50,col:10});l.push(...t);await G.att(600);for(let k=0;k<b;k++){t[a-1-k].va({o:.22},120);FX.tic(k);await G.att(110)}await G.att(300)}
     l.push(G.sp(T(P?`${a} et ${b} font ${a+b}`:`${a} moins ${b} font ${a-b}`,0,0,44),500,330));await G.att(1500);vide(l)};
   const b=()=>its.find(o=>o.v===bon&&o.ok)?.sp;
@@ -176,7 +183,7 @@ const L=[
 // Doubles : une seule aile se voit, on ne peut donc pas tout compter. Plus tard, le total est donné et on cherche une aile (la moitié).
 {id:'papillon',n:'Le papillon',v:'Combien de points en tout ?',fam:'calcul',but:'Doubles et moitiés : deux ailes pareilles, une seule se voit',c:'#a9e5c4',m:[0,1,2,3],t:7,f(G){
   G.bg(FOND.ciel('#a9e5f5','#c4eefa')+FOND.collines(560,'#6cc043'));
-  const moitie=G.op==='moitie'||G.m>=2&&Math.random()<.45,n=G.m===0?entre(1,5):entre(3,10),tot=2*n,b=moitie?n:tot,X=500,Y=290;
+  const moitie=G.op==='moitie'||G.m>=2&&Math.random()<.45,n=G.m===0?entre(1,5):entre(G.m>1||PLAF===20?5:3,10),tot=2*n,b=moitie?n:tot,X=500,Y=290;
   // Les points, par deux, comme sur un dé : la même place sur les deux ailes, en miroir.
   const pl=i=>{const rg=Math.ceil(n/2),l=Math.floor(i/2),seul=n%2&&i===n-1;return[165+(seul?0:i%2?32:-32),(l-(rg-1)/2)*52]};
   const aile=(d,c)=>`<g transform="scale(${d} 1)"><path d="M14 -20Q70 -190 220 -165Q320 -140 285 0Q320 130 215 160Q80 180 14 20Z" fill="${c}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/></g>`;
@@ -185,7 +192,7 @@ const L=[
   G.sp(`<path d="M-8 -84Q-30 -150 -58 -160M8 -84Q30 -150 58 -160" stroke="${INK}" stroke-width="7" fill="none" stroke-linecap="round"/>`+E(0,0,24,96,'#8a4be0')+C(0,-88,28,'#a874f0')+oeil(-10,-92,6,0,1)+oeil(10,-92,6,0,1),X,Y);
   const caches=[];if(moitie)G.sp(pancarte(230,96,'#ffd21f')+T(tot+' en tout',0,4,46),X,Y+186);else for(let i=0;i<n;i++)pt(-1,i);
   for(const d of moitie?[-1,1]:[1])caches.push(G.sp(`<g class="pulse">${T('?',0,0,130,INK)}</g>`,X+d*165,Y));
-  const op=autour(b,3,{min:1,max:22,plus:moitie?mele([tot,n+1,n-1]):mele([n,n,tot+2,tot-2,tot+1,tot-1])});if(!op.includes(b))op[0]=b;
+  const op=autour(b,3,{min:1,max:PLAF||22,plus:moitie?mele([tot,n+1,n-1]):mele([n,n,tot+2,tot-2,tot+1,tot-1])});if(!op.includes(b))op[0]=b;
   const its=rep(G,op,592,{w:180,h:110,z:78}),c=G.choix(its,b,{r:104,tag:v=>v===(moitie?tot:n)?'double oublié':'erreur'});
   // Les points de l'autre aile apparaissent un par un, et on continue de compter.
   const mo=async()=>{const l=[];caches.forEach(s=>s.set({o:0}));
@@ -196,9 +203,9 @@ const L=[
 }},
 {id:'cles',n:'Les clés',v:'Ouvre les cadenas !',fam:'calcul',but:'Associer un nombre et son double',c:'#5b6fd6',m:[0,1,2,3],t:10,f(G){
   G.bg(FOND.bandes('#5b6fd6','#6a7de0',110,45)+FOND.sol(430,'#8a5a34','#a87245'));
-  const k=G.v===0?2:3,L=[];let g=0;while(L.length<k&&g++<300){const a=G.m===0?entre(1,5):G.m>1&&Math.random()<.35?entre(2,5)*10:entre(2,10);if(!L.includes(a))L.push(a)}
+  const k=G.v===0?2:3,L=[];let g=0;while(L.length<k&&g++<300){const a=G.m===0?entre(1,5):G.m>1&&tir(G)>.6?entre(2,5)*10:entre(G.m>1||PLAF===20?5:3,10);if(!L.includes(a))L.push(a)}
   // Un cadenas de trop, dès le début : le nombre d'une clé, ou un double presque juste. Il ne va avec aucune clé.
-  const D=L.map(a=>2*a),pr=mele([L[0],D[0]+1,D[1]-1,D[1]+2]).find(x=>x>0&&!D.includes(x)),V=mele([...D,pr]),xs=pas(k+1,k===2?230:160,k===2?770:840);
+  const D=L.map(a=>2*a),pr=mele([L[0],D[0]+1,D[1]-1,D[1]+2]).find(x=>x>0&&x<=(PLAF||100)&&!D.includes(x)),V=mele([...D,pr]),xs=pas(k+1,k===2?230:160,k===2?770:840);
   const cad=(v,ouvre,c='#ffd21f')=>`<path d="M-42 -30V-66A42 42 0 0 1 42 -66V${ouvre?-52:-30}" transform="${ouvre?'translate(0 -14)':''}" fill="none" stroke="${INK}" stroke-width="28" stroke-linecap="round"/><path d="M-42 -30V-66A42 42 0 0 1 42 -66V${ouvre?-52:-30}" transform="${ouvre?'translate(0 -14)':''}" fill="none" stroke="#cfd6e6" stroke-width="14" stroke-linecap="round"/>`+R(-80,-40,160,128,24,c)+T(v,0,28,80);
   const ca=V.map((v,i)=>({v,x:xs[i],y:250,sp:G.sp(cad(v),xs[i],250)}));
   const kx=pas(k,k===2?320:210,k===2?680:790),its=mele(L).map((a,i)=>({a,sp:G.sp(R(-84,-54,168,108,46,VIVES[i])+T(a,0,4,72,'#fff','stroke="'+INK+'" stroke-width="13" paint-order="stroke" stroke-linejoin="round"')+`<path d="M84 0H140M118 0V26M138 0V26" stroke="${INK}" stroke-width="24" stroke-linecap="round"/><path d="M84 0H140M118 0V26M138 0V26" stroke="${VIVES[i]}" stroke-width="11" stroke-linecap="round"/>`,kx[i]-20,560)}));let n=0;
@@ -225,7 +232,7 @@ const L=[
   return{...c,dire:['p'+o.i],next:()=>pret?c.next():null,indice:()=>schema(G,p,true),aide:()=>schema(G,p),montre:async()=>{await schema(G,p);its.forEach(z=>z.sp.set({y:555}));await c.montre()}};
 }},
 {id:'sachets',n:'Les paquets',v:'Combien de paquets ?',fam:'problemes',but:'Chercher le nombre de parts',c:'#9fe0c8',m:[1,2,3],t:9,f(G){
-  G.bg(FOND.pois('#9fe0c8','#aee6d1',20,120));const p=un(G.m===1?[2,5]:[2,3,4,5,10]),k=entre(2,Math.min(G.m===1?4:6,Math.floor((p===10?30:G.m===1?20:30)/p))),n=p*k,o=un([OBJ.pomme,OBJ.oeuf,OBJ.biscuit]);
+  G.bg(FOND.pois('#9fe0c8','#aee6d1',20,120));const p=un(G.m===1?[2,5]:[2,3,4,5,10]),k=entre(p<4&&G.m>1?4:2,Math.min(G.m===1?4:6,Math.floor((p===10?30:G.m===1?20:30)/p))),n=p*k,o=un([OBJ.pomme,OBJ.oeuf,OBJ.biscuit]);
   G.sp(pancarte(700,290),370,270);const t=G.tas(o,n,370,270,{pas:n<9?80:64,col:Math.min(n,10),s:n<9?1:.82});G.sp(R(-110,-130,220,260,24,'#ffd21f')+T(p,0,-58,110)+T('dans chaque',0,28,34)+T('paquet',0,70,34),862,270);
   const c=G.choix(rep(G,autour(k,3,{min:1,plus:[p,n-p<20?n-p:null]}),545),k,{r:98});
   const mo=async()=>{const l=[],pc=k<=3?k:Math.ceil(k/2),lg=Math.ceil(k/pc);for(let j=0;j<k;j++){const x=370+(j%pc-(pc-1)/2)*(680/pc),y=270+(Math.floor(j/pc)-(lg-1)/2)*142,co=p>5?5:p>3?3:p;for(let i=0;i<p;i++)t[j*p+i].va({x:x+(i%co-(Math.min(p,co)-1)/2)*40,y:y+(Math.floor(i/co)-(Math.ceil(p/co)-1)/2)*44,s:.6},300);await G.att(320);const z=G.sp(R(-680/pc/2+8,-64,680/pc-16,128,26,'none','#e8385a',7),x,y);l.push(z,G.sp(TO(j+1,0,0,58),x+680/pc/2-34,y-44));FX.tic(j*3);await G.att(260)}await G.att(1300)};let fait=false;

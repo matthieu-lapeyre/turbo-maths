@@ -15,14 +15,13 @@ const croc=s=>{
   if(s==='=')return m('M-38 -21H38',oe(-24,-38))+m('M-38 21H38','')+[-14,8,30].map(x=>dent(x,-10,.7)).join('');
   return`<g transform="scale(${s==='<'?1:-1} 1)">${m('M40 -38L-38 0L40 38',[-2,20,40].map(x=>dent(x,-(x+38)*.487+13,1)+dent(x,(x+38)*.487-13,-1)).join('')+oe(-12,-32))}</g>`};
 const billes=(n,co=ORANGE,p=30,r=12)=>[...Array(n)].map((_,i)=>C((i%5-(Math.min(n,5)-1)/2)*p,(Math.floor(i/5)-(Math.ceil(n/5)-1)/2)*p,r,co,INK,3)).join('');
-const bouton=G=>{const s=G.sp(R(-150,-44,300,88,42,'#2bb84f')+T('C’est bon !',-22,4,42,'#fff','class="cri"')+`<path d="M94 2L108 18L132 -16" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,500,585);s.w=60;return s};
 // Ce que veulent dire + et − : des billes arrivent, des billes partent.
 const sensPM=G=>G.bulle(800,300,`<path d="M0 -110V110" stroke="${INK}" stroke-width="5" opacity=".25"/><g transform="translate(-195 -62)">${tuile('+',96)}</g><g transform="translate(-195 62)">${aCompter(4,'+',2)}</g><g transform="translate(195 -62)">${tuile('−',96)}</g><g transform="translate(195 62)">${aCompter(6,'−',2)}</g>`,3200);
 const sensCroc=G=>G.bulle(860,300,`<path d="M20 -110V110" stroke="${INK}" stroke-width="5" opacity=".25"/><g transform="translate(-350 0)">${billes(2)}</g><g transform="translate(-235 0)">${croc('<')}</g><g transform="translate(-85 0)">${billes(9)}</g><g transform="translate(100 0)">${billes(4)}</g><g transform="translate(218 0)">${croc("=")}</g><g transform="translate(336 0)">${billes(4)}</g>`,3200);
 // « = » : la même quantité des deux côtés.
 const sensEgal=G=>G.bulle(660,240,`<g transform="translate(-190 0) scale(1.7)">${aCompter(3,'+',2,true)}</g>${tuile('=',96)}<g transform="translate(190 0)">${billes(5)}</g>`,3000);
 // Trois signes ou plus à régler, puis « C'est bon ! ». cases : {sp, s (posé), ok(), corrige()}.
-const valide=(G,cases,tag,apres)=>{let occ=false,tremble=false;const b=bouton(G),
+const valide=(G,cases,tag,apres)=>{let occ=false,tremble=false;const b=G.bouton(500,585),
     // Une secousse à la fois : des touchers répétés décaleraient le bouton.
     non=async()=>{if(!tremble){tremble=true;await b.non();tremble=false}},maj=()=>b.set({o:cases.every(c=>c.s)?1:.45});maj();
   b.tap=async()=>{if(occ)return;const v=cases.filter(c=>!c.s);if(v.length){if(!tremble){non();v.forEach(c=>c.sp.bond(1.2,240))}return}
@@ -30,7 +29,7 @@ const valide=(G,cases,tag,apres)=>{let occ=false,tremble=false;const b=bouton(G)
     else{non();G.faux(tag())}};
   return{b,maj}};
 // Nombres d'un calcul a ± k, selon la taille. Le résultat est toujours juste et reste sous la limite.
-const paire=(G,s)=>{const mx=G.m===0?10:G.m===1?20:Math.min(maxi(G.m),99);let a,k,n=0;
+const paire=(G,s)=>{if(G.op==='vingt'){const z=.25+.75*tir(G);return s==='+'?plus20(G,z):moins20(G,z)}const mx=G.m===0?10:G.m===1?20:Math.min(maxi(G.m),99);let a,k,n=0;
   do{if(G.m<2){a=entre(G.m?6:2,mx);k=entre(1,G.m?9:5)}else{a=entre(12,mx);k=Math.random()<.5?entre(1,3)*10:entre(2,9)}n++}
   while(n<400&&(op(a,s,k)<1||op(a,s,k)>mx||a===k||G.m===1&&Math.max(a,op(a,s,k))<11||G.m>1&&k<10&&G.m<3&&(s==='+'?a%10+k>9:a%10<k)));return[a,k]};
 // Deux nombres à comparer dont la réponse est s.
@@ -42,6 +41,7 @@ const L=[
 {id:'avantapres',n:'Avant, après',v:'Plus ou moins ?',fam:'calcul',but:'Choisir + quand on ajoute, − quand on enlève',plus:true,c:'#ffd6a0',m:[0,1,2,3],t:11,f(G){
   G.bg(FOND.bandes('#ffd6a0','#ffcd8c',90,0));
   const ss=mele(['+','−',un(['+','−'])]),ob=mele([OBJ.pomme,OBJ.poussin,OBJ.etoile,OBJ.biscuit]),xs=[185,500,815];
+  G.borne(3); // Deux signes seulement : une erreur permise au plus, sauf en Survie.
   // En haut ce qu'il y avait, en bas ce qu'il y a après, dessinés à la même taille (g : plus de 10).
   const dess=(n,o,x,y,g)=>{if(G.m<2){const c=g?10:5,p=g?24:42,l=Math.ceil(n/c);G.sp([...Array(n)].map((_,i)=>`<g transform="translate(${((i%c)-(Math.min(n,c)-1)/2)*p} ${(Math.floor(i/c)-(l-1)/2)*46}) scale(${g?.38:.62})">${o}</g>`).join(''),x,y)}else G.cadre(G.quantite(n,x,y,{ordre:'du'}),230,94,1)};
   const cases=ss.map((s,i)=>{const[a,k]=paire(G,s),r=op(a,s,k),x=xs[i],z=G.m?43:58;

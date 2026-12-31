@@ -219,7 +219,7 @@ const L=[
     montre:async()=>{let o;while(o=pro()){const c=cib(o);o.ok=c.ok=true;o.sp.devant();FX.tic(4);await o.sp.va({x:c.x-14,y:c.y+128,s:.62},320);c.sp.html(cad(c.v,true,'#8effa8'));await G.att(200)}await G.att(500)}};
 }},
 {id:'histoires',n:'Les histoires',v:'Écoute l’histoire !',fam:'problemes',but:'Problèmes lus : tout, partie, partage, deux étapes',c:'#ffcf6b',m:[0,1,2,3],t:9,f(G){
-  G.bg(FOND.bandes('#ffcf6b','#ffd67f',80,50));const w=G.m===0||Math.random()<.75?G.m:G.m-1,l=HIST.map((h,i)=>({h,i})).filter(o=>o.h[0]===w&&(o.i!==G.constructor.der_));const o=un(l);G.constructor.der_=o.i;
+  G.bg(FOND.bandes('#ffcf6b','#ffd67f',80,50));const w=G.m===0||Math.random()<.75?G.m:G.m-1,non={simple:['fois','parts','sachets','deux'],une:['deux']}[G.op]||[],l=HIST.map((h,i)=>({h,i})).filter(o=>o.h[0]===w&&!non.includes(o.h[1])&&(o.i!==G.constructor.der_));const o=un(l);G.constructor.der_=o.i;
   const[,ty,n,r,t,q,d]=o.h,p={ty,n,r};G.attend=true;
   // Livre ouvert : l'énoncé d'abord, la question ensuite, puis les réponses.
   G.sp(R(-460,-165,920,330,30,'#fffaf0')+`<path d="M-430 -140V140" stroke="#ff9ec4" stroke-width="8" stroke-linecap="round"/>`,500,270);const li=t.split('|');

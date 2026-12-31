@@ -24,8 +24,11 @@ const montre=(h,e='accueil')=>{page='';effa=0;document.body.dataset.ecran=e;ec.i
 
 const adu=()=>JO==='adulte';
 const etoiles3=n=>[1,2,3].map(k=>etoile(n>=k)).join('');
+// Survie enfant : quatre difficultés, chacune avec ce qu'elle change vraiment.
+const EXPS=['Beaucoup de temps au départ, jusqu’à 2 erreurs permises par mini-jeu, un indice après chaque erreur.','Un peu moins de temps, des calculs un peu plus durs, 1 erreur permise par mini-jeu au plus.','Il faut répondre vite, les calculs sont plus durs, aucune erreur permise.','Des calculs simples jusqu’à 100 dès le premier jeu, très peu de temps, aucune erreur permise. Pour les grands aussi !'];
+const tuilesS=()=>SURVIE.map((L,i)=>`<button class="tuile niv" style="--c:${CN[[0,1,2,4][i]]}" data-sv="${i}" aria-pressed="${lvS()===i}"><span class="nv">${L.n}</span></button>`).join('');
 const tuilesN=(d,sans)=>NIVEAUX[JO].map((L,i)=>{const e=sans?-1:P.et['n'+i]||0;return`<button class="tuile niv" style="--c:${CN[i]}" data-${d}="${i}" aria-pressed="${P.lv===i}" aria-label="Niveau ${i+1}, ${L.n}${e<0?'':', '+e+' étoile'+(e>1?'s':'')+' sur 3'}"><b>${i+1}</b><span class="nv">${L.n}</span>${e<0?'':`<small aria-hidden="true">${etoiles3(e)}</small>`}</button>`}).join('');
-const recS=(lv=P.lv,k=SAISON.cle)=>{const L=niveau(lv);return P.sc[k+'-'+mRef(L)+'-'+L.v]||0};
+const recS=(lv=lvS())=>P.sc[cleS(lv).join('-')]||0;
 const prochain=()=>CHAPITRES.findIndex((c,i)=>!battu(i));
 // La sauvegarde en ligne arrive parfois en retard : on ne redessine alors que si l'accueil est affiché.
 window.majAccueil=()=>{if(page==='accueil')dessineAccueil()};
@@ -82,22 +85,23 @@ const SAISONS=['Rentrée','Automne','Hiver','Printemps','Été'];
 const depart=()=>{const c=CHAPITRES[avSel],e=etAv(avSel);return`<div><b>Chapitre ${avSel+1} : ${c.n}</b><small>${SAISONS[Math.floor(avSel/3)]}. Six mini-jeux, puis le boss : ${c.bn}</small></div><i aria-hidden="true">${etoiles3(e)}</i><button class="gros" data-a="vas">Jouer</button>`};
 // Page d'un mode : on y choisit la difficulté, puis on joue.
 let modeSel='partie';
-// Entraînement enfant : une période de l'année, comme les chapitres de l'Aventure, puis une difficulté.
+// Entraînement enfant : une période de l'année, avec tout ce qu'il faut y savoir faire (SAVOIRS, moteur.js), puis une difficulté.
+const MOIS=['septembre, octobre','novembre, décembre','janvier, février','mars, avril','de mai à juillet'];
 const DIFP=['Facile','Moyen','Difficile'],cP=(e,d)=>'p'+e+'-'+d,vieilles=()=>[0,1,2,3,4].reduce((s,i)=>s+(P.et['n'+i]||0),0);
 function pagePeriode(){
-  const e=P.pe,d=P.pd,et=P.et[cP(e,d)]||0,vx=vieilles();
-  montre(fond('#1f9d57','#2bab64')+`<div class="page mode"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>Entraînement</h1></div><section class="regl"><h2>La période</h2><div class="tuiles cinq">${SAISONS.map((s,i)=>{const n=[0,1,2].reduce((a,k)=>a+(P.et[cP(i,k)]||0),0);return`<button class="tuile niv" style="--c:${CN[i]}" data-pe="${i}" aria-pressed="${e===i}" aria-label="Période ${i+1}, ${s}, ${n} étoile${n>1?'s':''} sur 9"><b>${i+1}</b><span class="nv">${s}</span></button>`}).join('')}</div><p class="expl">${PERIODES[e].map(c=>c.n).join(' · ')}</p>
+  const e=P.pe,d=P.pd,vx=vieilles();
+  montre(fond('#1f9d57','#2bab64')+`<div class="page mode"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>Entraînement</h1></div><section class="regl"><h2>La période de l’année</h2><div class="tuiles cinq">${SAISONS.map((s,i)=>{const n=[0,1,2].reduce((a,k)=>a+(P.et[cP(i,k)]||0),0);return`<button class="tuile niv" style="--c:${CN[i]}" data-pe="${i}" aria-pressed="${e===i}" aria-label="Période ${i+1}, ${s}, ${n} étoile${n>1?'s':''} sur 9"><b>${i+1}</b><span class="nv">${s}</span></button>`}).join('')}</div><div class="savoirs"><h3>À savoir faire en période ${e+1} <small>(${MOIS[e]})</small></h3><ul>${savoirsDe(e).map(s=>`<li><b>${s.n}</b> <span>${esc(s.ex)}</span>${s.neuf&&e?'<i>nouveau</i>':''}</li>`).join('')}</ul></div>
   <h2>La difficulté</h2><div class="tuiles trois" role="group" aria-label="Difficulté">${DIFP.map((n,i)=>`<button class="tuile niv" style="--c:${CN[i]}" data-pd="${i}" aria-pressed="${d===i}" aria-label="${n}, ${P.et[cP(e,i)]||0} étoiles sur 3"><span class="nv">${n}</span><small aria-hidden="true">${etoiles3(P.et[cP(e,i)]||0)}</small></button>`).join('')}</div><p class="expl">${AVD[d].e}</p>
   <p class="expl">${AVD[d].v?10:8} mini-jeux puis un boss, avec ${COEURS} cœurs. Trois étoiles si aucun mini-jeu n’est perdu.</p>
-  <p class="recm" role="img" aria-label="${et} étoiles sur 3">${etoiles3(et)}</p>${vx?`<p class="expl">Tes ${vx} étoile${vx>1?'s':''} des anciens niveaux ${vx>1?'sont gardées':'est gardée'}.</p>`:''}
+  ${vx?`<p class="expl">Tes ${vx} étoile${vx>1?'s':''} des anciens niveaux ${vx>1?'sont gardées':'est gardée'}.</p>`:''}
   <button class="gros jouer ent" data-a="go">Jouer</button></section></div>`);page='mode';
 }
 function pageMode(mo=modeSel){
   if(mo==='partie'&&!adu()){modeSel=mo;return pagePeriode()}
-  modeSel=mo;const inf=mo==='infini',L=niveau(),rec=recS(P.lv),et=P.et['n'+P.lv]||0;
-  montre(fond(inf?'#6a4bd8':'#1f9d57',inf?'#7a5ce6':'#2bab64')+`<div class="page mode"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>${inf?'Survie':'Entraînement'}</h1></div><section class="regl"><h2>${adu()?'La difficulté':'Le niveau'}</h2><div class="tuiles cinq">${tuilesN('n',inf)}</div><p class="expl">${EXPN[JO][P.lv]}</p>
-  <p class="expl">${inf?'Aucun cœur au départ : le premier mini-jeu perdu arrête tout. Un boss tous les six jeux : le battre donne un cœur et accélère le jeu.'+(adu()&&L.t>1?` Une erreur permise de moins au niveau 7${L.t>2?', puis au niveau 10':''}.`:''):(L.v?10:8)+' mini-jeux puis un boss, avec '+COEURS+' cœurs. Un mini-jeu perdu coûte un cœur.'+' Trois étoiles si aucun mini-jeu n’est perdu.'}</p>
-  ${inf?`<p class="recm">${rec?'Record à battre : <b>'+fmt(rec)+'</b>':'Pas encore de record à ce niveau'}</p>`:`<p class="recm" role="img" aria-label="${et} étoiles sur 3">${etoiles3(et)}</p>`}
+  modeSel=mo;const inf=mo==='infini',L=niveau(),rec=recS(),se=inf&&!adu(),et=P.et['n'+P.lv]||0;
+  montre(fond(inf?'#6a4bd8':'#1f9d57',inf?'#7a5ce6':'#2bab64')+`<div class="page mode"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>${inf?'Survie':'Entraînement'}</h1></div><section class="regl"><h2>${se||adu()?'La difficulté':'Le niveau'}</h2>${se?`<div class="tuiles quatre">${tuilesS()}</div><p class="expl">${EXPS[lvS()]}</p>`:`<div class="tuiles cinq">${tuilesN('n',inf)}</div><p class="expl">${EXPN[JO][P.lv]}</p>`}
+  <p class="expl">${inf?'Aucun cœur au départ : le premier mini-jeu perdu arrête tout. Un boss tous les six jeux : le battre donne un cœur et accélère le jeu.'+(se&&SURVIE[lvS()].d===0?' Les nombres vont jusqu’à 20 au départ, 69 après un boss, 100 après deux.':'')+(adu()&&L.t>1?` Une erreur permise de moins au niveau 7${L.t>2?', puis au niveau 10':''}.`:''):(L.v?10:8)+' mini-jeux puis un boss, avec '+COEURS+' cœurs. Un mini-jeu perdu coûte un cœur.'+' Trois étoiles si aucun mini-jeu n’est perdu.'}</p>
+  ${inf?`<p class="recm">${rec?'Record à battre : <b>'+fmt(rec)+'</b>':'Pas encore de record ici'}</p>`:`<p class="recm" role="img" aria-label="${et} étoiles sur 3">${etoiles3(et)}</p>`}
   <button class="gros jouer ${inf?'inf':'ent'}" data-a="go">Jouer</button></section></div>`);page='mode';
 }
 const nomS=k=>sauv(k)?.nom||'Aventure '+(k+1);
@@ -139,7 +143,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 async function chargeMonde(){
   if(!$id('liste'))return;const jo=clJo;
   try{const t=await Monde.lis(jo);if(!$id('liste')||jo!==clJo)return;
-    const par=NIVEAUX[jo].map((_,i)=>t.filter(x=>+x.niveau===i+1));
+    const par=niveauxS(jo).map((_,i)=>t.filter(x=>+x.niveau===i+1));
     // Rien au niveau affiché et pas de choix fait : on montre le niveau où il y a le plus de joueurs.
     if(!clChoisi&&!par[clNiv].length&&t.length)clNiv=par.reduce((b,l,i)=>l.length>par[b].length?i:b,0);
     document.querySelectorAll('[data-cn]').forEach(b=>{const i=+b.dataset.cn;b.setAttribute('aria-pressed',i===clNiv);b.querySelector('small').textContent=par[i].length?' · '+par[i].length:''});
@@ -154,11 +158,11 @@ async function publie(b){
   catch{b.disabled=false;b.textContent='Réessayer'}
 }
 function pageRecords(){
-  if(!NIVEAUX[clJo])clJo=JO;if(clNiv==null||!NIVEAUX[clJo][clNiv])clNiv=clJo===JO?P.lv:0;
-  const moi=clJo===JO?Object.entries(P.sc).filter(([c])=>c.startsWith(SAISON.cle+'-')).sort((a,b)=>b[1]-a[1])[0]?.[1]||0:0,act=Monde.actif();
+  if(!NIVEAUX[clJo])clJo=JO;if(clNiv==null||!niveauxS(clJo)[clNiv])clNiv=clJo===JO?lvS():0;
+  const moi=clJo===JO?Object.entries(P.sc).filter(([c])=>c.startsWith(cleS(0)[0]+'-')).sort((a,b)=>b[1]-a[1])[0]?.[1]||0:0,act=Monde.actif();
   montre(fond('#ff8a1f','#ff9a3a')+`<div class="page"><div class="tete"><button class="moyen" data-a="accueil">Retour</button><h1>${act?'Classement':'Scores'}</h1></div>
   <section class="pan" id="monde"><h2>Survie${act?' : tous les joueurs':''}</h2>${act?`<div class="joueurs sc" role="group" aria-label="Quel classement ?">${[['enfant','Enfants'],['adulte','Adultes']].map(([k,l])=>`<button data-vn="${k}" aria-pressed="${clJo===k}">${l}</button>`).join('')}</div>
-  <div class="opts">${NIVEAUX[clJo].map((L,i)=>`<button data-cn="${i}" aria-pressed="${clNiv===i}">${clJo==='adulte'?L.n:'Niveau '+(i+1)}<small></small></button>`).join('')}</div><div id="liste"><p>Chargement…</p></div>`:''}
+  <div class="opts">${niveauxS(clJo).map((L,i)=>`<button data-cn="${i}" aria-pressed="${clNiv===i}">${L.n}<small></small></button>`).join('')}</div><div id="liste"><p>Chargement…</p></div>`:''}
   <p class="note">${moi?'Ton meilleur score sur cet appareil : <b>'+fmt(moi)+'</b>. ':''}${act?'Pour entrer dans le classement, joue en Survie et publie ton score à la fin de la partie.':'Joue en Survie pour marquer des points.'}</p><button class="gros jouer inf" data-a="infini">Jouer en Survie</button></section>
   <details class="pan"><summary>Comment on marque des points</summary><p><b>Un mini-jeu réussi :</b> 100 points sans erreur, 50 sinon, et jusqu’à 300 de plus selon le temps qui reste.</p><p><b>Le jeu accélère :</b> à chaque boss battu, on a moins de temps et les points montent d’autant. Un jeu deux fois plus rapide rapporte deux fois plus.</p><p><b>La série :</b> 3 mini-jeux de suite sans erreur doublent les points, 6 les triplent, jusqu’à × 5. Une erreur ramène à × 1.</p><p><b>Le boss</b> compte triple.</p><p>En Survie, le chrono et tous les jeux sont toujours là, quels que soient les réglages : tout le monde joue avec les mêmes règles.</p></details></div>`);page='scores';if(act)chargeMonde();
 }
@@ -187,7 +191,7 @@ window.ecranFin=function({niv=1,pts,points=0,avant=0,record=false,m,rg,pe=0,pd=0
   const rv=mode==='solo'?[]:[...new Set(revoir)].map(id=>JEUX.find(j=>j.id===id)).filter(j=>j&&!j.boss).slice(-4);
   const av=mode==='aventure',suite=av&&fini;
   const titre=neuf>=0?'Nouveau chapeau !':mieux&&avant?'Nouveau record !':mode==='infini'?'Bien joué !':av&&fini?(ch===CHAPITRES.length-1?'Aventure réussie !':'Chapitre réussi !'):fini?(et===3?'Sans faute !':'Gagné !'):'Bien essayé !';
-  montre(fond(fini||mieux?'#ffb01f':'#6a4bd8',fini||mieux?'#ffbf47':'#7a5ce6',500)+`<div class="fin${rv.length?' avec':''}"><h1>${titre}</h1>${rob(fini||mieux||neuf>=0?'super':'content')}${(mode==='partie'||av)&&fini?`<div class="ets" role="img" aria-label="${et} étoiles sur 3">${[1,2,3].map(k=>etoile(et>=k).replace('class="et"','')).join('')}</div>`:''}${pts?`<p class="sco">${fmt(points)} points<small>${record&&points?(avant?'Ancien record : '+fmt(avant):'Premier record à battre'):avant?'Record : '+fmt(avant):''}</small></p>`:av?`<p class="sco"><small>Chapitre ${ch+1} : ${CHAPITRES[ch].n}, ${AVD[dif].n}</small></p>`:mode==='partie'&&!adu()?`<p class="sco"><small>Période ${pe+1} : ${SAISONS[pe]}, ${DIFP[pd]}</small></p>`:''}${av?'':`<p>${score} ${score>1?'jeux réussis':'jeu réussi'} sur ${total}${mode==='infini'?`, niveau ${niv}`:''}</p>`}${mode==='infini'&&points>0&&Monde.actif()?`<div class="pub" id="pub"><b>Publier mon score dans le classement</b><div class="psd"><input id="pseudo" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Ton pseudo" aria-label="Ton pseudo"><button class="moyen" data-a="publie">Publier</button></div><small>Le classement est public : prends un surnom, pas ton vrai nom.</small></div>`:''}${mode==='partie'&&!adu()&&n<CHAPEAUX.length?jauge('Prochain chapeau : encore '):''}${rv.length?`<div class="revoir"><b>À revoir</b>${rv.map(j=>`<button class="carte jeu" style="--c:${j.c}" data-jr="${j.id}" aria-label="Rejouer à ${j.n}"><img ${imgV(j.id)} width="440" height="308" alt="" draggable="false"><span>${j.n}</span></button>`).join('')}</div>`:''}<div class="bas_"><button class="gros" data-a="${suite?'suite':'encore'}">${suite?'Continuer':'Encore'}</button><button class="moyen" data-a="${mode==='solo'?'reviens':av?(suite?'encore':'carte'):'accueil'}">${mode==='solo'?(retour==='parents'?(adu()?'Réglages':'Page Parents'):'Tous les jeux'):av?(suite?'Rejouer':'La carte'):'Accueil'}</button></div></div>`,'accueil');
+  montre(fond(fini||mieux?'#ffb01f':'#6a4bd8',fini||mieux?'#ffbf47':'#7a5ce6',500)+`<div class="fin${rv.length?' avec':''}"><h1>${titre}</h1>${rob(fini||mieux||neuf>=0?'super':'content')}${(mode==='partie'||av)&&fini?`<div class="ets" role="img" aria-label="${et} étoiles sur 3">${[1,2,3].map(k=>etoile(et>=k).replace('class="et"','')).join('')}</div>`:''}${pts?`<p class="sco">${fmt(points)} points<small>${record&&points?(avant?'Ancien record : '+fmt(avant):'Premier record à battre'):avant?'Record : '+fmt(avant):''}</small></p>`:av?`<p class="sco"><small>Chapitre ${ch+1} : ${CHAPITRES[ch].n}, ${AVD[dif].n}</small></p>`:mode==='partie'&&!adu()?`<p class="sco"><small>Période ${pe+1} : ${SAISONS[pe]}, ${DIFP[pd]}</small></p>`:''}${av?'':`<p>${score} ${score>1?'jeux réussis':'jeu réussi'} sur ${total}${mode==='infini'?`, ${adu()?'niveau':'vague'} ${niv}`:''}</p>`}${mode==='infini'&&points>0&&Monde.actif()?`<div class="pub" id="pub"><b>Publier mon score dans le classement</b><div class="psd"><input id="pseudo" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Ton pseudo" aria-label="Ton pseudo"><button class="moyen" data-a="publie">Publier</button></div><small>Le classement est public : prends un surnom, pas ton vrai nom.</small></div>`:''}${mode==='partie'&&!adu()&&n<CHAPEAUX.length?jauge('Prochain chapeau : encore '):''}${rv.length?`<div class="revoir"><b>À revoir</b>${rv.map(j=>`<button class="carte jeu" style="--c:${j.c}" data-jr="${j.id}" aria-label="Rejouer à ${j.n}"><img ${imgV(j.id)} width="440" height="308" alt="" draggable="false"><span>${j.n}</span></button>`).join('')}</div>`:''}<div class="bas_"><button class="gros" data-a="${suite?'suite':'encore'}">${suite?'Continuer':'Encore'}</button><button class="moyen" data-a="${mode==='solo'?'reviens':av?(suite?'encore':'carte'):'accueil'}">${mode==='solo'?(retour==='parents'?(adu()?'Réglages':'Page Parents'):'Tous les jeux'):av?(suite?'Rejouer':'La carte'):'Accueil'}</button></div></div>`,'accueil');
   der={m,rg,pe,pd,vd,lv,ch,dif,mode,jeu};aPublier={lv,points,partie:Monde.numero()};if($id('pseudo'))$id('pseudo').value=P.pseudo||'';if(fini||mieux||neuf>=0)FX.tada();else FX.cloche();
   // Une seule phrase à la fin. Partie perdue hors Survie : elle vient d'être dite, on ne la coupe pas.
   const mot=neuf>=0?'chapeau':mode==='infini'?(mieux&&avant?'record':'perdu'):et===3?'sansfaute':fini?'fini':null;if(mot)setTimeout(()=>{if(t===tour&&$id('ecran').querySelector('.fin'))dire(mot)},mode==='infini'?500:900);
@@ -198,6 +202,7 @@ ec.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-nd]');if(!b)return;reveille();FX.clic();const d=b.dataset;try{
   if(d.jo){changeJoueur(d.jo);regle();choisisVoix(P.opt.v==='a'?'a':'b');if(P.nch==null)P.nch=droit();dessineAccueil()}
   else if(d.n){P.lv=+d.n;garde();pageMode()}
+  else if(d.sv){P.sv=+d.sv;garde();pageMode()}
   else if(d.pe){P.pe=+d.pe;garde();pagePeriode()}
   else if(d.pd){P.pd=+d.pd;garde();pagePeriode()}
   else if(d.mj){P.lv=+d.mj;garde();pageJeux()}

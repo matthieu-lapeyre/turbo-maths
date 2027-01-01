@@ -41,7 +41,7 @@ const NIVEAUX={
     // Ultra hardcore : tous les réglages de Hardcore (calculs, temps, erreurs), mais (s) dès que la réponse est un nombre, rien n'est proposé : on le tape (clavier, adultes.js). Les autres jeux sont ceux de Hardcore.
     // La frappe est comprise dans le temps de Hardcore, mais une réponse à taper garde toujours au moins 4 s. Les jeux qui se gagnaient trop au hasard ont leur version (G.ultra, adultes.js).
     {m:[6],v:4,t:1,s:true,n:'Ultra hardcore'},
-    // Cauchemar (i) : Ultra hardcore, avec en plus quelque chose à retenir dans chaque jeu (G.inferno, adultes.js). 15 % de temps en plus, rien d'autre ne change.
+    // Cauchemar (i) : Ultra hardcore, avec en plus quelque chose à retenir dans chaque jeu (G.inferno, adultes.js). Le temps pour retenir et le temps pour répondre, ensemble, font à peu près celui d'Ultra hardcore (inferno-temps.js), sauf les conversions et les angles, plus durs.
     {m:[6],v:5,t:1,s:true,i:true,n:'Cauchemar'}].map(L=>({...L,a:2})),
 };
 // Survie enfant : les trois difficultés de l'Aventure, plus « Extrême ». Les nombres grandissent à chaque boss battu (VAGUES : taille des jeux, plafond), le temps baisse de 20 %.
@@ -313,7 +313,7 @@ class Partie extends Scene{
     this.d=j.f(this)||{};const d=this.d;
     // Le temps ne descend jamais sous ce qu'il faut pour lire, réfléchir et faire les gestes.
     // Deux repères : b, le temps qu'il faut à un humain (jeux adultes : dans le jeu ; jeux enfant : table BE), et NT, ce que l'animation impose.
-    const lent=this.v<=1,b=1000*(d.b||BE[j.id]||2.5)*(this.inferno?1.15:1),plein=j.adulte?b*(j.boss?MARGE_BOSS:MARGE):Math.max(lent?0:b*1.6,Math.min(lent?Infinity:b*2.8*ry.f,(d.t||j.t)*ry.f*1000));
+    const lent=this.v<=1,b=1000*(d.b||BE[j.id]||2.5),plein=j.adulte?b*(j.boss?MARGE_BOSS:MARGE):Math.max(lent?0:b*1.6,Math.min(lent?Infinity:b*2.8*ry.f,(d.t||j.t)*ry.f*1000));
     this.tmax=Math.max(plein*(this.k||1),Math.min(plein,Math.max(j.adulte?Math.max(this.saisie?4000:2200,b*tempsMini(this.classe?this.dur||0:0)):b*(lent?1.3:.9),NT[j.id]?.[lent?0:1]||0)));this.acc=plein/this.tmax;
     this.hud();
     this.finP=new Promise(r=>this.resous=r);

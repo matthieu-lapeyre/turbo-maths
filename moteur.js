@@ -41,7 +41,7 @@ const NIVEAUX={
     // Ultra hardcore : tous les réglages de Hardcore (calculs, temps, erreurs), mais (s) dès que la réponse est un nombre, rien n'est proposé : on le tape (clavier, adultes.js). Les autres jeux sont ceux de Hardcore.
     // La frappe est comprise dans le temps de Hardcore, mais une réponse à taper garde toujours au moins 4 s. Les jeux qui se gagnaient trop au hasard ont leur version (G.ultra, adultes.js).
     {m:[6],v:4,t:1,s:true,n:'Ultra hardcore'},
-    // Cauchemar (i) : Ultra hardcore, avec en plus quelque chose à retenir dans chaque jeu (G.inferno, adultes.js). Le temps pour retenir et le temps pour répondre, ensemble, font à peu près celui d'Ultra hardcore (inferno-temps.js), sauf les conversions et les angles, plus durs.
+    // Cauchemar (i) : Ultra hardcore, avec en plus quelque chose à retenir dans chaque jeu (G.inferno, adultes.js). Le temps pour retenir et le temps pour répondre, ensemble, ne dépassent pas celui d'Ultra hardcore (inferno-temps.js), sauf pour les conversions, plus dures.
     {m:[6],v:5,t:1,s:true,i:true,n:'Cauchemar'}].map(L=>({...L,a:2})),
 };
 // Survie enfant : les trois difficultés de l'Aventure, plus « Extrême ». Les nombres grandissent à chaque boss battu (VAGUES : taille des jeux, plafond), le temps baisse de 20 %.
@@ -314,7 +314,7 @@ class Partie extends Scene{
     // Le temps ne descend jamais sous ce qu'il faut pour lire, réfléchir et faire les gestes.
     // Deux repères : b, le temps qu'il faut à un humain (jeux adultes : dans le jeu ; jeux enfant : table BE), et NT, ce que l'animation impose.
     const lent=this.v<=1,b=1000*(d.b||BE[j.id]||2.5),plein=j.adulte?b*(j.boss?MARGE_BOSS:MARGE):Math.max(lent?0:b*1.6,Math.min(lent?Infinity:b*2.8*ry.f,(d.t||j.t)*ry.f*1000));
-    this.tmax=Math.max(plein*(this.k||1),Math.min(plein,Math.max(j.adulte?Math.max(this.saisie?4000:2200,b*tempsMini(this.classe?this.dur||0:0)):b*(lent?1.3:.9),NT[j.id]?.[lent?0:1]||0)));this.acc=plein/this.tmax;
+    this.tmax=Math.max(plein*(this.k||1),Math.min(plein,Math.max(j.adulte?Math.max(this.saisie?4000:2200,b*tempsMini(this.classe?this.dur||0:0)):b*(lent?1.3:.9),NT[j.id]?.[lent?0:1]||0)));if(this.inferno&&PREP[j.id])this.tmax=Math.max(this.tmax,1000*(PREP[j.id]*Math.max(.8,Math.min(1,(this.k||1)+.1))+(this.saisie?4:3)));this.acc=plein/this.tmax;
     this.hud();
     this.finP=new Promise(r=>this.resous=r);
   }
@@ -565,6 +565,8 @@ const essaisLoin=(t,d)=>Math.max(1,t-(d>=6)-(d>=9));
 const BE={ballons:3,fusee:6,croco:2.2,train:4.5,grenouille:2.8,pluie:5,puzzle:3,flechettes:1.8,coffre:6,cartes:3.2,vrai:2.8,ascenseur:6.5,ouvre:7,monnaie:6.1,emballe:5.5,ninja:5,relie:5,frotte:4.5,oeufs:3,bulles:4.5,taupes:4,coccinelle:2.3,dixplus:5,biscuits:3,cachette:3,bus:2.8,voiture:3.2,course:2.4,serpents:1.8,chenille:2.3,formes:3.5,copie:5,quadrillage:4.5,chocolat:2.6,horloge:3.4,assiettes:2.6,solides:2.1,objets:2.3,faces:2.5,sommets:3,aligne:1.8,encastre:5.6,position:2,motif:2.5,cubes:3.2,balance:3,trait:3,bourse:3.5,rendu:4.8,tableau:2.8,graphique:2.6,mots:2.7,droite:2.6,moins:3.8,colonnes:7,memepart:5.5,du:2.1,pareil:4.5,frise:4.8,machine:2.6,signe:2.8,rang20:4,entre:2.7,trou:2.8,eclair:2.3,eclairmoins:2.5,doubleclair:2,papillon:2.6,cles:6.5,histoires:3.2,sachets:3.8,metre:2.2,crayons:4.6,appoint:5.5,portemonnaie:4.8,heure:2.1,moment:2.8,devine:2.4,regle:3,geoplan:3,code:7.5,plan:3,briques:6.2,sondage:7,volcan:9,meteores:11,geant:15,avantapres:6,crocos:7,repare:7,voleur:12};
 // Temps mesuré (ms) quand l'animation impose son rythme : [vitesses calmes, vitesses rapides].
 const NT={pluie:[11000,6500],ascenseur:[12500,7500],ninja:[5000,6500],meteores:[10000,10000],a_ninja:[6500,6500],a_meteores:[12000,12000]};
+// Cauchemar : secondes d'observation, mesurées au départ (inferno-temps.js). Elles comptent dans le temps du jeu ; très loin en Survie, il reste toujours environ 3 s pour répondre, 4 s au clavier.
+const PREP={a_moins:2.9,a_soldes:4.4,a_gros:10.2,a_suite:7.3,a_vrai:9.4,a_heure:2.1,a_oeil:1.9,a_angle:3.7,a_unites:2.4,a_rafale:3.4,a_route:3.4,a_droite:1.9,a_code:4.6,a_cubes:12.4,a_rendu:1.9,a_des:5.9,a_prix:2.2,a_aire:3.4,a_jour:1.8,a_tourne:2.1,a_trou:3.1};
 // ---------- jouer un mini-jeu, avec démonstration la première fois ----------
 let tour=0;
 const vivant=t=>t===tour;

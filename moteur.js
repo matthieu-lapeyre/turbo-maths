@@ -567,7 +567,7 @@ const BE={ballons:3,fusee:6,croco:2.2,train:4.5,grenouille:2.8,pluie:5,puzzle:3,
 // Temps mesuré (ms) quand l'animation impose son rythme : [vitesses calmes, vitesses rapides].
 const NT={pluie:[11000,6500],ascenseur:[12500,7500],ninja:[5000,6500],meteores:[10000,10000],a_ninja:[6500,6500],a_meteores:[12000,12000]};
 // Cauchemar : secondes d'observation, mesurées au départ (inferno-temps.js). Elles comptent dans le temps du jeu ; très loin en Survie, il reste toujours environ 3 s pour répondre, 4 s au clavier.
-const PREP={a_moins:2.9,a_soldes:4.4,a_gros:10.2,a_suite:7.3,a_vrai:9.4,a_heure:2.1,a_angle:3.7,a_unites:2.4,a_rafale:3.4,a_route:3.4,a_droite:1.9,a_code:4.6,a_cubes:12.4,a_rendu:1.9,a_des:5.9,a_prix:2.2,a_aire:3.4,a_jour:1.8,a_tourne:2.1,a_trou:3.1};
+const PREP={a_ninja:7.5,a_moins:2.9,a_soldes:4.4,a_gros:10.2,a_suite:7.3,a_vrai:9.4,a_heure:2.1,a_angle:3.7,a_unites:2.4,a_rafale:3.4,a_route:3.4,a_droite:1.9,a_code:4.6,a_cubes:12.4,a_rendu:1.9,a_des:5.9,a_prix:2.2,a_aire:3.4,a_jour:1.8,a_tourne:2.1,a_trou:3.1};
 // ---------- jouer un mini-jeu, avec démonstration la première fois ----------
 let tour=0;
 const vivant=t=>t===tour;

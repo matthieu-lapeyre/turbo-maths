@@ -419,7 +419,8 @@ const JEUX=[
   const B=G.bs||{},s0=B.s0||(G.m===0?5:PLAF===20?un([5,10]):G.m===1?20:G.m===2?un([20,30,40,50]):un([60,70,80,90])),mx=maxi(G.m),N=B.N||(G.v===0?2:3);
   G.sp(pancarte(330,120,'#ffd21f')+T('plus que',-62,4,42,INK,'class="cri"')+T(s0,96,4,s0>99?64:82),500,150);
   let ob=[],t=.1,suite=[],n=0,g=0;const vg=[210,270,360,470][G.v];
-  const lance=()=>{if(!suite.length)suite=mele(G.v===0?[1,0,1]:[1,1,0,0]);const bon=suite.pop();let v,txt,e=0;
+  if(B.unique)suite=mele([1,1,1,1,0,0,0,0]);
+  const lance=()=>{if(!suite.length){if(B.unique)return;suite=mele(G.v===0?[1,0,1]:[1,1,0,0])}const bon=suite.pop();let v,txt,e=0;
     // Le piège : 29 a une grande unité, mais 30 est plus grand.
     if(B.tire)({v,txt}=B.tire(bon));else do v=bon?entre(s0+1,mx):G.m&&Math.random()<.6?s0-entre(1,3)-(Math.random()<.3?10:0):entre(1,s0-1);while(e++<20&&(v===s0||v<1||ob.some(o=>o.v===v)));
     let x,k=0;do x=entre(170,830);while(k++<20&&ob.some(o=>!o.mort&&Math.abs(o.sp.x-x)<190));
@@ -434,8 +435,8 @@ const JEUX=[
   return{verbe:'Coupe plus grand que '+s0+' !',dire:['plusque','n'+s0],bas:(x,y)=>{px=x;py=y;coupe(x,y,x,y)},
     bouge(x,y){lame.html(`<path d="M${px} ${py}L${x} ${y}" stroke="#fff" stroke-width="14" stroke-linecap="round"/>`);eff=.12;coupe(px,py,x,y);px=x;py=y},
     tick(dt){if((eff-=dt)<0&&eff>-1){lame.html('');eff=-2}
-      t-=dt;if(t<=0&&ob.filter(o=>!o.mort).length<(G.demo?2:4)){lance();t=[1.15,.85,.62,.45][G.v]}
-      for(const o of ob){if(o.mort)continue;if(G.demo&&o.vy>=-20){o.vy=0;if(o.bon)continue}o.vy+=vg*dt;o.sp.set({x:o.sp.x+o.vx*dt,y:o.sp.y+o.vy*dt,r:o.vx*.12});if(o.sp.y>860&&o.vy>0){o.mort=true;o.sp.oter()}}ob=ob.filter(o=>!o.mort)},
+      t-=dt;if(t<=0&&ob.filter(o=>!o.mort).length<(G.demo?2:4)){lance();t=B.unique?Math.max(.5,Math.min(1.1,((G.tmax||16000)/1000-4)/8)):[1.15,.85,.62,.45][G.v]}
+      for(const o of ob){if(o.mort)continue;if(G.demo&&o.vy>=-20){o.vy=0;if(o.bon)continue}o.vy+=vg*dt;o.sp.set({x:o.sp.x+o.vx*dt,y:o.sp.y+o.vy*dt,r:o.vx*.12});if(o.sp.y>860&&o.vy>0){o.mort=true;if(B.unique&&o.bon&&G.vif&&!G.fini){G.rate=o;G.faux('erreur')}o.sp.oter()}}ob=ob.filter(o=>!o.mort)},
     next(){const o=ob.filter(o=>o.bon&&!o.mort&&o.sp.y<600&&o.sp.y>200&&(!G.demo||o.vy===0)).find(o=>!ob.some(z=>!z.bon&&!z.mort&&Math.hypot(z.sp.x-o.sp.x,z.sp.y-o.sp.y)<(G.demo?150:125)));return!o?null:G.demo?{de:[o.sp.x-110,o.sp.y+70],a:[o.sp.x+90,o.sp.y-60]}:{x:o.sp.x,y:o.sp.y,vite:true}},
     montre:async()=>{if(B.tire){ob.filter(o=>!o.mort).forEach(o=>o.bon&&G.halo(o.sp,84));await G.att(1200);return}ob.forEach(o=>o.sp.oter());const l=[...new Set([s0-1,s0,s0+1,Math.min(mx,s0+(G.m?10:3))])];for(const [i,v] of l.entries()){G.sp(R(-78,-58,156,116,28,v>s0?'#8effa8':'#fff')+T(v,0,4,78),200+i*200,380,.2).va({s:1},160,'back');FX.tic(i*2);await G.att(260)}await G.att(1000)},
     aide:async()=>{const l=[];const X=[s0-1,s0,s0+1,Math.min(mx,s0+(G.m?10:3))];ob=ob.filter(o=>!o.mort);ob.forEach(o=>o.sp.set({o:.25}));for(const [i,v] of X.entries()){const s=G.sp(R(-78,-58,156,116,28,v>s0?'#8effa8':'#fff')+T(v,0,4,78)+(v>s0?`<path d="M-30 82L-8 104L36 62" stroke="#8effa8" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:''),200+i*200,380,.2);l.push(s);s.va({s:1},160,'back');FX.tic(i*2);await G.att(300)}await G.att(1300);l.forEach(s=>s.oter());ob.forEach(o=>o.sp.set({o:1}))}};

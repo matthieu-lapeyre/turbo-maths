@@ -1,7 +1,7 @@
 // Moteur : horloge, sprites, toucher, mini-jeu en cours, enchaînement façon « micro-jeux ».
 const NS='http://www.w3.org/2000/svg',$id=i=>document.getElementById(i),zone=$id('jeu'),svg=$id('repere');
 // Numéro affiché en bas de l'accueil : l'augmenter à chaque publication, ici et dans les « ?v= » d'index.html (site).
-const VERSION=29;
+const VERSION=30;
 const TM={rate:1};window.TM=TM; // rate : accélère l'horloge pour les tests
 const al=n=>Math.floor(Math.random()*n),entre=(a,b)=>a+al(b-a+1),mele=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=al(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},un=a=>a[al(a.length)];
 // Hors iPad et iPhone, les calques séparés font clignoter les transitions (Chrome) : tout est dessiné dans un seul calque, et le robot et les rayons sont animés ici, pas en CSS.
@@ -40,7 +40,10 @@ const NIVEAUX={
   adulte:[{m:[4],v:1,t:3,n:'Facile'},{m:[5],v:2,t:2,n:'Moyen'},{m:[6],v:2,t:2,n:'Difficile'},{m:[6],v:3,t:1,n:'Hardcore'},
     // Ultra hardcore : tous les réglages de Hardcore (calculs, temps, erreurs), mais (s) dès que la réponse est un nombre, rien n'est proposé : on le tape (clavier, adultes.js). Les autres jeux sont ceux de Hardcore.
     // La frappe est comprise dans le temps de Hardcore, mais une réponse à taper garde toujours au moins 4 s. Les jeux qui se gagnaient trop au hasard ont leur version (G.ultra, adultes.js).
-    {m:[6],v:4,t:1,s:true,n:'Ultra hardcore'}].map(L=>({...L,a:2})),
+    {m:[6],v:4,t:1,s:true,n:'Ultra hardcore'},
+    // Cauchemar (i) : Ultra hardcore, avec en plus quelque chose à retenir dans chaque jeu (G.inferno, adultes.js). Le temps pour retenir et le temps pour répondre, ensemble, ne dépassent pas celui d'Ultra hardcore (inferno-temps.js), sauf pour les conversions, plus dures.
+    // sans : « Coup d'œil » n'y est pas, il tient plus de la chance que de l'adresse.
+    {m:[6],v:5,t:1,s:true,i:true,sans:['a_oeil'],n:'Cauchemar'}].map(L=>({...L,a:2})),
 };
 // Survie enfant : les trois difficultés de l'Aventure, plus « Extrême ». Les nombres grandissent à chaque boss battu (VAGUES : taille des jeux, plafond), le temps baisse de 20 %.
 // d : la vague de départ. Extrême commence aux grands nombres, très vite, avec des calculs qui restent simples : même un adulte s'y amuse.
@@ -312,7 +315,7 @@ class Partie extends Scene{
     // Le temps ne descend jamais sous ce qu'il faut pour lire, réfléchir et faire les gestes.
     // Deux repères : b, le temps qu'il faut à un humain (jeux adultes : dans le jeu ; jeux enfant : table BE), et NT, ce que l'animation impose.
     const lent=this.v<=1,b=1000*(d.b||BE[j.id]||2.5),plein=j.adulte?b*(j.boss?MARGE_BOSS:MARGE):Math.max(lent?0:b*1.6,Math.min(lent?Infinity:b*2.8*ry.f,(d.t||j.t)*ry.f*1000));
-    this.tmax=Math.max(plein*(this.k||1),Math.min(plein,Math.max(j.adulte?Math.max(this.saisie?4000:2200,b*tempsMini(this.classe?this.dur||0:0)):b*(lent?1.3:.9),NT[j.id]?.[lent?0:1]||0)));this.acc=plein/this.tmax;
+    this.tmax=Math.max(plein*(this.k||1),Math.min(plein,Math.max(j.adulte?Math.max(this.saisie?4000:2200,b*tempsMini(this.classe?this.dur||0:0)):b*(lent?1.3:.9),NT[j.id]?.[lent?0:1]||0)));if(this.inferno&&PREP[j.id])this.tmax=Math.max(this.tmax,1000*(PREP[j.id]*Math.max(.8,Math.min(1,(this.k||1)+.1))+(this.saisie?4:3)));this.acc=plein/this.tmax;
     this.hud();
     this.finP=new Promise(r=>this.resous=r);
   }
@@ -395,7 +398,7 @@ class Partie extends Scene{
   // Une panne dans une explication ne doit jamais bloquer la partie.
   async corrige(){
     const ou=(p,delai)=>{let fait=false;return Promise.race([p,new Promise(r=>this.att(delai).then(()=>{if(!fait)this.passe=r}))]).then(()=>{fait=true;this.passe=null})},sur=async f=>{try{return await f()}catch(e){console.error(this.j.id,e)}};
-    await this.att(350);
+    await this.att(350);this.devoile?.();
     await ou(Promise.race([sur(()=>this.d.montre?.()),this.att(7000)]),600);
     const l=await sur(()=>this.d.exp?.());
     if(l?.length){const n=this.explique(l,this.d.expy);await ou(this.att(Math.min(9000,Math.max(3000,1600+60*n))),450)}else await this.att(850);
@@ -563,11 +566,13 @@ const essaisLoin=(t,d)=>Math.max(1,t-(d>=6)-(d>=9));
 const BE={ballons:3,fusee:6,croco:2.2,train:4.5,grenouille:2.8,pluie:5,puzzle:3,flechettes:1.8,coffre:6,cartes:3.2,vrai:2.8,ascenseur:6.5,ouvre:7,monnaie:6.1,emballe:5.5,ninja:5,relie:5,frotte:4.5,oeufs:3,bulles:4.5,taupes:4,coccinelle:2.3,dixplus:5,biscuits:3,cachette:3,bus:2.8,voiture:3.2,course:2.4,serpents:1.8,chenille:2.3,formes:3.5,copie:5,quadrillage:4.5,chocolat:2.6,horloge:3.4,assiettes:2.6,solides:2.1,objets:2.3,faces:2.5,sommets:3,aligne:1.8,encastre:5.6,position:2,motif:2.5,cubes:3.2,balance:3,trait:3,bourse:3.5,rendu:4.8,tableau:2.8,graphique:2.6,mots:2.7,droite:2.6,moins:3.8,colonnes:7,memepart:5.5,du:2.1,pareil:4.5,frise:4.8,machine:2.6,signe:2.8,rang20:4,entre:2.7,trou:2.8,eclair:2.3,eclairmoins:2.5,doubleclair:2,papillon:2.6,cles:6.5,histoires:3.2,sachets:3.8,metre:2.2,crayons:4.6,appoint:5.5,portemonnaie:4.8,heure:2.1,moment:2.8,devine:2.4,regle:3,geoplan:3,code:7.5,plan:3,briques:6.2,sondage:7,volcan:9,meteores:11,geant:15,avantapres:6,crocos:7,repare:7,voleur:12};
 // Temps mesuré (ms) quand l'animation impose son rythme : [vitesses calmes, vitesses rapides].
 const NT={pluie:[11000,6500],ascenseur:[12500,7500],ninja:[5000,6500],meteores:[10000,10000],a_ninja:[6500,6500],a_meteores:[12000,12000]};
+// Cauchemar : secondes d'observation, mesurées au départ (inferno-temps.js). Elles comptent dans le temps du jeu ; très loin en Survie, il reste toujours environ 3 s pour répondre, 4 s au clavier.
+const PREP={a_ninja:7.5,a_moins:2.9,a_soldes:5.6,a_gros:10.2,a_suite:7.3,a_vrai:9.4,a_heure:2.1,a_angle:3.7,a_unites:2.4,a_rafale:3.4,a_route:3.4,a_droite:1.9,a_code:6.1,a_cubes:11.4,a_rendu:4.5,a_des:4.9,a_prix:2.2,a_aire:3.4,a_jour:1.8,a_tourne:2.6,a_trou:3.1};
 // ---------- jouer un mini-jeu, avec démonstration la première fois ----------
 let tour=0;
 const vivant=t=>t===tour;
 async function micro(j,o,t,pl){
-  const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,e:o.e,seul:o.seul,rg:o.rg,saisie:o.saisie,ultra:o.ultra,classe:o.classe,dur:o.dur||0,rude:o.rude||0,chrono:o.classe||P.opt.chrono||j.chronoForce};
+  const opt={m:o.m,v:o.v,k:o.k||1,tent:o.tent,bs:o.bs,e:o.e,seul:o.seul,rg:o.rg,saisie:o.saisie,ultra:o.ultra,inferno:o.inferno,classe:o.classe,dur:o.dur||0,rude:o.rude||0,chrono:o.classe||P.opt.chrono||j.chronoForce};
   const demo=o.demo;
   if(demo){
     const D=new Partie(j,{...opt,v:0,demo:true,chrono:false});jeuCourant=D;pl.boite.style.display='';await pl.entre(j.c);if(!vivant(t))return;
@@ -588,11 +593,11 @@ async function micro(j,o,t,pl){
   note_(j,o,r);
   return{r,G};
 }
-// Ultra hardcore a son propre suivi : ses échecs ne changent ni les étoiles ni le tirage des autres niveaux.
-const cleSk=(j,s)=>s?'u-'+j.id:j.id;
+// Ultra hardcore et Cauchemar ont chacun leur propre suivi : leurs échecs ne changent ni les étoiles ni le tirage des autres niveaux.
+const cleSk=(j,s,i)=>i?'i-'+j.id:s?'u-'+j.id:j.id;
 function note_(j,o,r){
-  const c=cleSk(j,o.ultra),s=P.sk[c]=P.sk[c]||{n:0,ok:0,rec:.5};s.n++;if(r.parfait)s.ok++;s.rec=s.rec*.7+(r.parfait?.3:0);
-  P.log.push({t:Date.now(),j:j.id,...(o.ultra?{u:1}:{}),m:o.m,v:o.v,ok:r.parfait?1:r.ok?.5:0,e:r.tag||undefined,ms:r.ms});P.log=P.log.slice(-400);garde();
+  const c=cleSk(j,o.ultra,o.inferno),s=P.sk[c]=P.sk[c]||{n:0,ok:0,rec:.5};s.n++;if(r.parfait)s.ok++;s.rec=s.rec*.7+(r.parfait?.3:0);
+  P.log.push({t:Date.now(),j:j.id,...(o.ultra?{u:1}:{}),...(o.inferno?{i:1}:{}),m:o.m,v:o.v,ok:r.parfait?1:r.ok?.5:0,e:r.tag||undefined,ms:r.ms});P.log=P.log.slice(-400);garde();
 }
 // Jeux qui demandent autre chose que toucher une réponse.
 const GESTES=Object.fromEntries('fusee train pluie puzzle coffre cartes ascenseur ouvre monnaie bulles taupes coccinelle dixplus voiture formes copie quadrillage chocolat horloge emballe ninja relie frotte sommets encastre memepart rendu trait droite colonnes frise'.split(' ').map(k=>[k,1]));
@@ -617,7 +622,7 @@ function tire(m,recents,neufs=0,tous=false,pool=null,L={},anciens=null){
   // Le geste change le plus souvent possible : pas deux « touche la bonne réponse » de suite.
   const fder=JEUX.find(j=>j.id===recents[recents.length-1])?.fam;
   const der=recents.length&&!GESTES[recents[recents.length-1]];
-  const p=l.map(j=>{const s=P.sk[cleSk(j,L.s)];return(der&&!GESTES[j.id]?.4:1)*(j.fam===fder?.5:1)*(s?1+2.2*(1-s.rec):2)*(m&&PRIORITE.includes(j.id)?1.6:1)});let x=Math.random()*p.reduce((a,b)=>a+b,0);
+  const p=l.map(j=>{const s=P.sk[cleSk(j,L.s,L.i)];return(der&&!GESTES[j.id]?.4:1)*(j.fam===fder?.5:1)*(s?1+2.2*(1-s.rec):2)*(m&&PRIORITE.includes(j.id)?1.6:1)});let x=Math.random()*p.reduce((a,b)=>a+b,0);
   for(let i=0;i<l.length;i++)if((x-=p[i])<=0)return l[i];return l[l.length-1];
 }
 
@@ -650,7 +655,7 @@ async function partie({mode='partie',lv=mode==='infini'?lvS():P.lv,jeu,ch=0,dif=
     const j=rv?rv.j:mode==='solo'?jeu:boss?(Bo?JEUX.find(x=>x.id===Bo[0]):bosses[(P.sk.nb=((P.sk.nb|0)+1))%bosses.length]):av?JEUX.find(x=>x.id===liste[n][0]):tire(m,rec,neufs,inf,pool,V||L,enf?P.hs:null);if(pool)[,m,rg]=un(pool.filter(x=>x[0]===j.id));rec.push(j.id);if(enf&&!boss)P.hs=[...P.hs,j.id].slice(-200);if(!boss&&!P.vu[j.id])neufs++;
     if(rv){pl.vis('vite');pl.titre('La revanche !');FX.vite();dire('revanche');await pl.att(1500);if(!vivant(t))return}
     pl.vis('',av&&boss?'!':n+1);pl.sansTitre();await pl.att(v>=2?Math.max(140,450*souffle()):650*souffle());if(!vivant(t))return;
-    const q=await micro(j,{m:rv?rv.m:m,rg:rv?rv.rg:rg,v,k,e:souffle(),tent:inf&&JO==='adulte'?essaisLoin(tent,niv-1):tent,seul:av||inf,saisie:j.saisie==='seul'||!!(L.s&&j.saisie),ultra:!!L.s,classe:inf,rude:tr&&pe===4?1:0,dur:inf?niv-1:0,bs:boss&&Bo?Bo[2]:null,demo:P.opt.demo&&!P.vu[j.id]},t,pl);if(!q||!vivant(t))return;
+    const q=await micro(j,{m:rv?rv.m:m,rg:rv?rv.rg:rg,v,k,e:souffle(),tent:inf&&JO==='adulte'?essaisLoin(tent,niv-1):tent,seul:av||inf,saisie:j.saisie==='seul'||!!(L.s&&j.saisie),ultra:!!L.s,inferno:!!L.i,classe:inf,rude:tr&&pe===4?1:0,dur:inf?niv-1:0,bs:boss&&Bo?Bo[2]:null,demo:P.opt.demo&&!P.vu[j.id]},t,pl);if(!q||!vivant(t))return;
     n++;const{r,G}=q;
     const pt=r.parfait?(rv?3:2):1;if(!r.parfait&&!boss&&!rv&&!av&&mode!=='solo'&&nrev<(inf?99:2)){revs.push({j,m,rg,a:n+2});nrev++}
     // Les points ne comptent qu'en Survie : 100 du premier coup, 50 sinon, jusqu'à 300 de plus selon le temps restant.

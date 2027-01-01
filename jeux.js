@@ -1100,7 +1100,7 @@ const JEUX=[
     const le=B.suite?B.suite[i].le:autour(b,3,{min:0,plus:[b%10===0?b+9:b%10===9?b-9+0:null]}).filter(v=>v!==b).slice(0,G.v>=2?2:1);
     const pl=mele([b,...le]),xs=pl.length===2?[330,670]:[210,500,790];
     pl.forEach((v,k)=>{const s=G.sp(`<path d="M-104 -48Q0 -66 104 -48L92 34Q50 66 0 58Q-60 68 -92 34Z" fill="#ffd9a8" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>`+T(v,0,2,String(v).length>3?66:78),xs[k],y+(k%2)*10-6,.3,0,cam.dans);s.va({s:1},160,'back');s.w=74;s.v=v;s.tap=()=>saute(s);its.push({v,sp:s})});
-    // Inferno : selon le combat, le calcul s'efface, les pierres se retournent, ou la grenouille cache son nombre.
+    // Cauchemar : selon le combat, le calcul s'efface, les pierres se retournent, ou la grenouille cache son nombre.
     const V=G.cacheV,k=i,ici=its;if(B.oubli==='calc')V.vu(2).then(ok=>ok&&k===i&&ques.va({o:0},150));if(B.oubli==='prem')V.vu(2.6).then(ok=>ok&&k===i&&ici.forEach(o=>V.couvre(o.sp)));if(B.oubli==='pas'&&i){ques.set({o:0})}if(B.oubli==='pas')V.vu(1.2).then(ok=>ok&&k===i&&he.html(visage('?')))};
   let occ=false;
   const saute=async s=>{if(occ)return;if(s.v!==b){s.tap=null;s.va({o:.25},150);G.faux(tagInv(b)(s.v));return}occ=true;if(s.voile)G.cacheV.decouvre(s);FX.saut();FX.tic(i*2);its.filter(o=>o.sp!==s).forEach(o=>o.sp.va({o:0},120));s.tap=null;he.devant();await he.va({x:s.x,y:s.y-90},190);he.html(visage(b));i++;

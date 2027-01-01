@@ -41,8 +41,8 @@ const NIVEAUX={
     // Ultra hardcore : tous les réglages de Hardcore (calculs, temps, erreurs), mais (s) dès que la réponse est un nombre, rien n'est proposé : on le tape (clavier, adultes.js). Les autres jeux sont ceux de Hardcore.
     // La frappe est comprise dans le temps de Hardcore, mais une réponse à taper garde toujours au moins 4 s. Les jeux qui se gagnaient trop au hasard ont leur version (G.ultra, adultes.js).
     {m:[6],v:4,t:1,s:true,n:'Ultra hardcore'},
-    // Inferno (i) : Ultra hardcore, avec en plus quelque chose à retenir dans chaque jeu (G.inferno, adultes.js). 15 % de temps en plus, rien d'autre ne change.
-    {m:[6],v:5,t:1,s:true,i:true,n:'Inferno'}].map(L=>({...L,a:2})),
+    // Cauchemar (i) : Ultra hardcore, avec en plus quelque chose à retenir dans chaque jeu (G.inferno, adultes.js). 15 % de temps en plus, rien d'autre ne change.
+    {m:[6],v:5,t:1,s:true,i:true,n:'Cauchemar'}].map(L=>({...L,a:2})),
 };
 // Survie enfant : les trois difficultés de l'Aventure, plus « Extrême ». Les nombres grandissent à chaque boss battu (VAGUES : taille des jeux, plafond), le temps baisse de 20 %.
 // d : la vague de départ. Extrême commence aux grands nombres, très vite, avec des calculs qui restent simples : même un adulte s'y amuse.
@@ -590,7 +590,7 @@ async function micro(j,o,t,pl){
   note_(j,o,r);
   return{r,G};
 }
-// Ultra hardcore et Inferno ont chacun leur propre suivi : leurs échecs ne changent ni les étoiles ni le tirage des autres niveaux.
+// Ultra hardcore et Cauchemar ont chacun leur propre suivi : leurs échecs ne changent ni les étoiles ni le tirage des autres niveaux.
 const cleSk=(j,s,i)=>i?'i-'+j.id:s?'u-'+j.id:j.id;
 function note_(j,o,r){
   const c=cleSk(j,o.ultra,o.inferno),s=P.sk[c]=P.sk[c]||{n:0,ok:0,rec:.5};s.n++;if(r.parfait)s.ok++;s.rec=s.rec*.7+(r.parfait?.3:0);

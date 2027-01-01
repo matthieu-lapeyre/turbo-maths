@@ -39,7 +39,7 @@ body[data-ecran=jeu] #ecran,body[data-ecran=jeu] #decor{display:none}
 .regl{background:var(--creme);border:6px solid var(--ink);border-radius:38px;padding:20px 22px 24px;display:grid;gap:14px;box-shadow:0 10px 0 #22143a55}
 .regl h2{font-size:25px}
 .tuiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.tuiles.cinq{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.cinq .tuile small{gap:0}
+.tuiles.cinq{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.tuiles.cinq.six{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:560px){.tuiles.cinq.six{grid-template-columns:repeat(3,minmax(0,1fr))}}.cinq .tuile small{gap:0}
 .joueurs{display:grid;grid-template-columns:1fr 1fr;border:4px solid var(--ink);border-radius:22px;overflow:hidden;background:#fff}.joueurs button{min-height:44px;font-size:19px}.joueurs button[aria-pressed=true]{background:var(--ink);color:#fff}
 .tuile b.ex{font-size:29px}.tuile b{white-space:nowrap}.lance{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}.lance .jouer{font-size:36px;padding:9px 6px}.jouer.inf{background:#6a3fd6}.jouer small{display:block;font:600 18px/1.2 Fredoka,sans-serif}
 .lr{display:grid;grid-template-columns:24px 46px minmax(0,1fr) auto;gap:10px;align-items:center;border-top:2px solid #22143a22;padding-top:9px;font-weight:600}.lr svg{width:46px;height:40px}.lr small{display:block;font-size:14px;font-weight:500;opacity:.8}.lr strong{font-family:"Lilita One",Fredoka,sans-serif;font-weight:400;font-size:26px}

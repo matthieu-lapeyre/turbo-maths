@@ -170,7 +170,7 @@ const L=[
   its.forEach(o=>{o.sp.w=100;o.sp.tap=()=>{o.on=!o.on;FX.pose(its.filter(x=>x.on).length*3);o.sp.html(pe(o.v,o.on));o.sp.bond(1.08,120);const s=maj();
     if(s===n){its.forEach(x=>x.sp.tap=null);G.vif=false;FX.cloche();G.att(180).then(()=>G.juste({x:500,y:300}))}else if(s>n){G.faux('trop',o.sp);if(!G.fini){its.forEach(x=>{x.on=false;x.sp.html(pe(x.v,false))});maj()}}}});
   const bon=()=>its.find(o=>sol.includes(o.v)&&!o.on);
-  return{expy:185,exp:()=>{const u=sol.map(x=>x%10),t=u.reduce((a,b)=>a+b,0);return[`Unités : ${u.join(' + ')} = ${t}, ça finit par ${n%10}.`,[`${sol.join(' + ')} = ${n}`]]},verbe:'Fais '+n+' !',b:au(G,3.5,7.5,12),dire:[],next:()=>{const m=its.find(o=>o.on&&!sol.includes(o.v))||bon();return m?{x:m.sp.x,y:m.sp.y,sp:m.sp}:null},montre:async()=>{its.forEach(o=>{o.on=sol.includes(o.v);o.sp.html(pe(o.v,o.on))});maj();await G.att(1200)}};
+  return{expy:185,exp:()=>{const u=sol.map(x=>x%10),t=u.reduce((a,b)=>a+b,0);return[`Unités : ${u.join(' + ')} = ${t}, ça finit par ${n%10}.`,[`${sol.join(' + ')} = ${n}`]]},verbe:'Fais '+n,b:au(G,3.5,7.5,12),dire:[],next:()=>{const m=its.find(o=>o.on&&!sol.includes(o.v))||bon();return m?{x:m.sp.x,y:m.sp.y,sp:m.sp}:null},montre:async()=>{its.forEach(o=>{o.on=sol.includes(o.v);o.sp.html(pe(o.v,o.on))});maj();await G.att(1200)}};
 }},
 {id:'a_vrai',n:'Le détecteur',v:'Vrai ou faux ?',fam:'calcul',but:'Repérer un calcul faux d’un coup d’œil',c:'#1c7a4a',t:6,f(G){
   G.bg(FOND.rayons('#1c7a4a','#228655',500,260));
@@ -201,6 +201,7 @@ const L=[
   const exp=()=>{const s=moins?-1:1,o=moins?'−':'+',l=[];let x=h;const va=(m,t)=>{l.push(`${f(x)} ${o} ${t} = ${f(x+s*m)}`);x+=s*m},H=Math.floor(d/60),M=d%60;if(H)va(H*60,H+' h');if(M){const mm=(x%60+60)%60,c=moins?mm:60-mm;if(c&&c<M){va(c,c+' min');va(M-c,M-c+' min')}else va(M,M+' min')}l.push([l.pop()]);return l};
   return{...c,exp,b:au(G,4,7.5,10),dire:[]};
 }},
+// Jamais de point d'exclamation après un nombre dans une consigne : il se lirait comme une factorielle.
 // La chasse en Ultra hardcore : le nombre est lui-même à calculer. [énoncé, valeur, détail pour l'explication]
 {id:'a_multi',n:'La chasse',v:'Attrape-les tous !',fam:'nombres',but:'Multiples, puis nombres premiers',geste:true,c:'#12507a',t:8,f(G){
   G.bg(plein('#12507a')+FOND.pois('#12507a','#175c8b',26,160)+FOND.collines(690,'#e8c98a'));
@@ -212,7 +213,7 @@ const L=[
   const its=mele(l).map((v,i)=>({v,sp:G.sp(`<g class="flotte" style="animation-delay:${-i*.4}s"><circle r="80" fill="#dff6ff" stroke="${INK}" stroke-width="6"/><path d="M-52 -34Q-40 -58 -16 -62" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/>${T(v,0,4,String(v).length>2?64:78)}</g>`,220+(i%3)*280,185+Math.floor(i/3)*180,.2)}));
   its.forEach((o,i)=>{o.sp.va({s:1},180+i*30,'back');o.sp.w=84;o.sp.tap=()=>{o.sp.tap=null;if(ok(o.v)){FX.pop();o.pris=true;o.sp.va({s:1.5,o:0},180);if(its.every(x=>!ok(x.v)||x.pris)){G.vif=false;G.att(150).then(()=>G.juste(o.sp))}}else{G.rate=o.v;o.sp.va({o:.3},200);G.faux('erreur',o.sp)}}});
   const r=()=>its.filter(o=>ok(o.v)&&!o.pris);
-  return{exp:()=>{const x=G.rate,q=Math.floor(x/k),b=its.filter(o=>ok(o.v)).map(o=>o.v).sort((a,b)=>a-b);return prem?[x?`${compose(x)}, donc il n’est pas premier.`:'Un nombre premier ne se divise que par 1 et lui-même.',['Premiers : '+b.join(', ')]]:[...(U?[`${U[0]} = ${U[2]?U[2]+' = ':''}${k}`]:[]),...(x?[`${x} n’en est pas un : ${k} × ${q} = ${k*q}, il reste ${x-k*q}.`]:[]),...deux(b.map(v=>`${k} × ${v/k} = ${v}`))]},verbe:prem?'Les nombres premiers !':'Les multiples de '+(U?U[0]:k)+' !',b:U?10.5:au(G,4.5,7,8.5),dire:[],next:()=>{const o=r()[0];return o?{x:o.sp.x,y:o.sp.y,sp:o.sp,vite:true}:null},montre:async()=>{for(const o of r()){G.halo(o.sp,88);FX.tic(3);await G.att(160)}await G.att(900)}};
+  return{exp:()=>{const x=G.rate,q=Math.floor(x/k),b=its.filter(o=>ok(o.v)).map(o=>o.v).sort((a,b)=>a-b);return prem?[x?`${compose(x)}, donc il n’est pas premier.`:'Un nombre premier ne se divise que par 1 et lui-même.',['Premiers : '+b.join(', ')]]:[...(U?[`${U[0]} = ${U[2]?U[2]+' = ':''}${k}`]:[]),...(x?[`${x} n’en est pas un : ${k} × ${q} = ${k*q}, il reste ${x-k*q}.`]:[]),...deux(b.map(v=>`${k} × ${v/k} = ${v}`))]},verbe:prem?'Les nombres premiers !':'Les multiples de '+(U?U[0]:k),b:U?10.5:au(G,4.5,7,8.5),dire:[],next:()=>{const o=r()[0];return o?{x:o.sp.x,y:o.sp.y,sp:o.sp,vite:true}:null},montre:async()=>{for(const o of r()){G.halo(o.sp,88);FX.tic(3);await G.att(160)}await G.att(900)}};
 }},
 {id:'a_oeil',n:'Coup d’œil',v:'Combien, à peu près ?',fam:'nombres',but:'Estimer une quantité',c:'#ffc928',t:5,f(G){
   G.bg(FOND.rayons('#ffc928','#ffd556',500,290));const n=au(G,entre(12,30),entre(25,70),entre(50,140)),W=640,H=350;
@@ -333,7 +334,7 @@ L.push(
   const s0=au(G,un([20,25,30]),un([80,100,120]),un([200,250,300]));
   const tire=bon=>{for(let g=0;g<500;g++){const a=au(G,entre(2,6),entre(4,19),entre(7,29)),b=au(G,entre(2,9),entre(4,12),entre(6,19)),v=a*b,e=Math.abs(v-s0)/s0;if((v>s0)===!!bon&&e>.06&&e<.6)return{v,txt:a+'×'+b}}return bon?{v:s0*2,txt:s0+'×2'}:{v:s0/2,txt:s0+'÷2'}};
   const vus=[],eg=o=>`${o.txt.replace(/([×÷])/,' $1 ')} = ${nf(o.v)}`;G.bs={s0,N:2,tire:bon=>{const o=tire(bon);if(bon)vus.push(o);return o}};const d=jeuE('ninja').f(G);delete G.bs;
-  return{...d,exp:()=>[G.rate?`${eg(G.rate)}, c’est moins que ${s0}.`:`Il fallait couper ce qui dépasse ${s0}.`,...(vus.length?[['À couper : '+vus.slice(-2).map(eg).join(', ')]]:[])],verbe:'Coupe ce qui dépasse '+s0+' !',dire:[],aide:null,b:au(G,6,7,8)};
+  return{...d,exp:()=>[G.rate?`${eg(G.rate)}, c’est moins que ${s0}.`:`Il fallait couper ce qui dépasse ${s0}.`,...(vus.length?[['À couper : '+vus.slice(-2).map(eg).join(', ')]]:[])],verbe:'Coupe ce qui dépasse '+s0,dire:[],aide:null,b:au(G,6,7,8)};
 }},
 {id:'a_paire',n:'Les deux font la paire',v:'Trouve les deux !',fam:'calcul',but:'Retrouver les deux facteurs d’un produit',geste:true,c:'#12708a',t:10,f(G){
   G.bg(FOND.pois('#12708a','#1a7f9b',22,120));let l,n,ti,g=0;const lo=au(G,2,3,6),hi=au(G,9,15,24),duos=()=>{let c=0;for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)if(l[i]*l[j]===n)c++;return c};
@@ -441,7 +442,7 @@ L.push(
   const fait=t=>{const l=[];for(const[a,b]of div(t))l.push(b+' × '+a);for(let i=0;i<4;i++){const x=entre(Math.ceil(t*.2),Math.floor(t*.8)),y=entre(5,Math.max(9,Math.round(t*.6)));l.push(x+' + '+(t-x),(t+y)+' − '+y)}for(const k of mele(nv(G)?[2,3,4,5,6]:[2,3]).slice(0,2))l.push(t*k+' ÷ '+k);return l};
   G.bs={Tg,bons:fait(Tg),faux:[Tg+1,Tg-1,Tg+2,Tg-2,Tg+10,Tg-10].filter(x=>x>1).flatMap(fait),c:['#e35fa0','#ffb3d6'],f:'#3a1456',f2:'#5a2a82'};const bons=G.bs.bons,d=jeuE('meteores').f(G);delete G.bs;
   const exp=()=>{const e=G.rate?.e,[a,o,b]=e?e.split(' '):[],v=[...new Set([...d.vus(),...mele(bons)])].slice(0,3);return[...(e?[`${e} = ${OPS[o](+a,+b)}, pas ${Tg}.`]:[]),[`Font ${Tg} : ${v.join(', ')}`]]};
-  return{...d,exp,dire:[],b:ip(G,[13,20,28])};
+  return{...d,exp,verbe:'Touche ce qui fait '+Tg,dire:[],b:ip(G,[13,20,28])};
 }});
 // Seulement en Ultra hardcore : la réponse se tape toujours. Rangé en dernier : le numéro des autres jeux (leur musique) ne bouge pas.
 L.push({id:'a_trou',n:'Le nombre caché',v:'Quel nombre ?',fam:'calcul',but:'Retrouver le nombre qui manque dans un calcul',saisie:'seul',c:'#2f6fe0',t:9,f(G){

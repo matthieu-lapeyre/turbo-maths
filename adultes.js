@@ -270,9 +270,9 @@ const L=[
   // Les points restent visibles et les réponses sont très écartées : on gagne en estimant bien, pas au hasard.
   // Ultra hardcore : six réponses un peu plus serrées, jamais tout au bord, et le temps de compter un quart.
   const q=G.ultra?1.4:au(G,1.7,1.6,1.5),k=G.ultra?entre(1,4):al(4),op=[...Array(G.ultra?6:4)].map((_,i)=>i===k?N:Math.round(N*q**(i-k)));
-  const fais=()=>G.choix(G.ultra?six(G,op):touches(G,op),N,{r:G.ultra?72:112}),c=G.inferno?apres(G,'Combien, à peu près ?',async()=>{await G.att(duree(G,1.5));efface(G,pt)},fais):fais();// L'astuce : compter un quart du cadre (celui qui tombe le plus juste), puis multiplier par 4.
+  const c=G.choix(G.ultra?six(G,op):touches(G,op),N,{r:G.ultra?72:112});// L'astuce : compter un quart du cadre (celui qui tombe le plus juste), puis multiplier par 4.
   const quart=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([sx,sy])=>({sx,sy,n:l.filter(([x,y])=>(x<0?-1:1)===sx&&(y<0?-1:1)===sy).length})).sort((a,b)=>Math.abs(a.n*4-N)-Math.abs(b.n*4-N))[0];
-  return{...c,b:G.inferno?4:G.ultra?5.5:au(G,3.2,3.4,4),dire:G.inferno?[]:['combien'],exp:()=>[`Compte un quart, le cadre vert : ${quart.n} points.`,[`4 × ${quart.n} = ${4*quart.n}`+(4*quart.n===N?', le compte est exact.':` ; il y en avait ${N}.`)]],
+  return{...c,b:G.ultra?5.5:au(G,3.2,3.4,4),dire:['combien'],exp:()=>[`Compte un quart, le cadre vert : ${quart.n} points.`,[`4 × ${quart.n} = ${4*quart.n}`+(4*quart.n===N?', le compte est exact.':` ; il y en avait ${N}.`)]],
     montre:async()=>{G.sp(R(quart.sx<0?-W/2:0,quart.sy<0?-H/2:0,W/2,H/2,20,'#2bd46a33','#2bb84f',10),500,280);await c.montre()}};
 }},
 {id:'a_angle',n:'Le compas dans l’œil',v:'Quel angle ?',fam:'espace',but:'Estimer un angle',c:'#c7e8f7',t:5,f(G){

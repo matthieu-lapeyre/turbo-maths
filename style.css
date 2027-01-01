@@ -156,3 +156,5 @@ body:has(#pause:not([hidden])) #jeu{visibility:hidden}
 .savoirs{background:#fff;border:4px solid var(--ink);border-radius:22px;padding:9px 14px 10px}.savoirs h3{margin:0 0 5px;font-size:17px;font-weight:700}.savoirs h3 small{font-size:14px;font-weight:500}
 .savoirs ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px}.savoirs li{font-size:14px;line-height:1.25}.savoirs b{font-weight:700}.savoirs i{font-style:normal;font-size:11.5px;font-weight:600;background:#ffd21f;border-radius:8px;padding:1px 6px;margin-left:5px;white-space:nowrap}
 @media(max-width:560px){.savoirs ul{grid-template-columns:minmax(0,1fr)}}
+/* Adulte : le nom de la difficulté, sans numéro. */
+.six .tuile.niv{min-height:64px}.six .tuile.niv .nv,.page.mode .six .tuile.niv .nv{font-size:17px;min-height:0}@media(max-width:560px){.six .tuile.niv{min-height:58px}.six .tuile.niv .nv,.page.mode .six .tuile.niv .nv{font-size:15px}}

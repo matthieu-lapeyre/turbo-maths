@@ -26,7 +26,7 @@ const touches=(G,l,{y=570,f=nf,c='#fff',w=214}={})=>l.map((v,i)=>{const t=f(v),s
 // ---------- réponse à taper (Ultra hardcore) ----------
 // Aucune proposition : un clavier, et le nombre exact. « Coup d'œil » et « Le compas dans l'œil » gardent leurs propositions : une estimation ne se tape pas. Rien n'indique la longueur de la réponse, et seul OK la valide.
 // ext : la touche en plus (virgule, signe moins ou « h »). bon : appelé à chaque bonne réponse quand plusieurs calculs se suivent ; question(n) passe alors au suivant.
-const clavier=(G,n,{f=nf,ext=',',gagne,bon}={})=>{
+const clavier=(G,n,{f=nf,ext=',',gagne,bon,max=7}={})=>{
   let buf='',but=n,occ=false;const heure=ext==='h',u=heure?'':f(1).replace(/[\d,]+/,''),touches_={};
   const lit=()=>{if(heure){const m=buf.match(/^(\d{1,2})h(\d{1,2})$/)||buf.match(/^(\d{0,2}?)(\d{1,2})$/);return m&&+m[2]<60?+m[1]*60+ +m[2]:NaN}return/\d/.test(buf)?parseFloat(buf.replace('−','-').replace(',','.')):NaN};
   const vers=()=>heure?f(but).replace(/ /g,''):String(Math.round(but*1e4)/1e4).replace('-','−').replace('.',',');
@@ -37,7 +37,7 @@ const clavier=(G,n,{f=nf,ext=',',gagne,bon}={})=>{
   const presse=k=>{if(occ||G.fini||!G.vif)return;const s=touches_[k];if(!s)return;s.set({s:.88});s.va({s:1},110);
     if(k==='OK'){if(!/\d/.test(buf))return;const v=lit();if(Math.abs(v-but)<1e-6){occ=true;montre(joli(buf)+u,'#8effa8');if(bon)bon();else{G.vif=false;Promise.resolve(gagne?.()).then(()=>G.juste(ecran))}}
       else{montre(joli(buf)+u,'#ffb3c4');G.faux('erreur',ecran);if(!G.fini){buf='';G.att(400).then(()=>{if(!buf&&!G.fini)maj()})}}return}
-    FX.clic();if(k==='⌫')buf=buf.slice(0,-1);else if(k==='−')buf=buf[0]==='−'?buf.slice(1):'−'+buf;else if(k===','){if(!buf.includes(','))buf=(buf||'0')+','}else if(k==='h'){if(/^\d{1,2}$/.test(buf))buf+='h'}else if(buf.replace(/\D/g,'').length<7)buf+=k;maj()};
+    FX.clic();if(k==='⌫')buf=buf.slice(0,-1);else if(k==='−')buf=buf[0]==='−'?buf.slice(1):'−'+buf;else if(k===','){if(!buf.includes(','))buf=(buf||'0')+','}else if(k==='h'){if(/^\d{1,2}$/.test(buf))buf+='h'}else if(buf.replace(/\D/g,'').length<max)buf+=k;maj()};
   // En hauteur (téléphone debout), un vrai pavé sous le jeu. Sinon deux rangées en bas du jeu, l'écran à gauche.
   const place=()=>{if(G.mort){removeEventListener('resize',place);return}const z=zone.getBoundingClientRect(),[x0]=point({clientX:z.left,clientY:0}),[x1,y1]=point({clientX:z.right,clientY:z.bottom-22}),h=Math.min(170,(y1-722)/4),pos={};let w,hh;
     if(h>=88){const c=250;w=c-14;hh=h-14;[['1','2','3','⌫'],['4','5','6',ext],['7','8','9','OK'],[null,'0']].forEach((l,j)=>l.forEach((k,i)=>{if(k)pos[k]=[125+i*c,722+h*(j+.5),w,hh]}));pos['0']=[375,722+h*3.5,c*3-14,hh];pos.OK=[875,722+h*3,w,2*h-14];L_=520;H_=124;ecran.set({x:500,y:562})}
@@ -89,6 +89,10 @@ const facteur=n=>{for(let i=2;i*i<=n;i++)if(n%i===0)return i;return n},compose=n
 const deux=l=>{const r=[];for(let i=0;i<l.length;i+=2)r.push([l.slice(i,i+2).join(', ')]);return r};
 
 const CHASSE=[['3 × 5',15],['2 × 7',14],['3 × 7',21],['4 × 7',28],['2 × 9',18],['3 × 11',33],['4!',24,'4 × 3 × 2 × 1'],['5!',120,'5 × 4 × 3 × 2 × 1'],['3! × 2',12,'6 × 2'],['3! × 5',30,'6 × 5'],['3! × 7',42,'6 × 7'],['2⁴',16,'2 × 2 × 2 × 2'],['2⁵',32,'2 × 2 × 2 × 2 × 2'],['3³',27,'3 × 3 × 3'],['6²',36,'6 × 6'],['2² × 5',20,'4 × 5'],['2³ × 3',24,'8 × 3'],['3² × 5',45,'9 × 5'],['5! ÷ 8',15,'120 ÷ 8'],['4! ÷ 2',12,'24 ÷ 2'],['√144',12,'√(12 × 12)'],['√196',14,'√(14 × 14)']];
+// Conversions d'Inferno : [grande unité, petite unité, combien de petites dans une grande, le détail, valeurs imposées (durées, vitesses)].
+const CONV=[['m³','L',1e3,'1 m³ = 1 000 dm³, et 1 dm³ = 1 L'],['m³','cL',1e5,'1 m³ = 1 000 L, et 1 L = 100 cL'],['m³','cm³',1e6,'1 m³ = 100 × 100 × 100 cm³'],['L','mm³',1e6,'1 L = 1 dm³ = 100 × 100 × 100 mm³'],['hL','cm³',1e5,'1 hL = 100 L, et 1 L = 1 000 cm³'],
+  ['ha','cm²',1e8,'1 ha = 10 000 m², et 1 m² = 10 000 cm²'],['ha','dm²',1e6,'1 ha = 10 000 m², et 1 m² = 100 dm²'],['km²','m²',1e6,'1 km² = 1 000 × 1 000 m²'],['km²','ha',100,'1 km² = 1 000 000 m², et 1 ha = 10 000 m²'],['m²','mm²',1e6,'1 m² = 1 000 × 1 000 mm²'],['t','g',1e6,'1 t = 1 000 kg, et 1 kg = 1 000 g'],
+  ['j','s',86400,'1 j = 24 h, et 1 h = 3 600 s',[.25,.5,1.5,2,3]],['sem.','min',10080,'1 semaine = 7 j, et 1 j = 1 440 min',[.5,1.5,2,3]],['m/s','km/h',3.6,'1 m/s = 3 600 m en une heure',[2.5,5,7.5,12.5,15,25,35,45]]];
 const L=[
 {id:'a_fois',n:'Le dojo',v:'Casse la planche !',fam:'calcul',but:'Multiplications de tête',c:'#7a2f2f',t:8,f(G){
   G.bg(FOND.bandes('#7a2f2f','#873737',150,0)+FOND.sol(640,'#d9a566','#f0c48a'));
@@ -298,12 +302,16 @@ const L=[
 }},
 {id:'a_unites',n:'Le labo',v:'Convertis !',fam:'mesures',but:'Convertir des unités',c:'#c2f0d8',t:8,f(G){
   G.bg(FOND.pois('#c2f0d8','#b2e6ca',22,120)+FOND.sol(640,'#2fa36b','#5fd09a'));
+  // Inferno : que des conversions pénibles (volumes, aires, durées, vitesses), dans les deux sens. La quantité passe d'abord, l'unité demandée ensuite.
+  if(G.inferno){const cv=paquet('convI',CONV.map(c=>c[0]+c[1])),[a,b,k,det_,vals]=CONV.find(c=>c[0]+c[1]===cv);let x,n,g=0;
+    do{x=vals?un(vals):un([entre(11,99),entre(101,999)])/10**entre(0,4);n=Math.round(x*k*1e4)/1e4}while(g++<9000&&(x>999||!Number.isInteger(n)||n<10||n>99999999||!vals&&n%(k/10)===0));
+    const env=Math.random()<.5,q=env?n:x,r=env?x:n,[ua,ub]=env?[b,a]:[a,b],ec=t=>T(t,0,4,Math.min(104,720/(t.length*.56)));G.sp(pancarte(800,220),500,280);const tx=G.sp(ec(nf(q)+' '+ua),500,284);
+    return{...apres(G,'Convertis !',async()=>{await G.att(duree(G,2.2));tx.html('');await G.att(150);tx.html(ec('= ? '+ub));rendre(G,()=>tx.html(ec(nf(q)+' '+ua+' = ? '+ub)))},()=>clavier(G,r,{max:10})),b:9,exp:()=>[det_,`1 ${a} = ${nf(k)} ${b}`,[`${nf(q)} ${ua} ${env?'÷':'×'} ${nf(k)} = ${nf(r)} ${ub}`]]}}
   const U=[['km','m',1000],['m','cm',100],['kg','g',1000],['cm','mm',10],['L','cL',100],['h','min',60],...(nv(G)?[['min','s',60],['t','kg',1000],['m²','cm²',10000],['L','mL',1000]]:[]),...(nv(G)===2?[['m³','L',1000],['ha','m²',10000],['j','h',24]]:[])];
   const[a,b,k]=un(U),x=k===60||k===24?un(nv(G)?[1.5,2,2.5,3,.5,.25,4]:[.5,1.5,2,3]):au(G,entre(1,9)/un([1,1,2]),entre(11,99)/10,entre(3,499)/100),n=Math.round(x*k*1000)/1000,envers=nv(G)>0&&k!==60&&k!==24&&Math.random()<.4;
   const q=envers?n:x,r=envers?x:n,l=[r];for(const m of k===60||k===24?mele([.5,2,1.5,.75,100/k]):mele([10,.1,100,.01])){const y=Math.round(r*m*1e4)/1e4;if(l.length<4&&!l.includes(y)&&y>0)l.push(y)}
-  G.sp(pancarte(800,220),500,280,.3).va({s:1},200,'back');const t=nf(q)+' '+(envers?b:a)+' = ? '+(envers?a:b);const tx=G.sp(T(t,0,4,t.length>14?82:104),500,284);
-  // Inferno : la quantité d'abord, l'unité demandée ensuite.
-  const c=G.inferno?(tx.html(T(nf(q)+' '+(envers?b:a),0,4,104)),apres(G,'Convertis !',async()=>{await G.att(duree(G,1.7));tx.html('');await G.att(150);tx.html(T('= ? '+(envers?a:b),0,4,104));rendre(G,()=>tx.html(T(t,0,4,t.length>14?82:104)))},()=>clavier(G,r))):parmi(G,mele(l),r,{w:220});return{...c,exp:()=>[`1 ${a} = ${nf(k)} ${b}`,[envers?`${nf(n)} ${b} = ${nf(n)} ÷ ${nf(k)} = ${nf(x)} ${a}`:`${nf(x)} ${a} = ${nf(x)} × ${nf(k)} = ${nf(n)} ${b}`]],b:au(G,3.8,5,5.8),dire:[]};
+  G.sp(pancarte(800,220),500,280,.3).va({s:1},200,'back');const t=nf(q)+' '+(envers?b:a)+' = ? '+(envers?a:b);G.sp(T(t,0,4,t.length>14?82:104),500,284);
+  const c=parmi(G,mele(l),r,{w:220});return{...c,exp:()=>[`1 ${a} = ${nf(k)} ${b}`,[envers?`${nf(n)} ${b} = ${nf(n)} ÷ ${nf(k)} = ${nf(x)} ${a}`:`${nf(x)} ${a} = ${nf(x)} × ${nf(k)} = ${nf(n)} ${b}`]],b:au(G,3.8,5,5.8),dire:[]};
 }},
 {id:'a_x',n:'Le x mystère',v:'Trouve x !',fam:'calcul',but:'Résoudre une petite équation',c:'#2b2540',t:9,f(G){
   G.bg(FOND.bandes('#2b2540','#322b4b',70,30));const x=au(G,entre(2,10),entre(3,15),entre(-9,18)),a=au(G,entre(2,5),entre(3,9),entre(4,12)),b=entre(2,au(G,12,30,60));let t;const q=nv(G)?al(3):0;let pas_=[],k=a;
